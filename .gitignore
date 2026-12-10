@@ -5,3 +5,17 @@
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# 前端工程
+node_modules/
+dist/
+.vite/
+*.local
+
+# 验证用临时产物
+.verify*.mjs
+.trace*.mjs
+.smoke.mjs
+.check-*.png
+.final-*.png
+.v-*.png

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>雾撤 MISTFALL · 搜打撤 × 异步PVP</title>
+  </head>
+  <body>
+    <div id="app">
+      <main id="main">
+        <section id="stage">
+          <canvas id="world"></canvas>
+          <div id="stage-hint"></div>
+          <button id="btn-focus" class="focus-btn" data-act="focus">◎ 回到自身</button>
+          <div id="stage-toast"></div>
+          <div id="dice-tray"></div>
+
+          <!-- 最右上角：小地图放在最上面，下面依次是骰池概览与获得物品提示 -->
+          <div id="right-rail">
+            <div class="panel mini-panel">
+              <div class="panel-title">小地图 <span class="dim">· 拖动可移动镜头</span>
+                <button class="btn ghost tiny logbtn" id="btn-log" data-act="toggle-log" title="行动日志（调试用）· L">日志</button>
+              </div>
+              <canvas id="minimap"></canvas>
+              <div id="legend"></div>
+            </div>
+            <div id="dice-pools"></div>
+            <div id="loot-tips"></div>
+          </div>
+
+          <!-- 左下角：显眼的大圆形「移动」按钮 = 投移动骰 -->
+          <button id="btn-move" class="move-orb" data-act="move-roll" title="投移动骰（空格）">
+            <span class="orb-dice" id="orb-dice"></span>
+            <span class="orb-label">移动</span>
+            <span class="orb-sub">投移动骰 · 空格</span>
+          </button>
+
+          <button id="btn-bag" class="bag-fab" data-act="open-bag" title="打开背包（B）">
+            <span class="fab-icon">🎒</span>
+            <span class="fab-label">背包</span>
+          </button>
+
+          <div id="action-bar">
+            <button class="act-btn search" id="btn-search" data-act="search-roll">
+              <b>搜集</b><small>投搜集骰 · F</small>
+            </button>
+            <button class="act-btn extract" data-act="extract" id="btn-extract">
+              <b>撤离</b><small>站在 ▲ 上 · E</small>
+            </button>
+          </div>
+
+          <!-- 最左下角 / 最右下角：柱状血管（生命 / 灵力） -->
+          <div class="vital hp" id="vital-hp" title="生命值">
+            <span class="vital-num" id="hp-num">—</span>
+            <div class="vial"><div class="vial-fluid" id="hp-fluid"></div><div class="vial-ridge"></div></div>
+            <span class="vital-tag">生命</span>
+          </div>
+          <div class="vital mana" id="vital-mana" title="灵力">
+            <span class="vital-num" id="mana-num">—</span>
+            <div class="vial"><div class="vial-fluid" id="mana-fluid"></div><div class="vial-ridge"></div></div>
+            <span class="vital-tag">灵力</span>
+          </div>
+        </section>
+      </main>
+
+      <!-- 屏幕最下方：当前格子信息横条 -->
+      <footer id="tile-bar">
+        <span class="bar-label">当前格子</span>
+        <div id="tile-card"></div>
+      </footer>
+
+      <!-- 行动日志：调试用，默认隐藏，点小地图标题栏「日志」按钮才打开 -->
+      <div id="log-window" class="hidden">
+        <div class="log-win-head">
+          <span>行动日志 <em>· 调试用，非玩家界面</em></span>
+          <button class="btn ghost tiny" data-act="close-log">✕ 关闭</button>
+        </div>
+        <div id="log"></div>
+      </div>
+
+      <!-- 掷骰动画层：投移动 / 搜集骰时覆盖在舞台上 -->
+      <div id="roll-layer"></div>
+      <div id="modal-root"></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
