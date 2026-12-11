@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>搜神榜 · 可视化配置台</title>
+  </head>
+  <body>
+    <div id="ed-app">
+      <header id="ed-topbar">
+        <div class="ed-brand"><span class="ed-logo">◈</span> 搜神榜 <em>可视化配置台</em></div>
+        <div id="ed-status" class="ed-status"></div>
+        <div class="ed-actions">
+          <button class="ed-btn" id="ed-save" title="写入浏览器本地草稿">保存草稿</button>
+          <button class="ed-btn primary" id="ed-export" title="导出为 src/data/game.json">导出定稿</button>
+          <button class="ed-btn" id="ed-import">导入 JSON</button>
+          <button class="ed-btn" id="ed-reset">清除草稿</button>
+          <button class="ed-btn" id="ed-play" title="打开游戏页，草稿即时生效">▶ 试玩</button>
+          <input type="file" id="ed-file" accept=".json,application/json" hidden />
+        </div>
+      </header>
+      <div id="ed-body">
+        <nav id="ed-nav"></nav>
+        <main id="ed-main"></main>
+        <aside id="ed-side">
+          <div class="ed-side-head">配置校验 <span id="ed-issue-count"></span></div>
+          <div id="ed-issues"></div>
+          <div class="ed-side-foot">
+            草稿只存在这台浏览器；点「导出定稿」才会写进 <code>src/data/game.json</code> 随包发布。
+          </div>
+        </aside>
+      </div>
+      <div id="ed-toast"></div>
+    </div>
+    <script type="module" src="/src/editor/main.ts"></script>
+  </body>
+</html>

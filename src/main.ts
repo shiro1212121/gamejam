@@ -7,7 +7,7 @@ import {
   discardFromBag, makeItem, placeInBag, resetSave, saveGame, upgradeCapReached, vaultSlots,
 } from './state';
 import {
-  curTile, entryCost, generateBoard, moveOptions, revealAround, ringName, rollResource,
+  curTile, entryCost, instantiateBoard, moveOptions, revealAround, ringName, rollResource,
 } from './board';
 import { startCombat, rollTurn } from './combat';
 import {
@@ -213,7 +213,7 @@ function onEnter(): void {
       UI.showCombat(combat);
       break;
     case 'event':
-      currentEvent = UI.randomEvent();
+      currentEvent = UI.eventById(t.refId || '');
       UI.showEvent(currentEvent);
       break;
     case 'extract':
@@ -440,7 +440,7 @@ const actions: UI.UIActions = {
     UI.closeModal();
     bossUnlockThisRun = 0;
     combat = null; currentEvent = null; fleeCheck = null;
-    const run: RunState = generateBoard(ring);
+    const run: RunState = instantiateBoard(ring);
     G.run = run;
     // 保险库 / 初始装备按尺寸自动摆进 4×5 网格，放不下的不带入
     run.bag = [];

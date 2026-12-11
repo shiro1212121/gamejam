@@ -76,6 +76,8 @@ export interface EnemyDef {
   boss?: boolean;
   ring?: number;
   ghost?: boolean;
+  /** 战胜后的固定奖励道具 id */
+  rewards?: string[];
 }
 
 export interface EventOption {
@@ -122,7 +124,10 @@ export interface BoardTile {
   tier: number;
   /** 侧枝死路 */
   pocket: boolean;
+  /** 按 kind 指向 enemy / ghost / boss / event 的配置 id */
   refId?: string;
+  /** 战胜后的固定奖励道具 id（覆盖敌人 / 心魔的默认奖励） */
+  rewards?: string[];
 }
 
 export type TileKind = 'start' | 'empty' | 'enemy' | 'ghost' | 'event' | 'gate' | 'extract';

@@ -1,32 +1,35 @@
-# 雾撤 MISTFALL — 开发文档（AI 接手指南）
+# 搜神榜 — 开发文档（AI 接手指南）
 
 > **给下一位 AI 的第一句话**：读完本文件即可开始修改本工程。不要凭记忆推测设计，不要"顺手优化"下面的机制——
 > 很多看起来很怪的写法，都是被玩家体验反复推翻后定下来的，第 7 节逐条写了原因。
 
 - 工程路径：`C:\project\gamejam`（从 `https://github.com/shiro1212121/gamejam` 克隆）
-- 文档对应版本：`SPEC_VERSION = 0.6.3-vitals`
-- 最后核对：2026-12-10
+- 文档对应版本：`SPEC_VERSION = 0.7.0-config-studio`
+- 最后核对：2026-12-11
 - 本文中的行号仅作**定位参考**，版本演进后会漂移；**以函数名 / 选择器名为准**。
 
 ---
 
 ## 0. 怎么读这份文档（元指令）
 
-### 0.1 三份"事实来源"，不要互相复制
+### 0.1 四份"事实来源"，不要互相复制
 
 | 文件 | 唯一职责 | 禁止做什么 |
 |---|---|---|
 | **`DEV_GUIDE.md`（本文）** | 工程思路、架构、维护方式、验证闭环 | 不要在这里写具体数值或完整玩法规则 |
 | **`src/spec.ts`** → `GAME_SPEC` | 玩法规格与**设计意图**（游戏是什么、想传达什么感受） | 不要写数值；不要写代码结构说明 |
-| **`src/config.ts`** | **全部**可调数值与内容表 | 不要在这里写流程逻辑 |
+| **`src/data/game.json`** | **全部**可调数值、内容表与固定地图（随包发布） | 不要手写流程逻辑；不要手改 `dist/` 里的副本 |
+| **`src/config.ts`** | 把配置装配成各模块在用的常量名 + 无法 JSON 化的派生函数 | 不要在这里写死数值或内容；不要写流程逻辑 |
 
-三者是分工，不是三份备份。数值只在 `config.ts` 改，规则描述只在 `spec.ts` 改，改法只在本文改。
-**复制 = 下一轮必然漂移。**
+四者是分工，不是四份备份。数值 / 内容 / 地图只在 `game.json` 改（推荐用可视化配置台），
+规则描述只在 `spec.ts` 改，改法只在本文改。**复制 = 下一轮必然漂移。**
+`src/data/load.ts` 负责加载与本地草稿覆盖，`src/data/validate.ts` 是唯一的不变量校验实现。
 
 ### 0.2 每次开工的标准动作
 
 1. 读 `DEV_GUIDE.md`（本文）→ 读 `src/spec.ts` 的 `GAME_SPEC`（尤其「高层目标」和「界面结构」）。
-2. 明确这次要改的是**数值 / 机制 / 表现 / 流程**中的哪一类，再按第 8 节找到唯一该改的文件。
+2. 明确这次要改的是**配置 / 机制 / 表现 / 流程**中的哪一类，再按第 8 节找到唯一该改的文件。
+   只改数值 / 内容 / 地图 → 用配置台（第 8.11 节），不要动源码。
 3. 动手前先读那个文件的**当前内容**（不要引用上一次对话的记忆）。
 4. 改完跑第 10 节的验证闭环，并同步第 13 节的三处。
 
@@ -49,11 +52,19 @@
 | 范围 | 竖切原型（vertical slice），不是完整商业版 | 有意简化见第 11 节，**那些不是 bug** |
 | 运行 | 纯前端、**无后端**、存档 `localStorage` | 不要引入服务端、数据库、登录 |
 | 依赖 | `package.json` 只有 `typescript` + `vite` 两个 devDependencies，**零运行时依赖** | 加任何 npm 包前先问；能用 Canvas / CSS 做的不要装库 |
-| 构建 | `vite.config.ts` 里 `base: './'`、`outDir: 'dist'` | `dist/` 可整个目录直接扔到任意静态路径 |
+| 构建 | `vite.config.ts` 里 `base: './'`、`outDir: 'dist'`、**双入口**（`index.html` + `editor/index.html`） | `dist/` 可整个目录直接扔到任意静态路径；配置台也在同一个静态包里 |
+| 配置 | 事实来源 `src/data/game.json`，编辑器草稿在 `localStorage` | 草稿不进仓库、不随包发布；「导出定稿」后才会写回源码 |
 | TS | `tsconfig.json` 是 `"strict": false`（原型期刻意为之） | 不要贸然改成 `true`，会炸出一片历史类型债；先问 |
 
 一句话玩法：**大富翁式线性分岔棋盘 + 掷骰搜打撤 + 异步 PVP 幽灵对手**。
 核心情绪是「搜到好东西的兴奋」与「撤离成功松一口气」。
+
+> **命名约定（2026-12-11 起）**：正式游戏名是「搜神榜」，标语「搜神夺宝，一掷上榜」；
+> 名字由搜打撤的「搜」、神仙题材的「神」和异步 PVP 的「榜」组成。神仙主题转译为修士渡劫
+> （灵力＝修为、Boss 门＝劫关、撤离＝飞升）。「雾撤 / MISTFALL」「一骰登仙」都是历史名。
+> 旧名 `MISTFALL` / `雾撤` 仍出现在两处**故意不改**的内部标识：
+> `localStorage` 键 `mistfall-save-v1`（改了玩家存档会丢）和 `window.__MISTFALL__*` 调试句柄
+> （第 10 节的验证脚本依赖它）。**这不是漏改，不要为了"统一命名"动它们。**
 
 ---
 
@@ -65,7 +76,8 @@
 | **Canvas 2D** 画棋盘 | 大地块、迷雾、连续相机、拖动、箭头命中测试，都要求逐帧重画 | DOM 格子做不出平滑相机与逐格驱雾 |
 | **DOM + CSS** 画 UI | 弹窗、网格背包、词条、按钮、柱状血管用 HTML/CSS 快得多也好调 | 用 Canvas 画弹窗会让 `ui.ts` 膨胀数倍 |
 | **CSS 3D** 做掷骰动画 | 参考工程 `yangyihai/Loader_104`，`transform-style: preserve-3d` 即真实立方体，零依赖 | 上 WebGL / Three.js 对 Jam 是过度工程 |
-| `localStorage` 存档 | 无后端 | 见第 11 节，真实异步 PVP 后端是 Jam 之后的事 |
+| `localStorage` 存档 / 配置草稿 | 无后端，编辑器改完能立刻刷新游戏页试玩 | 见第 11 节，真实异步 PVP 后端是 Jam 之后的事 |
+| **JSON 配置 + 原生 DOM 编辑器** | 「所有内容可配置、可视化」但不加运行时依赖；配置台是第二个 Vite 入口 | 上任何 UI 框架都会破坏零依赖约束 |
 
 **表现层分界线（务必遵守）**：
 世界内的一切（地块、连线、角色、迷雾、移动箭头）→ `render.ts` 的 Canvas；
@@ -78,7 +90,12 @@
 
 ```mermaid
 flowchart TD
-  T["types.ts<br/>纯类型，无依赖"] --> C["config.ts<br/>全部数值 / 内容表"]
+  J["src/data/game.json<br/>唯一配置事实来源"] --> L["src/data/load.ts<br/>加载 / 草稿覆盖"]
+  V["src/data/validate.ts<br/>不变量校验"] --> L
+  ED["editor/index.html + src/editor/*<br/>可视化配置台"] -->|导出定稿| J
+  V --> ED
+  L --> C["config.ts<br/>装配成常量 / 派生函数"]
+  T["types.ts<br/>纯类型，无依赖"] --> C
   C --> S["state.ts<br/>G 单一状态源 / 存档 / 网格背包"]
   S --> B["board.ts<br/>棋盘生成 / 骰池 / 移动判定"]
   B --> K["combat.ts<br/>战斗回合结算"]
@@ -100,16 +117,20 @@ flowchart TD
   H --> R
 ```
 
-**四条不可破坏的规则**：
+**五条不可破坏的规则**：
 
 1. **逻辑层（`types / config / state / board / combat`）绝不 import 表现层（`render / ui / main`）。**
 2. **`render.ts` 不 import `ui.ts`**。需要同步按钮显隐时，直接操作 DOM（`document.getElementById('btn-focus')`），
    或让 `ui.ts` 在 `refresh()` 里读 `render.ts` 导出的纯函数（如 `isPlayerOffscreen()`）。
 3. **`ui.ts` 不 import `main.ts`**。所有交互通过 `UIActions` 接口回调注入：`main.ts` 构造 `actions` 对象，
    在 `boot()` 里 `UI.initUI(actions)`。`ui.ts` 的 `onClick` 只做 `data-act` → `A.onXxx()` 分发。
-4. **状态只有一个 `G`**（`state.ts` 导出的 `{ save, run }`）。任何模块直接读写 `G`，
-   **不要再造第二份状态、不要缓存 `G.run` 的字段到模块级变量**（`main.ts` 里 `combat` / `currentEvent` /
+4. **状态只有一个 `G`**（`state.ts` 导出的 `{ save, run }`）。`data/load.ts` 的 `CONFIG` 是**只读配置**，
+   不是第二份游戏状态；编辑器里 mutate 的是编辑器自己的 `state.config`，只在导出定稿时落盘。
+   任何模块直接读写 `G`，**不要缓存 `G.run` 的字段到模块级变量**（`main.ts` 里 `combat` / `currentEvent` /
    `fleeCheck` 是仅有的例外，它们是"当前弹窗的临时会话态"，不进存档）。
+5. **配置层（`data/*`、`config.ts`）不 import 表现层；逻辑层不重新引入「随机挑内容」。**
+   每只怪、每个事件、每件掉落都必须来自格子上的显式引用或配置文件；玩法随机
+   （投骰、词条概率、翻滚视觉符号）允许，内容随机不允许。
 
 渲染有两条通道，别混淆：
 - **交互后**：`UI.refresh()` → `renderHUD / renderDice / renderTileCard / renderLog / showBag / renderAll()`。
@@ -122,13 +143,19 @@ flowchart TD
 
 | 文件 | 行数 | 职责 | 关键导出 / 定位锚点 |
 |---|---:|---|---|
-| `index.html` | 88 | 静态骨架、所有容器 ID、按钮 `data-act` | `#world` `#minimap` `#right-rail` `#tile-bar` `#vital-*` `#log-window` `#roll-layer` `#modal-root` |
-| `src/types.ts` | 228 | **全部**类型定义，无逻辑 | `BoardTile` `RunState` `SaveData` `DiceDef/DiceFace` `RollDieView` `CombatState` `FleeCheckState` |
-| `src/config.ts` | 349 | **全部**数值与内容表 | `BARE_DICE` `FACE_ICON` `RINGS` `BOARD` `VIEW` `BAG` `itemSize()` `ITEMS` `AFFIXES` `QUIZ` `ENEMIES` `EVENTS` `BASE` `UPGRADE_DEFS` `fleeCostOf()` |
-| `src/spec.ts` | 178 | `GAME_SPEC` 规格文本 + `SPEC_VERSION` | 营地弹窗「规格」按钮读它；**是模板字符串** |
+| `index.html` | 88 | 游戏页静态骨架、所有容器 ID、按钮 `data-act` | `#world` `#minimap` `#right-rail` `#tile-bar` `#vital-*` `#log-window` `#roll-layer` `#modal-root` |
+| `editor/index.html` | 38 | 配置台独立入口骨架 | `#ed-topbar` `#ed-nav` `#ed-main` `#ed-side` |
+| **`src/data/game.json`** | 1874 | **唯一**数值 / 内容表 / 固定地图事实来源 | `balance` `layout` `rings` `dice` `items` `affixes` `quiz` `enemies` `ghosts` `events` `maps` |
+| `src/data/types.ts` | 99 | 配置态类型 | `GameConfig` `MapDef` `MapTileDef` `GhostDef` `UpgradeDefData` |
+| `src/data/load.ts` | 62 | 加载 / 草稿覆盖 / 导入导出 | `CONFIG` `CONFIG_SOURCE` `defaultConfig()` `readDraft()` `saveDraft()` `exportConfig()` `activeMap()` |
+| `src/data/validate.ts` | 164 | 唯一的不变量校验实现（编辑器与运行时共用） | `validateConfig()` `ConfigIssue` |
+| `src/editor/*.ts` | 1094 | 可视化配置台（外壳 / 状态 / 字段 / 表格 / 地图 / 全局 / CSS） | `store.ts` `schema.ts` `fields.ts` `tables.ts` `mapview.ts` `global.ts` `main.ts` `editor.css` |
+| `src/types.ts` | 233 | **全部**运行时类型定义，无逻辑 | `BoardTile` `RunState` `SaveData` `DiceDef/DiceFace` `RollDieView` `CombatState` `FleeCheckState` |
+| `src/config.ts` | 107 | 把 `game.json` 装配成常量名 + 派生函数 | `CONFIG` `activeMap()` `ITEMS` `ENEMIES` `GHOSTS` `EVENTS` `BASE` `BOARD` `BARE_DICE` `UPGRADE_DEFS` `itemSize()` `fleeCostOf()` |
+| `src/spec.ts` | 189 | `GAME_SPEC` 规格文本 + `SPEC_VERSION` | 营地弹窗「规格」按钮读它；**是模板字符串** |
 | `src/state.ts` | 269 | 存档、`G`、派生属性、网格背包算法 | `G` `loadSave()` `saveGame()` `bonuses()` `playerPower()` `placeInBag()` `compactBag()` `addLog()` |
-| `src/board.ts` | 414 | 棋盘生成、移动判定、骰池与投掷、内容挑选 | `generateBoard()` `curTile()` `revealAround()` `moveOptions()` `entryCost()` `dicePool()` `combatDicePool()` `rollIconDice()` `rollResource()` |
-| `src/combat.ts` | 124 | 战斗状态构造与回合结算（纯函数式） | `startCombat()` `rollTurn()` `combatPowerHint()` |
+| `src/board.ts` | 244 | 固定地图装配、移动判定、骰池与投掷 | `instantiateBoard()` `curTile()` `revealAround()` `moveOptions()` `entryCost()` `dicePool()` `combatDicePool()` `rollIconDice()` `rollResource()` |
+| `src/combat.ts` | 125 | 战斗状态构造与回合结算（按格子引用取敌人 / 心魔 / Boss） | `startCombat()` `rollTurn()` `combatPowerHint()` |
 | `src/render.ts` | 694 | Canvas 世界、相机、小地图、纸娃娃、命中测试 | `view` `isPlayerOffscreen()` `focusPlayer()` `drawTile()` `renderWorld()` `renderMinimap()` `renderAll()` `pickMoveTarget()` `pickMoveByDir()` |
 | `src/ui.ts` | 908 | HUD、血管、弹窗、背包、静态骰子、3D 掷骰动画 | `UIActions` `initUI()` `refresh()` `renderHUD()` `diceSVG()` `playDiceRoll()` `isRolling()` `showBag()` `showBase()` `showCombat()` `showResult()` `toggleLog()` |
 | `src/style.css` | 787 | 全部样式 | 分区注释见下表 |
@@ -157,7 +184,7 @@ flowchart TD
 
 | 名称 | 在哪 | 是什么 |
 |---|---|---|
-| `DiceDef / DiceFace` | `types.ts` + `config.ts` | **数据**：一枚骰子 6 个面，每面一个图标或空 |
+| `DiceDef / DiceFace` | 类型在 `types.ts`，数据在 `game.json`（`items[].dice` / `dice.bare`） | **数据**：一枚骰子 6 个面，每面一个图标或空 |
 | `RollDieView` | `types.ts`，由 `board.ts: rollIconDice()` 产出 | **一次投掷结果**：`faces[6]` 全量 + `faceIndex` 投中第几面 + `hit` 是否命中 |
 | `diceSVG()` / `.d3-cube` | `ui.ts` / `style.css` | **两种视觉**：静态展示是 SVG 等距三面立方体；投掷动画是 CSS 真 6 面立方体 |
 
@@ -203,7 +230,8 @@ flowchart TD
 
 - 两大类四小类：战斗骰 `attack ⚔ / defense ⛨`，资源骰 `move ➜ / search ⌕`；
   还预留 `heal ✚ / crit ✦ / energy ◇`，配置到面上即生效。
-- `BARE_DICE` = 6 面中 **3 面有图标、3 面空**；装备骰可配置更多图标面（用 `D(name, color, type, icons)` 造）。
+- `dice.bare`（装配成 `BARE_DICE`）默认 6 面中 **3 面有图标、3 面空**；
+  装备骰可配置更多图标面。基础骰与道具骰都在配置台里逐面下拉编辑。
 - `rollIconDice(pool, wanted)`：每枚骰子随机落在 `0..5` 某一面，统计命中 `wanted` 的面数，
   同时把整枚骰子的 6 个面交给 UI 做 3D 还原。
 - `rollResource('move'|'search')` = 图标数 + `BASE.moveRollBase/searchRollBase` + 词条加成。
@@ -217,7 +245,7 @@ flowchart TD
 ```mermaid
 flowchart LR
   Q["答题 showQuiz"] --> BASE["营地 showBase<br/>配装 / 词条 / 养成"]
-  BASE -->|onStartRun| GEN["generateBoard(startRing)"]
+  BASE -->|onStartRun| GEN["instantiateBoard(startRing)<br/>从 game.json 装配固定地图"]
   GEN --> MR["点大圆按钮<br/>doMoveRoll → playDiceRoll"]
   MR -->|"onDone: pendingMp = N"| DIR["玩家选方向<br/>stepTo(id) → revealAround"]
   DIR --> ENTER["onEnter<br/>揭晓内容 / 触发事件"]
@@ -256,8 +284,9 @@ flowchart LR
 - 撤退后格子打 `fled` 标记；再次进入走 `openFleeCheck()`，投全部移动骰，
   `total >= fleeCostOf(tier)` 即绕开（Boss 门 `kind === 'gate'` 不可绕）。
 - `startCombat()` 会把**实际遭遇**的 `tier` 写回格子，绕开难度跟着这个敌人走。
-- 幽灵对手：`hp` / `attack` 有**硬上限**（`min(24, ...)` / `min(5, ...)`），
-  防止它随玩家 `maxHp` 等比膨胀。`ghostGear` 由 `playerPower()` 分档生成。
+- 心魔（异步对手）：`hp` / `attack` 由 `GhostDef` 的强度匹配系数算出并带**硬上限**
+  （`hpCap` / `attackCap`），防止它随玩家 `maxHp` 等比膨胀；`gear` / `rewards` / `name` 全部来自配置。
+  格子上的 `refId` 指定遇到哪一个心魔，不再随机取名或分档拼构筑。
 
 ### 6.4 输入锁（改流程前先看懂这五道）
 
@@ -304,70 +333,76 @@ flowchart LR
 | 日志是**默认隐藏的调试浮窗** | 右侧常驻日志面板 | 明确「不是给玩家看的」；标注「调试用」，按钮放小地图标题栏 |
 | 前期怪物 / 幽灵强度**刻意压低** | 原始数值 | 新手带四件初始装备也能打赢；难度靠圈层倍率、Boss 门、构筑深度逐步抬 |
 | 首战必打、撤退后可投移动骰**绕开** | 撤退后反复强制再战 | 单线路上被同一个敌人反复卡死会毁掉节奏；等级越高绕开越难，Boss 不可绕 |
+| **固定可配置地图 + 可视化配置台** | 每次进图随机生成棋盘与内容 | 需求方要「节奏精确可控」：设计侧要能一层层编排遭遇 / 掉落 / 撤离点并读难度曲线。玩家侧的随机性仍由骰子、配装、词条承担，进入前不知道内容这一条不变 |
+| 心魔**实体化**（而不是随机拼幽灵） | `GHOST_NAMES` 随机取名 + `makeGhostItems(power)` 分档 | 让「这格会遇到谁、带什么构筑、掉什么」成为可编排的设计决策，而不是概率产物 |
 
 ---
 
 ## 8. 维护手册（How-to 索引）
 
-### 8.1 只改数值 / 平衡 → **只动 `src/config.ts`**
+### 8.1 只改数值 / 平衡 → **用配置台，不要动源码**
 
-| 想改什么 | 改哪 |
-|---|---|
-| 棋盘层数、车道、地块大小、Boss 门层级、侧枝概率 | `BOARD`（`layers / laneCount / tileSize / gateLayers / pocketChance`） |
-| 相机视野、缩放范围、拖动上限 | `VIEW` |
-| 背包列数 / 行数、道具占格规则 | `BAG`、`itemSize()`、`ItemDef.w/h` |
-| 生命 / 灵力 / 各种消耗 / 燃尽掉血 / 绕开公式 / 投骰基数 / 强度上限 | `BASE`、`fleeCostOf()` |
-| 圈层倍率与配色 | `RINGS` |
-| 道具、词条、答题、敌人、随机事件 | `ITEMS` / `AFFIXES` / `QUIZ` / `ENEMIES` / `EVENTS` |
-| 骰面配置（哪几面有图标、基础骰、图标字符） | `BARE_DICE`、`D()`、`FACE_ICON`、`FACE_LABEL` |
-| 局外升级项与价格 | `UPGRADE_DEFS` |
-| 初始装备 | `INITIAL_STASH` |
+| 想改什么 | 配置台位置 | `game.json` 分区 |
+|---|---|---|
+| 生命 / 灵力 / 各种消耗 / 绕开公式 / 投骰基数 / 强度上限 | 全局 → 基础数值 | `balance` |
+| 相机 / 地块 / 背包 / 布局 | 全局 → 布局 | `layout.board / view / bag` |
+| 圈层倍率与配色、Boss 名 | 全局 → 圈层 | `rings` |
+| 基础骰 6 面 | 全局 → 基础骰面 | `dice.bare` |
+| 局外升级项与价格、初始装备、答题 | 全局 → 升级项 / 初始装备 / 答题 | `balance.upgradeDefs`、`initialStash`、`quiz` |
+| 道具、词条、敌人、心魔、事件 | 对应的内容页表格 | `items` / `affixes` / `enemies` / `ghosts` / `events` |
+| 地图拓扑 / 格子类型 / 移动消耗 / 引用 / 掉落 | 地图页画布 + 属性面板 | `maps[].tiles` |
+
+`src/config.ts` 只在**加新字段 / 加派生函数**时才动；它把 JSON 装配成 `ITEMS` / `BASE` / `BOARD` 等既有常量名。
 
 ### 8.2 加一件道具
 
-1. `config.ts: ITEMS` 加一条 `ItemDef`（`id` 唯一、`kind`、`rarity`、`slot`、`dice`、`w/h`、`power`）。
-2. `ITEM_MAP` 是自动生成的，**不用改**。
-3. 若要让它出现在战利品池，检查 `board.ts: lootPool(ring, rich)` 的权重规则（按 `rarity` 加权，无需登记）。
-4. 若 `kind === 'consumable'`，记得 `main.ts: grantLoot()` / `doSearch()` 会走「搜到即生效、不占背包」分支。
+1. 配置台「道具」页点「＋ 新增道具」，填 `id`（唯一）、`kind`、`rarity`、`slot`、`power`、`w/h`，
+   需要骰子就在最右侧展开 6 面下拉；`ITEM_MAP` 由 `config.ts` 自动生成，**不用改**。
+2. 想让它出现在某格，去「地图」页选中格子，在属性面板「固定掉落」加一行（道具 id + `need`），
+   或把它写进该格 / 敌人 / 心魔的 `rewards`。**没有随机战利品池了**。
+3. 若 `kind === 'consumable'`，`main.ts: grantLoot()` / `doSearch()` 会走「搜到即生效、不占背包」分支。
 
-### 8.3 加一个敌人 / 事件
+### 8.3 加一个敌人 / 心魔 / 事件
 
-- 敌人：`config.ts: ENEMIES` 加一条；`board.ts: enemyForRing()` 按 `weights[3]` 数组挑普通怪，
-  **加普通怪要同步检查这个数组长度**；Boss 必须 `id === 'boss' + ring` 且 `boss: true`。
-- 事件：`config.ts: EVENTS` 加一条 `EventDef`，`effect` 用现有枚举
+- 敌人：配置台「敌人」页加一条（`hp` / `attack` / `tier` / `boss` / `rewards`）；
+  Boss 只需 `boss: true`，**不再要求** `id === 'boss' + ring`，因为地图用 `refId` 直接引用。
+- 心魔：配置台「心魔」页加一条（`name` / `icon` / `tier` / 强度匹配系数与上限 / `gear` / `rewards`）。
+- 事件：配置台「事件」页加一条，选项 `effect` 用现有枚举
   （`heal / mana / loot / material / damage / nothing`）。加新 effect 需同步 `main.ts` 的 `onEventPick`。
+- 最后去「地图」页把某格的 `kind` 设成 `enemy / ghost / event / gate`，并在 `refId` 下拉里选中它。
+  「引用」列会显示它被多少格使用，右侧校验面板会报任何悬空引用。
 
 ### 8.4 加一个词条 / 改词条效果
 
-`config.ts: AFFIXES` 加 `AffixDef` → `state.ts: bonuses()` 里累加对应字段 →
-用到该字段的地方（`board.ts` 投骰、`combat.ts` 结算、`main.ts` 灵力）按需读。
+配置台「词条」页加一条并填 `stats` → 若要支持**新字段**，改 `state.ts: bonuses()` 累加，
+再在用到该字段的地方（`board.ts` 投骰、`combat.ts` 结算、`main.ts` 灵力）读。
 `availableAffixes()` 控制解锁数量，别忘 `affixSlots()`。
 
 ### 8.5 改骰面 / 加一种图标
 
-`types.ts: FaceKind` → `config.ts: FACE_ICON / FACE_LABEL` →
-`combat.ts: rollTurn()` 的 `switch (face.icon)`（战斗效果）→
-`board.ts: rollIconDice()` 只按「是否等于 wanted」计数，**新图标默认不影响资源投掷**。
-`ui.ts: ROLL_SYMBOLS` 加进翻滚时的随机符号池（纯视觉）。
+改骰面（哪几面有图标、基础骰、道具骰）**只需配置台**：全局 → 基础骰面，或道具页最右侧的 6 面下拉。
+加一种**新图标**才需要动代码：`types.ts: FaceKind` → `config.ts: FACE_ICON / FACE_LABEL` →
+`src/data/validate.ts` 的图标白名单 → `combat.ts: rollTurn()` 的 `switch (face.icon)` →
+`ui.ts: ROLL_SYMBOLS`（翻滚视觉池）。`board.ts: rollIconDice()` 只按「是否等于 wanted」计数。
 
-### 8.6 改棋盘生成 —— **必须守住连通性不变量**
+### 8.6 改地图 —— **必须守住连通性不变量**
 
-`board.ts: generateBoard()` 是全工程最容易改崩的函数。历史上出现过「随机墙导致外圈 / Boss 门不可达」。
-生成顺序固定为：
+地图不再由 `generateBoard()` 随机生成，而是 `board.ts: instantiateBoard()` 从 `maps[].tiles` 装配：
+`id → 数组下标`、`links` 字符串 id → 下标、`x/y` 由 `layer/lane` 与 `layout.board` 算，
+`tier` 由 `refId` 查敌人 / 心魔配置得到，**全程零随机**。改地图请用配置台「地图」页：
+点格子改属性、拖拽改层 / 车道、「连线模式」点两格连或断、工具条加 / 删格子；
+下方节奏视图用于逐层读遭遇密度、掉落量与累计威胁。
 
-```
-主干 / 分叉（byLayer） → 连线（车道差 ≤ 1 + 出口/入口兜底）
-→ 侧枝死路 → 起点 / Boss 门 → 每圈至少一个撤离点 → 其余格内容 → moveCost / tier / loot
-```
+**由 `src/data/validate.ts: validateConfig()` 守住的硬性不变量**（编辑器右侧实时显示）：
+- 格子 id 唯一、起点唯一且类型为 `start`、`links` 双向且目标存在、从起点 BFS 可达所有格子。
+- 每一层至少 1 个节点；**相邻层之间每个非 pocket 节点都至少有一条出边和一条入边**。
+- Boss 门所在层只能有一个非 pocket 节点（唯一通道）。
+- 每个圈层至少一个 `extract` 点；`spawnByRing` 的落点必须存在。
+- `kind` 与 `refId` 的类型匹配、所有 `loot` / `rewards` / `gear` 引用的道具 id 存在、骰子必须 6 面。
+- `startRing > 0` 的「传送」是**把 `run.cur` 挪到 `spawnByRing` 指定的格子**，不是重建棋盘。
 
-**硬性不变量**：
-- 每一层至少有 1 个节点；**相邻层之间每个节点都至少有一条出边和一条入边**（`link()` 后的两个兜底循环负责）。
-- `gateLayers` 里的层及其**前一层**强制单车道 `[1]`（`includes(l) || includes(l+1)` 判断），保证 Boss 门是唯一通道。
-- 每个圈层至少一个 `extract` 点（优先放 `pocket` 死路）。
-- 侧枝 `pocket` 只连宿主一个节点（死路，只能原路返回）。
-- `startRing > 0` 的「传送」是**把 `run.cur` 直接挪到该圈层第一个非门、非侧枝的格子**，不是重建棋盘。
-
-改完务必实跑一局从头走到尾，并用第 10 节的调试句柄把 `run.cur` 逐格推进验证可达性。
+`data/load.ts: resolve()` 里，草稿有 error 级问题时会回退到随包配置并在控制台告警；
+导出口也拒绝带错误的配置。改完仍建议按第 10 节实跑一局验证可达性。
 
 ### 8.7 改界面布局
 
@@ -404,8 +439,19 @@ flowchart LR
 
 `combat.ts` 是纯结算，不碰 DOM、不碰 `G.run.active`。`main.ts` 的 `onCombatRoll / onCombatFlee / onCombatClose`
 负责把结果落到 `G.run`（扣血、解锁 Boss 圈、发奖励、写 `fled` 标记）。
-护盾**每回合清零**（`rollTurn` 末尾），`energy >= 5` 触发爆发。改数值前先看 `config.ts: ENEMIES`
-和 `BASE`，不要直接改 `combat.ts` 里的 `Math.min` 上限——那是防止幽灵膨胀的防线。
+护盾**每回合清零**（`rollTurn` 末尾），`energy >= 5` 触发爆发。改数值前先看配置台的「敌人 / 心魔 / 全局」，
+不要直接改 `combat.ts` 里的上限逻辑——那是防止对手随玩家强度膨胀的防线。
+
+### 8.11 配置台工作流（草稿 / 定稿 / 试玩）
+
+1. `npm run dev` → 打开 `http://127.0.0.1:5173/editor/index.html`（构建后在 `dist/editor/index.html`）。
+2. 任何编辑都会**自动写入** `localStorage` 草稿键 `soushenbang-config-draft-v1`；
+   顶栏状态区分「随包默认 · 未修改 / 本地草稿 · 未导出 / 本地草稿 · 已导出定稿」。
+3. 点「▶ 试玩」打开游戏页，游戏启动时 `data/load.ts` 优先读草稿，**刷新即可看到改动**（无需重新构建）。
+4. 满意后点「导出定稿」：支持 File System Access 时可直接保存到 `src/data/game.json`，
+   否则下载 `game.json` 手动放回该目录；有校验错误时拒绝导出。
+   **只有这一步产出的文件会进 git / 随 `dist/` 发布**，草稿永远只在本机浏览器。
+5. 「导入 JSON」可载入任意配置；「清除草稿」回到随包默认（会二次确认）。
 
 ---
 
@@ -415,8 +461,9 @@ flowchart LR
 
 1. **零运行时依赖**、纯前端、无后端；`dist/` 直接静态托管。
 2. 逻辑层不 import 表现层；`render.ts` 不 import `ui.ts`；`ui.ts` 不 import `main.ts`。
-3. 状态只有 `G`；数值只在 `config.ts`；规则描述只在 `spec.ts`。
-4. 棋盘任意相邻层双向可达；Boss 门单通道；每圈至少一个撤离点。
+3. 状态只有 `G`；数值 / 内容 / 地图只在 `src/data/game.json`；规则描述只在 `spec.ts`；`config.ts` 只是装配视图。
+4. 固定地图任意相邻层双向可达、从起点全图可达；Boss 门单通道；每圈至少一个撤离点；
+   所有 `refId` / `loot` / `rewards` 引用有效（由 `validateConfig()` 守住）。
 5. `revealed / visited` 三态严格分离，小地图不泄露未进入格的类型色。
 6. 移动两步制，动画 `onDone` 之后才写 `pendingMp`。
 7. 骰面只有图标；`RollDieView` 必须带完整 `faces[6]` 与 `faceIndex`。
@@ -425,15 +472,19 @@ flowchart LR
 10. `broughtUids` 用来避免保险库出发装备在结算时重复入库。
 11. 局外不允许 Esc 关弹窗；`case 'close'` 局外自动回营地。
 12. `spec.ts` 的 `GAME_SPEC` 是**模板字符串**。
+13. 编辑器草稿只在 `localStorage`，**导出定稿**才进 `src/data/game.json`；游戏启动时优先读草稿、草稿有错则回退随包配置。
+14. 格子内容由显式引用决定：逻辑层不得重新引入 `enemyForRing` / `randomEvent` / `rollLootIds` 之类的随机挑选。
 
 ### 9.2 历史 bug 表（都修过了，别再踩）
 
 | 现象 | 根因 | 现在的防线 |
 |---|---|---|
 | 验证脚本读到的状态和页面不一致 | Vite HMR 后动态 `import()` 拿到**另一份模块实例** | 用 `window.__MISTFALL__*` 调试句柄，不动态 import 源码 |
-| 外圈 / Boss 门走不到 | 随机墙切断了连线 | `generateBoard()` 两个兜底循环（8.6） |
-| 幽灵越打越肉 | HP 随玩家 `maxHp` 等比放大 | `startCombat()` 里 `min(24,…)` / `min(5,…)` 硬上限 |
-| 前期连续战斗致死 | 敌人数值过高 | `config.ts` 压低 + 战斗骰池常驻两枚徒手基础骰 + 胜利回血 |
+| 外圈 / Boss 门走不到 | 随机墙切断了连线 | 地图固定化后由 `validateConfig()` 的 BFS 可达性 + 相邻层出入边检查守住（8.6） |
+| 幽灵越打越肉 | HP 随玩家 `maxHp` 等比放大 | `GhostDef.hpCap / attackCap` 硬上限（原 `min(24,…)` / `min(5,…)` 的防线保留为配置） |
+| 前期连续战斗致死 | 敌人数值过高 | 配置里压低的敌人数值 + 战斗骰池常驻两枚徒手基础骰 + 胜利回血 |
+| 编辑器「清除草稿」后改动还在 | `defaultConfig()` 直接返回随包 JSON 对象引用，编辑器 mutate 污染了默认对象 | `defaultConfig()` 每次返回深拷贝；`resetDraft()` 不再立刻 `touch()` 写回草稿 |
+| 配置台「＋ 格子」新格压在旧格上 | 只按 `layer+1 / 同 lane` 放，未查空位 | 从目标层起找第一个空闲 `(layer, lane)`，最多向后找 5 层 |
 | 撤离后保险库装备被复制 | 出发带入的物品又被结算一次 | `RunState.broughtUids` 在 `finishRun()` 里跳过 |
 | 撤退后敌人反复卡死单线路 | 每次进入都强制再战 | `BoardTile.fled` + 绕开判定（Boss 除外） |
 | 满包时搜集队列全卡住 | 一件大件放不下就 break | `doSearch()` 遍历全部 `loot`，放不下的 push 回 `remaining` 继续处理 |
@@ -466,6 +517,8 @@ flowchart LR
 - ❌ 不要引入 `filter: none` 之类全局改动去"修"某个视觉问题。
 - ❌ 不要为了"更完整"擅自把第 11 节的简化项当成 bug 修掉。
 - ❌ 新增 DOM 文案时不要直接拼接未转义字符串；`ui.ts` 有 `esc()`，`renderLog()` 已用它。
+- ❌ 不要把数值 / 内容写回 `config.ts` 里"图省事"；配置台与 `game.json` 是唯一入口。
+- ❌ 不要在逻辑层恢复随机挑内容（现抽敌人 / 现抽事件 / 现抽掉落）；那会毁掉「节奏精确可控」。
 
 ---
 
@@ -477,10 +530,11 @@ flowchart LR
 cd /c/project/gamejam
 npx tsc --noEmit          # 或 npm run typecheck
 npm run build             # 产物 dist/
-npm run dev               # http://127.0.0.1:5173/
+npm run dev               # 游戏 http://127.0.0.1:5173/ · 配置台 /editor/index.html
 ```
 
-`base: './'` 意味着 `dist/index.html` 也能直接以 `file://` / 任意子路径打开验证。
+`base: './'` 意味着 `dist/index.html` 也能直接以 `file://` / 任意子路径打开验证；
+`npm run build` 会同时产出 `dist/index.html` 与 `dist/editor/index.html`（Vite 双入口）。
 
 ### 10.2 无头浏览器验证（本工程一直用这套）
 
@@ -513,17 +567,27 @@ npm run dev               # http://127.0.0.1:5173/
 - [ ] 760×640 窄屏无溢出、无重叠
 - [ ] 工程目录无临时脚本 / 截图残留（`.gitignore` 已列常见前缀）
 
+### 10.5 配置台检查清单
+
+- [ ] `/editor/index.html` 打开后画布有 32 个节点、连线与下方 18 层节奏视图正常，右侧校验显示「通过」
+- [ ] 点格子出属性面板；改 `kind` 后 `refId` 下拉跟着换；加 / 删掉落行、连线模式、拖拽改层 / 车道都生效
+- [ ] 内容表（道具 / 敌人 / 心魔 / 事件 / 词条 / 全局）可编辑，改动即时写 `localStorage` 草稿且状态变「未导出」
+- [ ] 「导出定稿」下载 `game.json`；带校验错误时拒绝导出；「清除草稿」能回到随包默认
+- [ ] 「▶ 试玩」打开游戏页并读到草稿；**两次进图棋盘签名完全一致**（固定地图的核心断言）
+- [ ] 草稿里制造一个错误引用，游戏页应回退到随包配置并在控制台告警，而不是崩溃
+
 ---
 
 ## 11. 已知简化（**不是 bug**，Jam 之后再做）
 
 | 项 | 现状 | 后续方向 |
 |---|---|---|
-| 真实异步 PVP | **没有后端**。用「强度匹配的本地幽灵构筑」代替：`makeGhostItems(power)` 按玩家强度生成对手配装，玩家仍需针对它做决策 | 快照上传 / 匹配换成 Supabase 或 Cloudflare Workers |
-| `道具.xlsx` | 仓库里有这个文件，**未接入**，只是原始策划资料 | 需要时转成 `config.ts: ITEMS` 的数据源 |
+| 真实异步 PVP | **没有后端**。用配置化的「心魔」代替：`GhostDef` 的强度匹配系数 + 硬上限 + 固定构筑，玩家仍需针对它做决策 | 快照上传 / 匹配换成 Supabase 或 Cloudflare Workers |
+| `道具.xlsx` | 仓库里有这个文件，**未接入**，只是原始策划资料（内容已迁入 `game.json: items`） | 需要时作为配置台导入的数据源 |
+| 配置台 | 纯前端独立页，草稿存 `localStorage`，导出靠下载 / File System Access | 若要做多人协作配置，再考虑后端 |
 | 美术 / 音效 | 全部是 emoji + CSS 渐变 + Canvas 图形，无音效 | 大地块（236 世界单位）就是给后续美术留的画布 |
 | 移动端 | 只在 `@media (max-width: 760px)` 保证不溢出 / 不重叠，**未专门适配触屏** | 真机适配、指针事件与手势 |
-| 平衡 | 数值集中在 `config.ts`，只做了一轮手感下调 | 需要实机多局调参 |
+| 平衡 | 数值集中在 `game.json`，只做了一轮手感下调 | 用配置台的节奏视图 + 实机多局调参 |
 | 存档 | `localStorage`，无云同步、无账号 | 同上，随后端一起做 |
 | 净化 / 提纯链条 | 目前只体现在道具命名与「提纯祭坛」事件里，**没有独立的链条玩法** | 这是概念源头，Jam 竖切未展开 |
 
@@ -540,6 +604,7 @@ npm run dev               # http://127.0.0.1:5173/
 | `0.6.1-d6-slow-reveal` | 连续减速停稳、定格只露一面、停稳后图标淡入 | 「停下后感觉是强行切到了最后的结果」 |
 | `0.6.2-layout-rail` | 小地图移到最右上、格子信息移到最下方横条、日志改调试浮窗 | 「日志不是给玩家看的」 |
 | `0.6.3-vitals` | 删顶栏、生命 / 灵力改柱状血管、隐藏一堆数值、按钮改条件显示 | 「去掉上方状态栏…」 |
+| `0.7.0-config-studio` | 数据层重构：`game.json` 成为唯一事实来源；随机地图 → 固定可配置关卡；心魔实体化；可视化配置台（草稿 / 定稿 / 试玩 / 校验 / 节奏视图） | 「地图变成固定的可配置的，配置工具是可视化的，道具、怪物、心魔等都需要可配置」；高层目标选「节奏精确可控」 |
 
 **规律**：几乎每次大改都是「玩家感受」层面的反馈，而不是功能缺失。
 新增功能前先回到 `GAME_SPEC` 的「高层目标」两句话问一遍。
@@ -558,13 +623,16 @@ npm run dev               # http://127.0.0.1:5173/
 ### 13.2 提交前
 
 - `git status --short` 确认没有临时脚本 / 截图 / `dist/` 被误提交（`dist/` 已在 `.gitignore`）。
+- **`.workbuddy/` 是助手侧工作日志，已在 `.gitignore` 中，任何情况下都不要提交到仓库**；
+  它不是工程文件，换环境路径会变，也不作为事实来源。
 - 确认 `npm run build` 已重新生成 `dist/`（若交付物包含静态产物）。
-- 预览给需求方时提供可点开的本地地址（`npm run dev` → `http://127.0.0.1:5173/`），
+- 预览给需求方时提供可点开的本地地址
+  （`npm run dev` → 游戏 `http://127.0.0.1:5173/`、配置台 `http://127.0.0.1:5173/editor/index.html`），
   并说明「点哪里能看到这次改动」。
 
 ### 13.3 一句话总结给下一位 AI
 
 > 这是一个**用玩家感受驱动、被反复推翻过的**竖切原型。
-> 数值在 `config.ts`，设计意图在 `spec.ts`，改法在本文；
-> 逻辑层不许碰表现层，棋盘不许断路，移动必须两步，骰子必须自然停稳后才显图标；
-> 改完 `tsc` / `build` / 无头浏览器三连，再同步版本号。
+> 数值 / 内容 / 固定地图在 `src/data/game.json`（用可视化配置台改），设计意图在 `spec.ts`，改法在本文；
+> 逻辑层不许碰表现层、不许重新随机挑内容，地图不许断路，移动必须两步，骰子必须自然停稳后才显图标；
+> 编辑器草稿只在浏览器本地，导出定稿才进仓库；改完 `tsc` / `build` / 无头浏览器三连，再同步版本号。

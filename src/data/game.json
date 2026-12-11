@@ -1,0 +1,1874 @@
+{
+  "schemaVersion": 1,
+  "meta": {
+    "title": "搜神榜",
+    "activeMapId": "default"
+  },
+  "balance": {
+    "vaultSlots": 6,
+    "affixSlots": 3,
+    "maxHp": 46,
+    "manaMax": 28,
+    "manaCostMove": 1,
+    "manaCostSearch": 1,
+    "manaCostCombat": 1,
+    "manaCostFlee": 1,
+    "manaStarveDamage": 3,
+    "manaPillRestore": 8,
+    "fleeMoveBase": 1,
+    "fleeMovePerTier": 1,
+    "moveRollBase": 1,
+    "searchRollBase": 1,
+    "rarePowerPerLevel": 2,
+    "basePower": 40,
+    "rareShareCap": 0.2,
+    "upgradeDefs": [
+      {
+        "key": "affix",
+        "name": "词条容量",
+        "desc": "最大可装备词条数 +1",
+        "max": 4,
+        "costBase": 8,
+        "costStep": 6
+      },
+      {
+        "key": "bag",
+        "name": "背包扩容",
+        "desc": "背包 +1 行（4 格）",
+        "max": 3,
+        "costBase": 6,
+        "costStep": 5
+      },
+      {
+        "key": "vault",
+        "name": "保险库扩容",
+        "desc": "保险库格子 +3",
+        "max": 4,
+        "costBase": 10,
+        "costStep": 7
+      },
+      {
+        "key": "rare",
+        "name": "稀有属性",
+        "desc": "攻击 +1 / 生命 +2（占总强度 ≤20%）",
+        "max": 3,
+        "costBase": 14,
+        "costStep": 10
+      }
+    ],
+    "initialStash": [
+      "rusty_blade",
+      "cloth_armor",
+      "probe_lamp",
+      "brass_compass"
+    ]
+  },
+  "layout": {
+    "board": {
+      "layers": 18,
+      "laneCount": 4,
+      "layerGap": 312,
+      "laneGap": 300,
+      "originX": 280,
+      "originY": 280,
+      "tileSize": 236,
+      "gateLayers": [
+        6,
+        12,
+        17
+      ],
+      "pocketChance": 0.55
+    },
+    "view": {
+      "tiles": 2.6,
+      "minScale": 0.34,
+      "maxScale": 1.1,
+      "dragLimit": 520
+    },
+    "bag": {
+      "cols": 4,
+      "rows": 5
+    }
+  },
+  "rings": [
+    {
+      "name": "外圈 · 灰雾",
+      "mul": 1,
+      "color": "#12222a",
+      "glow": "#57d9c8",
+      "bossName": "雾门守卒"
+    },
+    {
+      "name": "内圈 · 沉矿",
+      "mul": 1.35,
+      "color": "#1d1c33",
+      "glow": "#8f9bff",
+      "bossName": "沉矿监察者"
+    },
+    {
+      "name": "核心圈 · 余烬",
+      "mul": 1.8,
+      "color": "#2c1724",
+      "glow": "#ff9b6b",
+      "bossName": "余烬回响"
+    }
+  ],
+  "dice": {
+    "bare": {
+      "attack": {
+        "name": "徒手",
+        "color": "#8fa0ac",
+        "type": "attack",
+        "faces": [
+          {
+            "icon": "attack"
+          },
+          {
+            "icon": "attack"
+          },
+          {
+            "icon": "attack"
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          }
+        ]
+      },
+      "defense": {
+        "name": "格挡",
+        "color": "#8fa0ac",
+        "type": "defense",
+        "faces": [
+          {
+            "icon": "defense"
+          },
+          {
+            "icon": "defense"
+          },
+          {
+            "icon": "defense"
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          }
+        ]
+      },
+      "move": {
+        "name": "徒步",
+        "color": "#8fa0ac",
+        "type": "move",
+        "faces": [
+          {
+            "icon": "move"
+          },
+          {
+            "icon": "move"
+          },
+          {
+            "icon": "move"
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          }
+        ]
+      },
+      "search": {
+        "name": "徒手",
+        "color": "#8fa0ac",
+        "type": "search",
+        "faces": [
+          {
+            "icon": "search"
+          },
+          {
+            "icon": "search"
+          },
+          {
+            "icon": "search"
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          }
+        ]
+      }
+    }
+  },
+  "items": [
+    {
+      "id": "rusty_blade",
+      "name": "锈铁短剑",
+      "icon": "🗡",
+      "kind": "equipment",
+      "rarity": "common",
+      "slot": "weapon",
+      "color": "#c9704a",
+      "power": 3,
+      "desc": "最普通的一把刃。攻击骰 ×1。",
+      "dice": {
+        "name": "锈刃",
+        "color": "#c9704a",
+        "type": "attack",
+        "faces": [
+          {
+            "icon": "attack"
+          },
+          {
+            "icon": "attack"
+          },
+          {
+            "icon": "attack"
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "wood_bow",
+      "name": "雾木弓",
+      "icon": "🏹",
+      "kind": "equipment",
+      "rarity": "common",
+      "slot": "weapon",
+      "color": "#a8c06a",
+      "power": 3,
+      "desc": "轻，偶尔能扎中要害。攻击骰 ×1（带暴击面）。",
+      "dice": {
+        "name": "雾弓",
+        "color": "#a8c06a",
+        "type": "attack",
+        "faces": [
+          {
+            "icon": "attack"
+          },
+          {
+            "icon": "attack"
+          },
+          {
+            "icon": "crit"
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "scav_hook",
+      "name": "拾荒钩",
+      "icon": "🪝",
+      "kind": "equipment",
+      "rarity": "common",
+      "slot": "weapon",
+      "color": "#c9a06a",
+      "power": 3,
+      "desc": "探进缝里把东西勾出来。搜集骰 ×1。",
+      "dice": {
+        "name": "荒钩",
+        "color": "#c9a06a",
+        "type": "search",
+        "faces": [
+          {
+            "icon": "search"
+          },
+          {
+            "icon": "search"
+          },
+          {
+            "icon": "search"
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "void_lantern",
+      "name": "虚空灯",
+      "icon": "🔮",
+      "kind": "equipment",
+      "rarity": "epic",
+      "slot": "weapon",
+      "color": "#b98bff",
+      "power": 8,
+      "w": 2,
+      "h": 2,
+      "desc": "灯芯里烧着别人的记忆。强力攻击骰 ×1。个头也大，占 2×2。",
+      "dice": {
+        "name": "虚灯",
+        "color": "#b98bff",
+        "type": "attack",
+        "faces": [
+          {
+            "icon": "attack"
+          },
+          {
+            "icon": "attack"
+          },
+          {
+            "icon": "attack"
+          },
+          {
+            "icon": "attack"
+          },
+          {
+            "icon": "crit"
+          },
+          {
+            "icon": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "cloth_armor",
+      "name": "粗布甲",
+      "icon": "🧥",
+      "kind": "equipment",
+      "rarity": "common",
+      "slot": "armor",
+      "color": "#6f9f7f",
+      "power": 3,
+      "desc": "聊胜于无。防御骰 ×1。占 2×2。",
+      "dice": {
+        "name": "布甲",
+        "color": "#6f9f7f",
+        "type": "defense",
+        "faces": [
+          {
+            "icon": "defense"
+          },
+          {
+            "icon": "defense"
+          },
+          {
+            "icon": "defense"
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "iron_mail",
+      "name": "铁锁甲",
+      "icon": "🛡",
+      "kind": "equipment",
+      "rarity": "rare",
+      "slot": "armor",
+      "color": "#8fa8c8",
+      "power": 5,
+      "desc": "沉，但能扛。防御骰 ×1（带治疗面）。占 2×2。",
+      "dice": {
+        "name": "铁锁",
+        "color": "#8fa8c8",
+        "type": "defense",
+        "faces": [
+          {
+            "icon": "defense"
+          },
+          {
+            "icon": "defense"
+          },
+          {
+            "icon": "defense"
+          },
+          {
+            "icon": "heal"
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "mist_coat",
+      "name": "雾行衣",
+      "icon": "🥼",
+      "kind": "equipment",
+      "rarity": "rare",
+      "slot": "armor",
+      "color": "#7fc7b8",
+      "power": 5,
+      "desc": "布料吸雾，走起来轻。移动骰 ×1。占 2×2。",
+      "dice": {
+        "name": "行衣",
+        "color": "#7fc7b8",
+        "type": "move",
+        "faces": [
+          {
+            "icon": "move"
+          },
+          {
+            "icon": "move"
+          },
+          {
+            "icon": "move"
+          },
+          {
+            "icon": "move"
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "leather_cap",
+      "name": "皮帽",
+      "icon": "🎩",
+      "kind": "equipment",
+      "rarity": "common",
+      "slot": "head",
+      "color": "#b08b62",
+      "power": 3,
+      "desc": "压低帽檐，雾就没那么刺眼。混合骰 ×1。占 2×1。",
+      "dice": {
+        "name": "皮帽",
+        "color": "#b08b62",
+        "type": "defense",
+        "faces": [
+          {
+            "icon": "defense"
+          },
+          {
+            "icon": "attack"
+          },
+          {
+            "icon": "defense"
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "probe_lamp",
+      "name": "探查灯",
+      "icon": "🔦",
+      "kind": "equipment",
+      "rarity": "rare",
+      "slot": "head",
+      "color": "#e8d488",
+      "power": 5,
+      "desc": "光柱扫过的地方，藏不住东西。搜集骰 ×1。",
+      "dice": {
+        "name": "探灯",
+        "color": "#e8d488",
+        "type": "search",
+        "faces": [
+          {
+            "icon": "search"
+          },
+          {
+            "icon": "search"
+          },
+          {
+            "icon": "search"
+          },
+          {
+            "icon": "search"
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "crown_shard",
+      "name": "冠冕碎片",
+      "icon": "👑",
+      "kind": "equipment",
+      "rarity": "rare",
+      "slot": "head",
+      "color": "#f0cf7a",
+      "power": 5,
+      "desc": "某个失败者的东西。攻击骰 ×1（偏暴击）。",
+      "dice": {
+        "name": "碎冠",
+        "color": "#f0cf7a",
+        "type": "attack",
+        "faces": [
+          {
+            "icon": "crit"
+          },
+          {
+            "icon": "attack"
+          },
+          {
+            "icon": "attack"
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "lucky_coin",
+      "name": "幸运币",
+      "icon": "🪙",
+      "kind": "equipment",
+      "rarity": "common",
+      "slot": "trinket",
+      "color": "#e8b45c",
+      "power": 3,
+      "desc": "两面都是正面，只是你不知道哪一面。混合骰 ×1。",
+      "dice": {
+        "name": "幸币",
+        "color": "#e8b45c",
+        "type": "attack",
+        "faces": [
+          {
+            "icon": "attack"
+          },
+          {
+            "icon": "defense"
+          },
+          {
+            "icon": "heal"
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "brass_compass",
+      "name": "铜罗盘",
+      "icon": "🧭",
+      "kind": "equipment",
+      "rarity": "common",
+      "slot": "trinket",
+      "color": "#c7a86b",
+      "power": 3,
+      "desc": "指针不指北，只指「那边雾薄一点」。移动骰 ×1。",
+      "dice": {
+        "name": "罗盘",
+        "color": "#c7a86b",
+        "type": "move",
+        "faces": [
+          {
+            "icon": "move"
+          },
+          {
+            "icon": "move"
+          },
+          {
+            "icon": "move"
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          },
+          {
+            "icon": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "spyglass",
+      "name": "窥镜",
+      "icon": "🔍",
+      "kind": "equipment",
+      "rarity": "epic",
+      "slot": "trinket",
+      "color": "#9bd8ff",
+      "power": 8,
+      "w": 1,
+      "h": 2,
+      "desc": "看得越远，拿得越多。强力搜集骰 ×1。细长，占 1×2。",
+      "dice": {
+        "name": "窥镜",
+        "color": "#9bd8ff",
+        "type": "search",
+        "faces": [
+          {
+            "icon": "search"
+          },
+          {
+            "icon": "search"
+          },
+          {
+            "icon": "search"
+          },
+          {
+            "icon": "search"
+          },
+          {
+            "icon": "search"
+          },
+          {
+            "icon": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "ember_charm",
+      "name": "余烬护符",
+      "icon": "🔥",
+      "kind": "equipment",
+      "rarity": "epic",
+      "slot": "trinket",
+      "color": "#ff8f5e",
+      "power": 8,
+      "desc": "还烫着。高数值攻击骰 ×1。",
+      "dice": {
+        "name": "余烬",
+        "color": "#ff8f5e",
+        "type": "attack",
+        "faces": [
+          {
+            "icon": "attack"
+          },
+          {
+            "icon": "crit"
+          },
+          {
+            "icon": "attack"
+          },
+          {
+            "icon": "attack"
+          },
+          {
+            "icon": "heal"
+          },
+          {
+            "icon": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "gale_bell",
+      "name": "风铃",
+      "icon": "🎐",
+      "kind": "equipment",
+      "rarity": "epic",
+      "slot": "head",
+      "color": "#a8e8ff",
+      "power": 8,
+      "w": 2,
+      "h": 1,
+      "desc": "风推着你走。强力移动骰 ×1。占 2×1。",
+      "dice": {
+        "name": "风铃",
+        "color": "#a8e8ff",
+        "type": "move",
+        "faces": [
+          {
+            "icon": "move"
+          },
+          {
+            "icon": "move"
+          },
+          {
+            "icon": "move"
+          },
+          {
+            "icon": "move"
+          },
+          {
+            "icon": "move"
+          },
+          {
+            "icon": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "mana_pill",
+      "name": "灵力丹",
+      "icon": "◉",
+      "kind": "consumable",
+      "rarity": "common",
+      "manaRestore": 8,
+      "power": 0,
+      "desc": "含住一颗，雾里的凉意会退开一点。搜到即恢复 8 点灵力，不占背包。"
+    },
+    {
+      "id": "dust",
+      "name": "净化尘",
+      "icon": "✦",
+      "kind": "material",
+      "rarity": "common",
+      "materialValue": 1,
+      "desc": "局外养成的基础材料。",
+      "power": 0
+    },
+    {
+      "id": "crystal",
+      "name": "提纯晶核",
+      "icon": "◆",
+      "kind": "material",
+      "rarity": "rare",
+      "materialValue": 3,
+      "desc": "提纯链条的中段产物。",
+      "power": 0
+    },
+    {
+      "id": "core",
+      "name": "核心残片",
+      "icon": "⬢",
+      "kind": "material",
+      "rarity": "epic",
+      "materialValue": 8,
+      "desc": "只从核心圈带得出来。",
+      "power": 0
+    }
+  ],
+  "affixes": [
+    {
+      "id": "keen",
+      "name": "锋锐",
+      "desc": "每个攻击图标额外 +1 伤害",
+      "color": "#ff6b4a",
+      "power": 4,
+      "stats": {
+        "atk": 1
+      }
+    },
+    {
+      "id": "bulwark",
+      "name": "坚壁",
+      "desc": "每个防御图标额外 +1 护盾",
+      "color": "#4aa8ff",
+      "power": 4,
+      "stats": {
+        "shield": 1
+      }
+    },
+    {
+      "id": "swift",
+      "name": "疾行",
+      "desc": "投出的移动力 +1",
+      "color": "#57d9c8",
+      "power": 4,
+      "stats": {
+        "move": 1
+      }
+    },
+    {
+      "id": "scout",
+      "name": "锐眼",
+      "desc": "投出的搜集进度 +1",
+      "color": "#f0b560",
+      "power": 4,
+      "stats": {
+        "search": 1
+      }
+    },
+    {
+      "id": "vitality",
+      "name": "生机",
+      "desc": "最大生命 +10",
+      "color": "#6bffa0",
+      "power": 3,
+      "stats": {
+        "hp": 10
+      }
+    },
+    {
+      "id": "gambler",
+      "name": "赌徒",
+      "desc": "行动时额外投 1 枚同类基础骰",
+      "color": "#c77bff",
+      "power": 5,
+      "stats": {
+        "extraDie": true
+      }
+    },
+    {
+      "id": "scavenger",
+      "name": "拾荒",
+      "desc": "行动时 25% 概率不消耗灵力",
+      "color": "#9fb0c0",
+      "power": 3,
+      "stats": {
+        "manaSave": true
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "q": "你第一次走进灰雾，先靠什么认路？",
+      "a": [
+        {
+          "label": "脚下的步子",
+          "desc": "雾再厚，也能一步一步踩出去。",
+          "affix": "swift"
+        },
+        {
+          "label": "眼睛里的光",
+          "desc": "先看清哪一格里有东西。",
+          "affix": "scout"
+        }
+      ]
+    },
+    {
+      "q": "雾里有个没打开的箱子，身后传来脚步声。",
+      "a": [
+        {
+          "label": "先开箱",
+          "desc": "来都来了，先摸一把。",
+          "affix": "keen"
+        },
+        {
+          "label": "先找掩体",
+          "desc": "活着才算数。",
+          "affix": "bulwark"
+        }
+      ]
+    },
+    {
+      "q": "灵力快见底了，前方还有一格没搜过。",
+      "a": [
+        {
+          "label": "再摇一次",
+          "desc": "总该有更好的点数。",
+          "affix": "gambler"
+        },
+        {
+          "label": "省着点用",
+          "desc": "把每一分灵力都算清楚。",
+          "affix": "scavenger"
+        }
+      ]
+    }
+  ],
+  "enemies": [
+    {
+      "id": "rat",
+      "name": "拾荒鼠",
+      "icon": "🐀",
+      "hp": 3,
+      "attack": 1,
+      "tier": 1,
+      "rewards": [
+        "dust"
+      ]
+    },
+    {
+      "id": "wraith",
+      "name": "雾影",
+      "icon": "👻",
+      "hp": 5,
+      "attack": 2,
+      "tier": 2,
+      "rewards": [
+        "dust"
+      ]
+    },
+    {
+      "id": "guard",
+      "name": "锈卫",
+      "icon": "🗿",
+      "hp": 7,
+      "attack": 3,
+      "tier": 3,
+      "rewards": [
+        "dust"
+      ]
+    },
+    {
+      "id": "boss0",
+      "name": "雾门守卒",
+      "icon": "⚔",
+      "hp": 10,
+      "attack": 3,
+      "tier": 4,
+      "boss": true,
+      "ring": 0,
+      "rewards": [
+        "core",
+        "spyglass",
+        "iron_mail"
+      ]
+    },
+    {
+      "id": "boss1",
+      "name": "沉矿监察者",
+      "icon": "⛓",
+      "hp": 16,
+      "attack": 4,
+      "tier": 5,
+      "boss": true,
+      "ring": 1,
+      "rewards": [
+        "core",
+        "spyglass",
+        "iron_mail"
+      ]
+    },
+    {
+      "id": "boss2",
+      "name": "余烬回响",
+      "icon": "☄",
+      "hp": 24,
+      "attack": 5,
+      "tier": 6,
+      "boss": true,
+      "ring": 2,
+      "rewards": [
+        "core",
+        "spyglass",
+        "iron_mail"
+      ]
+    }
+  ],
+  "ghosts": [
+    {
+      "id": "ghost0",
+      "name": "旅人·阿岚",
+      "icon": "◈",
+      "tier": 3,
+      "hpBase": 14,
+      "hpPerPower": 0.06,
+      "hpCap": 20,
+      "attackBase": 2,
+      "attackPerPower": 0.02,
+      "attackCap": 4,
+      "gear": [
+        "rusty_blade",
+        "cloth_armor",
+        "lucky_coin"
+      ],
+      "rewards": [
+        "crystal",
+        "lucky_coin"
+      ]
+    },
+    {
+      "id": "ghost1",
+      "name": "灰鸽",
+      "icon": "◈",
+      "tier": 4,
+      "hpBase": 16,
+      "hpPerPower": 0.08,
+      "hpCap": 22,
+      "attackBase": 3,
+      "attackPerPower": 0.02,
+      "attackCap": 4,
+      "gear": [
+        "iron_mail",
+        "crown_shard",
+        "rusty_blade"
+      ],
+      "rewards": [
+        "crystal",
+        "iron_mail"
+      ]
+    },
+    {
+      "id": "ghost2",
+      "name": "第七次撤离",
+      "icon": "◈",
+      "tier": 5,
+      "hpBase": 18,
+      "hpPerPower": 0.09,
+      "hpCap": 24,
+      "attackBase": 3,
+      "attackPerPower": 0.03,
+      "attackCap": 5,
+      "gear": [
+        "ember_charm",
+        "void_lantern",
+        "iron_mail"
+      ],
+      "rewards": [
+        "core",
+        "ember_charm"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "well",
+      "title": "雾中水井",
+      "text": "井口结着一层薄霜，水面映不出你的脸。",
+      "options": [
+        {
+          "label": "喝一口",
+          "effect": "heal",
+          "value": 10
+        },
+        {
+          "label": "把井绳拆走",
+          "effect": "material",
+          "value": 2
+        },
+        {
+          "label": "绕开",
+          "effect": "nothing",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "camp",
+      "title": "熄灭的营火",
+      "text": "有人比你先到，但没来得及撤离。灰烬还是温的。",
+      "options": [
+        {
+          "label": "翻找遗物",
+          "effect": "loot",
+          "value": 2
+        },
+        {
+          "label": "坐下歇一会",
+          "effect": "mana",
+          "value": 10
+        },
+        {
+          "label": "别碰",
+          "effect": "nothing",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "shrine",
+      "title": "提纯祭坛",
+      "text": "石台上刻着链条状的纹路，把手放上去会有轻微的刺痛。",
+      "options": [
+        {
+          "label": "献出体力",
+          "effect": "damage",
+          "value": 6
+        },
+        {
+          "label": "刮下纹路里的结晶",
+          "effect": "material",
+          "value": 4
+        },
+        {
+          "label": "记下位置就走",
+          "effect": "nothing",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "mirror",
+      "title": "碎镜",
+      "text": "镜里的人穿着你没见过的装备，动作比你慢半拍。",
+      "options": [
+        {
+          "label": "伸手进去",
+          "effect": "loot",
+          "value": 1
+        },
+        {
+          "label": "砸碎它",
+          "effect": "mana",
+          "value": 6
+        },
+        {
+          "label": "快步离开",
+          "effect": "nothing",
+          "value": 0
+        }
+      ]
+    }
+  ],
+  "maps": [
+    {
+      "id": "default",
+      "name": "灰雾 · 主线",
+      "startTileId": "t0",
+      "spawnByRing": {
+        "0": "t0",
+        "1": "t9",
+        "2": "t16"
+      },
+      "tiles": [
+        {
+          "id": "t0",
+          "layer": 0,
+          "lane": 1,
+          "ring": 0,
+          "kind": "start",
+          "links": [
+            "t1"
+          ],
+          "moveCost": 1,
+          "loot": []
+        },
+        {
+          "id": "t1",
+          "layer": 1,
+          "lane": 1,
+          "ring": 0,
+          "kind": "event",
+          "links": [
+            "t0",
+            "t2",
+            "t3"
+          ],
+          "moveCost": 2,
+          "loot": [
+            {
+              "id": "lucky_coin",
+              "need": 2
+            },
+            {
+              "id": "crown_shard",
+              "need": 5
+            }
+          ],
+          "refId": "mirror"
+        },
+        {
+          "id": "t2",
+          "layer": 2,
+          "lane": 1,
+          "ring": 0,
+          "kind": "ghost",
+          "links": [
+            "t1",
+            "t4"
+          ],
+          "moveCost": 2,
+          "loot": [],
+          "refId": "ghost0",
+          "rewards": [
+            "crystal",
+            "spyglass",
+            "iron_mail"
+          ]
+        },
+        {
+          "id": "t3",
+          "layer": 2,
+          "lane": 2,
+          "ring": 0,
+          "kind": "event",
+          "links": [
+            "t1",
+            "t4",
+            "t23"
+          ],
+          "moveCost": 1,
+          "loot": [],
+          "refId": "camp"
+        },
+        {
+          "id": "t4",
+          "layer": 3,
+          "lane": 1,
+          "ring": 0,
+          "kind": "event",
+          "links": [
+            "t2",
+            "t3",
+            "t5",
+            "t6",
+            "t24"
+          ],
+          "moveCost": 1,
+          "loot": [
+            {
+              "id": "scav_hook",
+              "need": 4
+            }
+          ],
+          "refId": "shrine"
+        },
+        {
+          "id": "t5",
+          "layer": 4,
+          "lane": 1,
+          "ring": 0,
+          "kind": "enemy",
+          "links": [
+            "t4",
+            "t7",
+            "t25"
+          ],
+          "moveCost": 1,
+          "loot": [
+            {
+              "id": "cloth_armor",
+              "need": 4
+            }
+          ],
+          "refId": "rat",
+          "rewards": [
+            "lucky_coin"
+          ]
+        },
+        {
+          "id": "t6",
+          "layer": 4,
+          "lane": 2,
+          "ring": 0,
+          "kind": "ghost",
+          "links": [
+            "t4",
+            "t7"
+          ],
+          "moveCost": 2,
+          "loot": [
+            {
+              "id": "lucky_coin",
+              "need": 3
+            }
+          ],
+          "refId": "ghost0",
+          "rewards": [
+            "crystal",
+            "spyglass",
+            "iron_mail"
+          ]
+        },
+        {
+          "id": "t7",
+          "layer": 5,
+          "lane": 1,
+          "ring": 0,
+          "kind": "event",
+          "links": [
+            "t5",
+            "t6",
+            "t8",
+            "t26"
+          ],
+          "moveCost": 2,
+          "loot": [
+            {
+              "id": "rusty_blade",
+              "need": 3
+            },
+            {
+              "id": "mana_pill",
+              "need": 4
+            },
+            {
+              "id": "brass_compass",
+              "need": 4
+            }
+          ],
+          "refId": "camp"
+        },
+        {
+          "id": "t8",
+          "layer": 6,
+          "lane": 1,
+          "ring": 0,
+          "kind": "gate",
+          "links": [
+            "t7",
+            "t9"
+          ],
+          "moveCost": 1,
+          "loot": [],
+          "refId": "boss0"
+        },
+        {
+          "id": "t9",
+          "layer": 7,
+          "lane": 1,
+          "ring": 1,
+          "kind": "ghost",
+          "links": [
+            "t8",
+            "t10",
+            "t11"
+          ],
+          "moveCost": 3,
+          "loot": [
+            {
+              "id": "iron_mail",
+              "need": 3
+            },
+            {
+              "id": "wood_bow",
+              "need": 6
+            }
+          ],
+          "refId": "ghost1",
+          "rewards": [
+            "crystal",
+            "spyglass",
+            "iron_mail"
+          ]
+        },
+        {
+          "id": "t10",
+          "layer": 8,
+          "lane": 1,
+          "ring": 1,
+          "kind": "empty",
+          "links": [
+            "t9",
+            "t12"
+          ],
+          "moveCost": 2,
+          "loot": []
+        },
+        {
+          "id": "t11",
+          "layer": 8,
+          "lane": 2,
+          "ring": 1,
+          "kind": "ghost",
+          "links": [
+            "t9",
+            "t12"
+          ],
+          "moveCost": 3,
+          "loot": [
+            {
+              "id": "probe_lamp",
+              "need": 3
+            },
+            {
+              "id": "void_lantern",
+              "need": 6
+            }
+          ],
+          "refId": "ghost1",
+          "rewards": [
+            "crystal",
+            "spyglass",
+            "iron_mail"
+          ]
+        },
+        {
+          "id": "t12",
+          "layer": 9,
+          "lane": 1,
+          "ring": 1,
+          "kind": "ghost",
+          "links": [
+            "t10",
+            "t11",
+            "t13",
+            "t27"
+          ],
+          "moveCost": 2,
+          "loot": [
+            {
+              "id": "cloth_armor",
+              "need": 4
+            },
+            {
+              "id": "lucky_coin",
+              "need": 5
+            }
+          ],
+          "refId": "ghost1",
+          "rewards": [
+            "crystal",
+            "spyglass",
+            "iron_mail"
+          ]
+        },
+        {
+          "id": "t13",
+          "layer": 10,
+          "lane": 2,
+          "ring": 1,
+          "kind": "enemy",
+          "links": [
+            "t12",
+            "t14"
+          ],
+          "moveCost": 3,
+          "loot": [
+            {
+              "id": "dust",
+              "need": 5
+            }
+          ],
+          "refId": "wraith",
+          "rewards": [
+            "brass_compass"
+          ]
+        },
+        {
+          "id": "t14",
+          "layer": 11,
+          "lane": 1,
+          "ring": 1,
+          "kind": "enemy",
+          "links": [
+            "t13",
+            "t15",
+            "t28"
+          ],
+          "moveCost": 2,
+          "loot": [
+            {
+              "id": "lucky_coin",
+              "need": 4
+            },
+            {
+              "id": "crystal",
+              "need": 4
+            },
+            {
+              "id": "dust",
+              "need": 6
+            }
+          ],
+          "refId": "wraith",
+          "rewards": [
+            "void_lantern"
+          ]
+        },
+        {
+          "id": "t15",
+          "layer": 12,
+          "lane": 1,
+          "ring": 1,
+          "kind": "gate",
+          "links": [
+            "t14",
+            "t16",
+            "t17",
+            "t29"
+          ],
+          "moveCost": 2,
+          "loot": [],
+          "refId": "boss1"
+        },
+        {
+          "id": "t16",
+          "layer": 13,
+          "lane": 1,
+          "ring": 2,
+          "kind": "empty",
+          "links": [
+            "t15",
+            "t18"
+          ],
+          "moveCost": 4,
+          "loot": [
+            {
+              "id": "cloth_armor",
+              "need": 6
+            }
+          ]
+        },
+        {
+          "id": "t17",
+          "layer": 13,
+          "lane": 2,
+          "ring": 2,
+          "kind": "empty",
+          "links": [
+            "t15",
+            "t18"
+          ],
+          "moveCost": 3,
+          "loot": [
+            {
+              "id": "core",
+              "need": 5
+            },
+            {
+              "id": "scav_hook",
+              "need": 7
+            },
+            {
+              "id": "mana_pill",
+              "need": 8
+            }
+          ]
+        },
+        {
+          "id": "t18",
+          "layer": 14,
+          "lane": 2,
+          "ring": 2,
+          "kind": "empty",
+          "links": [
+            "t16",
+            "t17",
+            "t19",
+            "t20"
+          ],
+          "moveCost": 3,
+          "loot": [
+            {
+              "id": "cloth_armor",
+              "need": 6
+            },
+            {
+              "id": "cloth_armor",
+              "need": 6
+            },
+            {
+              "id": "mist_coat",
+              "need": 7
+            }
+          ]
+        },
+        {
+          "id": "t19",
+          "layer": 15,
+          "lane": 1,
+          "ring": 2,
+          "kind": "empty",
+          "links": [
+            "t18",
+            "t21"
+          ],
+          "moveCost": 3,
+          "loot": [
+            {
+              "id": "gale_bell",
+              "need": 6
+            }
+          ]
+        },
+        {
+          "id": "t20",
+          "layer": 15,
+          "lane": 2,
+          "ring": 2,
+          "kind": "event",
+          "links": [
+            "t18",
+            "t21",
+            "t30"
+          ],
+          "moveCost": 4,
+          "loot": [
+            {
+              "id": "probe_lamp",
+              "need": 6
+            },
+            {
+              "id": "dust",
+              "need": 7
+            }
+          ],
+          "refId": "shrine"
+        },
+        {
+          "id": "t21",
+          "layer": 16,
+          "lane": 1,
+          "ring": 2,
+          "kind": "empty",
+          "links": [
+            "t19",
+            "t20",
+            "t22",
+            "t31"
+          ],
+          "moveCost": 4,
+          "loot": [
+            {
+              "id": "mist_coat",
+              "need": 4
+            }
+          ]
+        },
+        {
+          "id": "t22",
+          "layer": 17,
+          "lane": 1,
+          "ring": 2,
+          "kind": "gate",
+          "links": [
+            "t21"
+          ],
+          "moveCost": 3,
+          "loot": [],
+          "refId": "boss2"
+        },
+        {
+          "id": "t23",
+          "layer": 2,
+          "lane": 3,
+          "ring": 0,
+          "kind": "empty",
+          "links": [
+            "t3"
+          ],
+          "moveCost": 2,
+          "loot": [
+            {
+              "id": "mist_coat",
+              "need": 3
+            },
+            {
+              "id": "mana_pill",
+              "need": 4
+            },
+            {
+              "id": "leather_cap",
+              "need": 6
+            }
+          ],
+          "pocket": true
+        },
+        {
+          "id": "t24",
+          "layer": 3,
+          "lane": 3,
+          "ring": 0,
+          "kind": "enemy",
+          "links": [
+            "t4"
+          ],
+          "moveCost": 3,
+          "loot": [
+            {
+              "id": "scav_hook",
+              "need": 3
+            },
+            {
+              "id": "scav_hook",
+              "need": 5
+            },
+            {
+              "id": "leather_cap",
+              "need": 5
+            }
+          ],
+          "pocket": true,
+          "refId": "wraith",
+          "rewards": [
+            "rusty_blade"
+          ]
+        },
+        {
+          "id": "t25",
+          "layer": 4,
+          "lane": 3,
+          "ring": 0,
+          "kind": "extract",
+          "links": [
+            "t5"
+          ],
+          "moveCost": 2,
+          "loot": [],
+          "pocket": true
+        },
+        {
+          "id": "t26",
+          "layer": 5,
+          "lane": 3,
+          "ring": 0,
+          "kind": "empty",
+          "links": [
+            "t7"
+          ],
+          "moveCost": 2,
+          "loot": [
+            {
+              "id": "gale_bell",
+              "need": 5
+            },
+            {
+              "id": "scav_hook",
+              "need": 5
+            },
+            {
+              "id": "cloth_armor",
+              "need": 5
+            }
+          ],
+          "pocket": true
+        },
+        {
+          "id": "t27",
+          "layer": 9,
+          "lane": 2,
+          "ring": 1,
+          "kind": "empty",
+          "links": [
+            "t12"
+          ],
+          "moveCost": 4,
+          "loot": [
+            {
+              "id": "crown_shard",
+              "need": 4
+            },
+            {
+              "id": "wood_bow",
+              "need": 7
+            },
+            {
+              "id": "cloth_armor",
+              "need": 8
+            }
+          ],
+          "pocket": true
+        },
+        {
+          "id": "t28",
+          "layer": 11,
+          "lane": 3,
+          "ring": 1,
+          "kind": "extract",
+          "links": [
+            "t14"
+          ],
+          "moveCost": 3,
+          "loot": [
+            {
+              "id": "lucky_coin",
+              "need": 6
+            }
+          ],
+          "pocket": true
+        },
+        {
+          "id": "t29",
+          "layer": 12,
+          "lane": 3,
+          "ring": 1,
+          "kind": "empty",
+          "links": [
+            "t15"
+          ],
+          "moveCost": 3,
+          "loot": [
+            {
+              "id": "dust",
+              "need": 6
+            },
+            {
+              "id": "iron_mail",
+              "need": 6
+            }
+          ],
+          "pocket": true
+        },
+        {
+          "id": "t30",
+          "layer": 15,
+          "lane": 0,
+          "ring": 2,
+          "kind": "extract",
+          "links": [
+            "t20"
+          ],
+          "moveCost": 4,
+          "loot": [],
+          "pocket": true
+        },
+        {
+          "id": "t31",
+          "layer": 16,
+          "lane": 3,
+          "ring": 2,
+          "kind": "empty",
+          "links": [
+            "t21"
+          ],
+          "moveCost": 4,
+          "loot": [
+            {
+              "id": "cloth_armor",
+              "need": 6
+            },
+            {
+              "id": "iron_mail",
+              "need": 7
+            },
+            {
+              "id": "rusty_blade",
+              "need": 8
+            }
+          ],
+          "pocket": true
+        }
+      ]
+    }
+  ]
+}

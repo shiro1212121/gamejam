@@ -1,5 +1,5 @@
 import {
-  AFFIX_MAP, BASE, DICE_TYPE_LABEL, EQUIP_SLOTS, EVENTS, FACE_ICON, FACE_LABEL,
+  AFFIX_MAP, BASE, DICE_TYPE_LABEL, EQUIP_SLOTS, EVENTS, EVENT_MAP, FACE_ICON, FACE_LABEL,
   ITEM_MAP, QUIZ, RINGS, SLOT_LABEL, UPGRADE_DEFS, itemSize,
 } from './config';
 import { GAME_SPEC, SPEC_VERSION } from './spec';
@@ -901,8 +901,9 @@ export function showResult(outcome: 'success' | 'dead', summary: { brought: numb
     <div class="row end"><button class="btn primary" data-act="open-base">回到营地</button></div>`);
 }
 
-export function randomEvent(): EventDef {
-  return EVENTS[Math.floor(Math.random() * EVENTS.length)];
+/** 事件由格子上的 refId 指定，不再从事件池里随机抽 */
+export function eventById(id: string): EventDef {
+  return EVENT_MAP[id] || EVENTS[0];
 }
 
 export { BASE };

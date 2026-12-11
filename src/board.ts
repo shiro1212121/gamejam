@@ -1,18 +1,17 @@
 import {
-  BASE, BARE_DICE, BOARD, ENEMIES, EQUIP_SLOTS, FACE_ICON, ITEMS, MANA_PILL, RINGS,
-  diceCategory,
+  BASE, BARE_DICE, BOARD, ENEMY_MAP, EQUIP_SLOTS, FACE_ICON, GHOST_MAP, RINGS,
+  activeMap, diceCategory,
 } from './config';
 import { G, addLog, bonuses, defOf } from './state';
 import type {
-  BoardTile, DiceDef, DiceType, FaceKind, ItemDef, LootEntry, Rarity,
-  RollDieView, RunState, TileKind,
+  BoardTile, DiceDef, DiceType, FaceKind, RollDieView, RunState,
 } from './types';
+import type { MapTileDef } from './data/types';
 
 // ---------------------------------------------------------------- 圈层
+/** 兼容旧调用：层 → 圈层，改由当前固定地图决定 */
 export function ringOfLayer(layer: number): number {
-  if (layer <= BOARD.gateLayers[0]) return 0;
-  if (layer <= BOARD.gateLayers[1]) return 1;
-  return 2;
+  return activeMap().tiles.find(t => t.layer === layer)?.ring ?? 0;
 }
 
 export function ringName(r: number): string {
@@ -33,207 +32,57 @@ export function revealAround(t: BoardTile): void {
   for (const id of t.links) G.run.board[id].revealed = true;
 }
 
-// ---------------------------------------------------------------- 棋盘生成
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-
-function link(board: BoardTile[], a: number, b: number): void {
-  if (a === b) return;
-  if (!board[a].links.includes(b)) board[a].links.push(b);
-  if (!board[b].links.includes(a)) board[b].links.push(a);
-}
-
-const RARITY_W: Record<Rarity, number> = { common: 10, rare: 4, epic: 1.1 };
-
-function lootPool(ring: number, rich: boolean): { id: string; w: number }[] {
-  return ITEMS.filter(i => i.kind !== 'equipment' || i.dice).map((i: ItemDef) => {
-    let w = RARITY_W[i.rarity];
-    if (i.rarity === 'common') w *= 1 - ring * 0.18;
-    if (i.rarity !== 'common') w *= 1 + ring * 0.7;
-    if (i.id === MANA_PILL) w = 9 + ring * 2;      // 灵力丹要能搜得到
-    if (i.kind === 'material') {
-      w = i.id === 'core' ? (ring === 2 ? 7 : 0.4) : i.id === 'crystal' ? 5 : 8;
-    }
-    if (rich) w *= 1.35;
-    return { id: i.id, w: Math.max(0.05, w) };
-  }).filter(p => p.w > 0);
-}
-
-export function pickLootId(ring: number, rich = false): string {
-  const pool = lootPool(ring, rich);
-  const total = pool.reduce((s, p) => s + p.w, 0);
-  let r = Math.random() * total;
-  for (const p of pool) { r -= p.w; if (r <= 0) return p.id; }
-  return pool[0].id;
-}
-
-export function rollLootIds(ring: number, count: number, rich = false): string[] {
-  return Array.from({ length: count }, () => pickLootId(ring, rich));
-}
-
-/** 按格子属性铺上可搜集的物品 */
-function fillLoot(t: BoardTile): void {
-  const r = Math.random();
-  let count: number;
-  if (t.kind === 'gate' || t.kind === 'start') count = 0;
-  else if (t.kind === 'extract') count = r < 0.55 ? 0 : r < 0.9 ? 1 : 2;
-  else if (t.pocket) count = r < 0.15 ? 1 : r < 0.6 ? 2 : 3;
-  else count = r < 0.22 ? 0 : r < 0.7 ? 1 : r < 0.94 ? 2 : 3;
-
-  const entries: LootEntry[] = [];
-  for (let i = 0; i < count; i++) {
-    const need = 2 + t.ring + Math.floor(Math.random() * 3) + (t.pocket ? 1 : 0) + i;
-    entries.push({ id: pickLootId(t.ring, t.pocket), need });
+// ---------------------------------------------------------------- 固定地图装配
+/**
+ * 从配置里的固定地图装配出一局棋盘。这里**没有任何随机**：
+ * 拓扑、圈层、格子类型、移动消耗、敌人 / 心魔 / 事件引用、战利品全部来自 game.json。
+ * 连通性 / 每圈撤离点 / Boss 门单通道由 data/validate.ts 在编辑器里守住。
+ */
+function tierOfTile(d: MapTileDef): number {
+  if (d.kind === 'gate' || d.kind === 'enemy') {
+    const e = ENEMY_MAP[d.refId || ''];
+    if (e) return e.tier;
+    return d.kind === 'gate' ? 4 + d.ring : 1 + d.ring;
   }
-  entries.sort((a, b) => a.need - b.need);
-  t.loot = entries;
-}
-
-function tierOf(kind: TileKind, ring: number): number {
-  if (kind === 'gate') return 4 + ring;
-  if (kind === 'ghost') return 3 + ring;
-  if (kind === 'enemy') return 1 + ring;
+  if (d.kind === 'ghost') {
+    const g = GHOST_MAP[d.refId || ''];
+    return g ? g.tier : 3 + d.ring;
+  }
   return 0;
 }
 
-export function generateBoard(startRing: number): RunState {
-  const board: BoardTile[] = [];
-  const byLayer: number[][] = [];
+export function instantiateBoard(startRing: number): RunState {
+  const map = activeMap();
+  const index = new Map<string, number>(map.tiles.map((t, i) => [t.id, i]));
 
-  const push = (layer: number, lane: number, pocket = false): BoardTile => {
-    const t: BoardTile = {
-      id: board.length,
-      layer, lane,
-      x: BOARD.originX + layer * BOARD.layerGap,
-      y: BOARD.originY + lane * BOARD.laneGap,
-      ring: ringOfLayer(layer),
-      kind: 'empty',
-      links: [],
-      visited: false,
-      revealed: false,
-      moveCost: 1,
-      moveProgress: 0,
-      searchProgress: 0,
-      loot: [],
-      found: [],
-      cleared: false,
-      tier: 0,
-      pocket,
-    };
-    board.push(t);
-    return t;
-  };
+  const board: BoardTile[] = map.tiles.map((d, i) => ({
+    id: i,
+    layer: d.layer,
+    lane: d.lane,
+    x: BOARD.originX + d.layer * BOARD.layerGap,
+    y: BOARD.originY + d.lane * BOARD.laneGap,
+    ring: d.ring,
+    kind: d.kind,
+    links: d.links.map(id => index.get(id)).filter((v): v is number => v !== undefined),
+    visited: false,
+    revealed: false,
+    moveCost: d.moveCost,
+    moveProgress: 0,
+    searchProgress: 0,
+    loot: (d.loot || []).map(l => ({ ...l })).sort((a, b) => a.need - b.need),
+    found: [],
+    cleared: false,
+    tier: tierOfTile(d),
+    pocket: !!d.pocket,
+    ...(d.refId ? { refId: d.refId } : {}),
+    ...(d.rewards ? { rewards: [...d.rewards] } : {}),
+  }));
 
-  // ---- 主干与分叉
-  let spine = 1;
-  let converge = false;
-  let lastDrift = -9;
-  for (let l = 0; l < BOARD.layers; l++) {
-    let lanes: number[];
-    if (l === 0) lanes = [1];
-    else if (BOARD.gateLayers.includes(l) || BOARD.gateLayers.includes(l + 1)) lanes = [1];
-    else if (converge) { lanes = [spine]; converge = false; }
-    else {
-      // 主干尽量走直线，隔两层以上才允许换道，棋盘才读得出「一条路」
-      if (l - lastDrift >= 2 && Math.random() < 0.3) {
-        spine = clamp(spine + (Math.random() < 0.5 ? -1 : 1), 1, 2);
-        lastDrift = l;
-      }
-      lanes = [spine];
-      if (Math.random() < 0.34 && BOARD.laneCount > 2) {
-        lanes.push(spine === 1 ? 2 : 1);
-        converge = true;
-      }
-    }
-    byLayer[l] = [...new Set(lanes)].sort((a, b) => a - b).map(lane => push(l, lane).id);
-  }
+  const startIdx = index.get(map.startTileId) ?? 0;
+  const spawn = board[startIdx];
+  spawn.visited = true;
+  spawn.revealed = true;
 
-  // ---- 连线：往下一层，车道差 ≤ 1
-  for (let l = 0; l < BOARD.layers - 1; l++) {
-    for (const a of byLayer[l]) {
-      for (const b of byLayer[l + 1]) {
-        if (Math.abs(board[a].lane - board[b].lane) <= 1) link(board, a, b);
-      }
-    }
-    // 出口 / 入口兜底，保证不会出现断头路
-    for (const a of byLayer[l]) {
-      if (board[a].links.some(id => board[id].layer === l + 1)) continue;
-      const b = byLayer[l + 1].reduce((best, id) =>
-        Math.abs(board[id].lane - board[a].lane) < Math.abs(board[best].lane - board[a].lane) ? id : best,
-        byLayer[l + 1][0]);
-      link(board, a, b);
-    }
-    for (const b of byLayer[l + 1]) {
-      if (board[b].links.some(id => board[id].layer === l)) continue;
-      const a = byLayer[l].reduce((best, id) =>
-        Math.abs(board[id].lane - board[b].lane) < Math.abs(board[best].lane - board[b].lane) ? id : best,
-        byLayer[l][0]);
-      link(board, a, b);
-    }
-  }
-
-  // ---- 侧枝死路：只能原路返回，东西更好
-  for (let l = 2; l < BOARD.layers - 1; l++) {
-    if (Math.random() > BOARD.pocketChance) continue;
-    const host = byLayer[l][Math.floor(Math.random() * byLayer[l].length)];
-    if (board[host].kind === 'gate') continue;
-    const free = [board[host].lane - 1, board[host].lane + 1, board[host].lane - 2, board[host].lane + 2]
-      .filter(v => v >= 0 && v < BOARD.laneCount && !byLayer[l].some(id => board[id].lane === v));
-    if (!free.length) continue;
-    const p = push(l, free[Math.floor(Math.random() * free.length)], true);
-    p.ring = board[host].ring;
-    byLayer[l].push(p.id);
-    link(board, host, p.id);
-  }
-
-  // ---- 起点 / Boss 门
-  board[0].kind = 'start';
-  board[0].visited = true;
-  board[0].revealed = true;
-  for (let i = 0; i < BOARD.gateLayers.length; i++) {
-    const l = BOARD.gateLayers[i];
-    const gate = byLayer[l][0];
-    board[gate].kind = 'gate';
-    board[gate].refId = `boss${ringOfLayer(l)}`;
-    board[gate].moveCost = 1 + ringOfLayer(l);
-  }
-
-  // ---- 撤离点：每个圈层至少一个，优先放在侧枝死路
-  for (let ring = 0; ring < 3; ring++) {
-    const cands = board.filter(t =>
-      t.ring === ring && t.kind === 'empty' && !t.visited && t.layer < BOARD.layers - 1);
-    if (!cands.length) continue;
-    const pockets = cands.filter(t => t.pocket);
-    const pick = (pockets.length ? pockets : cands)[Math.floor(Math.random() * (pockets.length || cands.length))];
-    pick.kind = 'extract';
-  }
-
-  // ---- 其余格子的内容
-  for (const t of board) {
-    if (t.kind !== 'empty') continue;
-    const r = Math.random();
-    const [enemyP, ghostP, eventP] = t.ring === 0 ? [0.26, 0.07, 0.16]
-      : t.ring === 1 ? [0.32, 0.12, 0.12]
-        : [0.38, 0.15, 0.10];
-    if (t.pocket) { if (r < 0.3) t.kind = 'enemy'; }
-    else if (r < enemyP) t.kind = 'enemy';
-    else if (r < enemyP + ghostP) t.kind = 'ghost';
-    else if (r < enemyP + ghostP + eventP) t.kind = 'event';
-    if (t.kind === 'ghost' && !t.pocket) t.refId = 'ghost';
-  }
-
-  // ---- 移动需求、等级与战利品
-  for (const t of board) {
-    if (t.kind === 'extract' || t.kind === 'gate') {
-      t.moveCost = Math.min(4, 1 + t.ring + (t.kind === 'gate' ? 0 : 1));
-    } else {
-      t.moveCost = Math.min(4, 1 + t.ring + (t.pocket ? 1 : 0) + (Math.random() < 0.35 ? 1 : 0));
-    }
-    if (!t.moveCost) t.moveCost = 1;
-    t.tier = tierOf(t.kind, t.ring);
-    fillLoot(t);
-  }
-
-  const spawn = board[0];
   const run: RunState = {
     active: true,
     board,
@@ -254,9 +103,10 @@ export function generateBoard(startRing: number): RunState {
   };
   G.run = run;
 
-  // 局外「传送」：直接落到目标圈层的第一格
+  // 局外「传送」：直接落到配置里为该圈层指定的格子
   if (startRing > 0) {
-    const target = board.find(t => t.ring === startRing && t.kind !== 'gate' && !t.pocket) || spawn;
+    const spawnId = map.spawnByRing[String(startRing)];
+    const target = board[index.get(spawnId) ?? -1] || spawn;
     target.visited = true;
     run.cur = target.id;
     run.prev = target.id;
@@ -380,27 +230,7 @@ export function rollResource(type: 'move' | 'search'): { views: RollDieView[]; t
   return { views, total: icons + base + bonus, icons };
 }
 
-// ---------------------------------------------------------------- 内容挑选
-export function enemyForRing(ring: number): string {
-  const normal = ENEMIES.filter(e => !e.boss);
-  // 外圈几乎只出最弱的拾荒鼠，越深才逐步换成硬茬
-  const weights = [7 - ring * 2, 3 + ring, 1 + ring * 2];
-  let r = Math.random() * weights.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < normal.length; i++) {
-    r -= weights[i];
-    if (r <= 0) return normal[i].id;
-  }
-  return normal[0].id;
-}
-
-export function makeGhostItems(power: number): string[] {
-  const gear = ['rusty_blade', 'cloth_armor', 'lucky_coin'];
-  if (power > 55) gear.push('iron_mail', 'crown_shard');
-  if (power > 75) gear.push('ember_charm');
-  if (power > 95) gear.push('void_lantern');
-  return gear;
-}
-
+// ---------------------------------------------------------------- 边界
 export function boardBounds(): { minX: number; maxX: number; minY: number; maxY: number } {
   const b = G.run.board;
   if (!b.length) return { minX: 0, maxX: 1200, minY: 0, maxY: 480 };

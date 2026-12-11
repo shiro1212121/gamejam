@@ -1,42 +1,43 @@
-import { ENEMY_MAP, FACE_ICON, FACE_LABEL, GHOST_NAMES, RINGS, fleeCostOf } from './config';
-import { combatDicePool, enemyForRing, makeGhostItems, rollLootIds } from './board';
+import { ENEMIES, ENEMY_MAP, FACE_ICON, FACE_LABEL, GHOST_MAP, RINGS, fleeCostOf } from './config';
+import { combatDicePool } from './board';
 import { G, bonuses, playerPower } from './state';
 import type { BoardTile, CombatState, DiceFace } from './types';
 
-function ghostName(): string {
-  return GHOST_NAMES[Math.floor(Math.random() * GHOST_NAMES.length)];
-}
-
 export function startCombat(tile: BoardTile): CombatState {
   const ring = tile.ring;
-  const mul = RINGS[ring].mul;
+  const mul = RINGS[ring]?.mul ?? 1;
   let name = '', icon = '', hp = 20, attack = 5;
   let isBoss = false, isGhost = false, ghostGear: string[] | undefined;
   let rewardIds: string[] = [];
   let tier = tile.tier || 1 + ring;
 
+  // 敌人 / 心魔 / Boss / 奖励一律由格子上的显式引用决定，不再现场抽
   if (tile.kind === 'gate') {
-    const boss = ENEMY_MAP[`boss${tile.ring}`] || ENEMY_MAP.boss0;
+    const boss = ENEMY_MAP[tile.refId || `boss${ring}`] || ENEMY_MAP.boss0;
     name = boss.name; icon = boss.icon; hp = boss.hp; attack = boss.attack;
     tier = boss.tier;
     isBoss = true;
-    rewardIds = rollLootIds(2, 3, true).concat(['core']);
+    rewardIds = tile.rewards || boss.rewards || [];
   } else if (tile.kind === 'ghost') {
+    const g = GHOST_MAP[tile.refId || ''] || Object.values(GHOST_MAP)[0];
     const power = playerPower();
-    ghostGear = makeGhostItems(power);
-    name = ghostName(); icon = '◈';
-    hp = Math.min(24, Math.round(G.run.maxHp * (0.45 + Math.random() * 0.15)));
-    attack = Math.min(5, Math.round(2 + power / 30));
+    ghostGear = g.gear;
+    name = g.name; icon = g.icon;
+    // 强度匹配 + 硬上限，防止心魔随玩家 maxHp 等比膨胀（保留原有防线）
+    hp = Math.min(g.hpCap, Math.round(g.hpBase + power * g.hpPerPower));
+    attack = Math.min(g.attackCap, Math.round(g.attackBase + power * g.attackPerPower));
+    tier = g.tier;
     isGhost = true;
-    rewardIds = ghostGear.slice(0, 2).concat(['crystal']);
+    rewardIds = tile.rewards || g.rewards || [];
   } else {
-    const e = ENEMY_MAP[enemyForRing(ring)];
+    const e = ENEMY_MAP[tile.refId || ''] || ENEMIES.find(x => !x.boss) || ENEMIES[0];
     name = e.name; icon = e.icon;
     hp = Math.round(e.hp * mul);
     attack = Math.round(e.attack * mul);
     tier = e.tier;
-    rewardIds = rollLootIds(ring, 1);
+    rewardIds = tile.rewards || e.rewards || [];
   }
+  rewardIds = [...rewardIds];
 
   // 把实际遭遇的敌人等级写回格子：撤退后的「绕开所需移动力」跟着这个敌人走
   tile.tier = tier;

@@ -1,0 +1,94 @@
+import { state, touch } from './store';
+import { FACE_KINDS, FACE_LABEL, affixOptions } from './schema';
+import { esc, inputHtml, selectHtml } from './fields';
+
+const BALANCE_LABEL: Record<string, string> = {
+  maxHp: '最大生命', manaMax: '初始灵力', manaCostMove: '移动耗灵力', manaCostSearch: '搜集耗灵力',
+  manaCostCombat: '战斗耗灵力', manaCostFlee: '绕开耗灵力', manaStarveDamage: '燃尽掉血',
+  manaPillRestore: '灵力丹回复', fleeMoveBase: '绕开基数', fleeMovePerTier: '绕开/等级',
+  moveRollBase: '移动投骰基数', searchRollBase: '搜集投骰基数',
+  vaultSlots: '保险库格数', affixSlots: '词条槽', rarePowerPerLevel: '稀有属性/级',
+  basePower: '基础强度', rareShareCap: '稀有占比上限',
+};
+const LAYOUT_LABEL: Record<string, string> = {
+  layers: '层数（参考）', laneCount: '车道数', layerGap: '层距', laneGap: '车道距',
+  originX: '原点 X', originY: '原点 Y', tileSize: '地块边长',
+  tiles: '相机视野', minScale: '最小缩放', maxScale: '最大缩放', dragLimit: '拖动上限',
+  cols: '背包列', rows: '背包基础行',
+};
+
+function kvCard(title: string, prefix: string, obj: any, labels: Record<string, string>): string {
+  return `<div class="ed-card"><h3>${title}</h3><div class="ed-kv">${Object.keys(obj || {})
+    .filter(k => typeof obj[k] === 'number')
+    .map(k => `<label class="ed-f"><span>${esc(labels[k] || k)}</span>${inputHtml(`${prefix}.${k}`, obj[k], 'number')}</label>`).join('')}</div></div>`;
+}
+
+export function renderGlobal(): string {
+  const c = state.config;
+  const upg = c.balance.upgradeDefs.map((u, i) => `<tr>
+    <td>${esc(u.key)}</td><td>${inputHtml(`global.balance.upgradeDefs.${i}.name`, u.name, 'text')}</td>
+    <td class="wide">${inputHtml(`global.balance.upgradeDefs.${i}.desc`, u.desc, 'text')}</td>
+    <td>${inputHtml(`global.balance.upgradeDefs.${i}.max`, u.max, 'number')}</td>
+    <td>${inputHtml(`global.balance.upgradeDefs.${i}.costBase`, u.costBase, 'number')}</td>
+    <td>${inputHtml(`global.balance.upgradeDefs.${i}.costStep`, u.costStep, 'number')}</td>
+  </tr>`).join('');
+  const rings = c.rings.map((r, i) => `<tr>
+    <td>${i}</td><td>${inputHtml(`global.rings.${i}.name`, r.name, 'text')}</td>
+    <td>${inputHtml(`global.rings.${i}.mul`, r.mul, 'number')}</td>
+    <td>${inputHtml(`global.rings.${i}.bossName`, r.bossName, 'text')}</td>
+    <td>${inputHtml(`global.rings.${i}.color`, r.color, 'color')}</td>
+    <td>${inputHtml(`global.rings.${i}.glow`, r.glow, 'color')}</td>
+  </tr>`).join('');
+  const dice = Object.entries(c.dice.bare).map(([type, d]) => `<div class="ed-faces">
+    <span>${esc(type)}</span>
+    ${(d.faces || []).map((f, i) => selectHtml(`global.dice.bare.${type}.faces.${i}.icon`, f?.icon || '', FACE_KINDS, 'face', FACE_LABEL)).join('')}
+  </div>`).join('');
+  const quiz = c.quiz.map((q, i) => `<div class="ed-quiz">
+    <input type="text" data-bind="global.quiz.${i}.q" data-kind="text" value="${esc(q.q)}" />
+    ${q.a.map((a, j) => `<div class="ed-row">
+      <input type="text" data-bind="global.quiz.${i}.a.${j}.label" data-kind="text" value="${esc(a.label)}" style="flex:1" />
+      <input type="text" data-bind="global.quiz.${i}.a.${j}.desc" data-kind="text" value="${esc(a.desc)}" style="flex:2" />
+      ${selectHtml(`global.quiz.${i}.a.${j}.affix`, a.affix, affixOptions(c))}
+    </div>`).join('')}
+  </div>`).join('');
+  const maps = c.maps.map(m => `<div class="ed-row">
+    <span class="ed-hint" style="width:70px">${esc(m.id)}</span>
+    ${inputHtml(`global.maps.${c.maps.indexOf(m)}.name`, m.name, 'text', 'style="flex:1"')}
+    <span class="ed-hint">${m.tiles.length} 格</span>
+    <button class="ed-btn ${c.meta.activeMapId === m.id ? 'active' : ''}" data-ed-act="activate-map" data-id="${esc(m.id)}">${c.meta.activeMapId === m.id ? '已启用' : '设为启用'}</button>
+  </div>`).join('');
+
+  return `<div class="ed-h">全局</div>
+    <div class="ed-sub">基础数值、圈层、骰面、升级项、答题与地图清单。改动即时写入本地草稿。</div>
+    <div class="ed-grid2">
+      ${kvCard('基础数值', 'global.balance', c.balance, BALANCE_LABEL)}
+      <div>
+        ${kvCard('布局 · 棋盘', 'global.layout.board', c.layout.board, LAYOUT_LABEL)}
+        ${kvCard('布局 · 相机 / 背包', 'global.layout.view', c.layout.view, LAYOUT_LABEL)}
+        ${kvCard('布局 · 背包', 'global.layout.bag', c.layout.bag, LAYOUT_LABEL)}
+      </div>
+    </div>
+    <div class="ed-card"><h3>初始装备</h3>
+      ${inputHtml('global.balance.initialStash', c.balance.initialStash, 'idlist', 'style="width:100%"')}
+      <div class="ed-hint" style="margin-top:6px">道具 id，逗号分隔。答题结束后发给玩家。</div></div>
+    <div class="ed-card"><h3>圈层</h3><div class="ed-table-wrap"><table class="ed-table">
+      <thead><tr><th>序</th><th>名称</th><th>倍率</th><th>Boss 名</th><th>底色</th><th>辉光</th></tr></thead>
+      <tbody>${rings}</tbody></table></div></div>
+    <div class="ed-card"><h3>基础骰面（每类 6 面）</h3>${dice}
+      <div class="ed-hint" style="margin-top:6px">空面显示为空；配置到面上的图标即生效。</div></div>
+    <div class="ed-card"><h3>局外升级项</h3><div class="ed-table-wrap"><table class="ed-table">
+      <thead><tr><th>key</th><th>名称</th><th>描述</th><th>上限</th><th>基础价</th><th>每级加价</th></tr></thead>
+      <tbody>${upg}</tbody></table></div></div>
+    <div class="ed-card"><h3>答题（决定初始词条）</h3>${quiz}</div>
+    <div class="ed-card"><h3>地图清单</h3>${maps}
+      <div class="ed-hint" style="margin-top:6px">当前启用：<code>${esc(c.meta.activeMapId)}</code>；在「地图」页编辑具体拓扑。</div></div>`;
+}
+
+export function handleGlobalClick(act: string, ds: DOMStringMap): boolean {
+  if (act === 'activate-map') {
+    state.config.meta.activeMapId = ds.id!;
+    touch();
+    return true;
+  }
+  return false;
+}
