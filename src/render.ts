@@ -26,6 +26,13 @@ const NODE_COLOR: Record<TileKind, string> = {
 const NODE_LABEL: Record<TileKind, string> = {
   start: '起点', empty: '空地', enemy: '敌人', ghost: '对手', event: '事件', gate: 'Boss 门', extract: '撤离点',
 };
+// 已显示格子的文字亮度对齐 DOM UI（style.css --text），只有未驱散雾的格子允许压暗
+const SCENE_TEXT = '#dbe7ed';
+// 图标保留类别色的色相，但整体提亮到与 SCENE_TEXT 相当的亮度；类别识别仍由地块边框色承担
+const NODE_ICON_COLOR: Record<TileKind, string> = {
+  start: '#dbe7ed', empty: '#c9dce6', enemy: '#ffb3ad', ghost: '#d9c4ff',
+  event: '#a3efe4', gate: '#ffc2a1', extract: '#bdf5b8',
+};
 
 function fit(c: HTMLCanvasElement, ctx: CanvasRenderingContext2D, w: number, h: number) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -312,10 +319,7 @@ function drawTile(t: BoardTile, isCur: boolean): void {
   wctx.translate(px, py);
   wctx.scale(view.scale, view.scale);
 
-  // 离相机太远的「记忆」格子压暗
-  const d = Math.max(Math.abs(t.x - view.camX) / BOARD.layerGap, Math.abs(t.y - view.camY) / BOARD.laneGap);
-  if (d > 1.8) wctx.globalAlpha = 0.58;
-
+  // 已显示的格子不做距离压暗：亮度与 DOM UI 一致；只有未驱散雾的格子才允许暗
   if (!t.revealed) {
     // 完全没驱散的雾：连「这里有个格子」都只是轮廓，不显示移动力、不显示内容
     const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 1100 + t.id * 0.7);
@@ -334,7 +338,7 @@ function drawTile(t: BoardTile, isCur: boolean): void {
       wctx.ellipse(0, -26 + i * 26, S * 0.3 - i * 12, 12, 0, 0, Math.PI * 2);
       wctx.stroke();
     }
-    wctx.fillStyle = `rgba(135,178,202,${0.28 + pulse * 0.2})`;
+    wctx.fillStyle = `rgba(150,192,216,${0.48 + pulse * 0.22})`;
     wctx.font = '600 46px "Segoe UI", sans-serif';
     wctx.textAlign = 'center'; wctx.textBaseline = 'middle';
     wctx.fillText('◌', 0, 0);
@@ -367,14 +371,12 @@ function drawTile(t: BoardTile, isCur: boolean): void {
   wctx.textAlign = 'center'; wctx.textBaseline = 'middle';
 
   if (known) {
-    // 进去过：显示全部内容
-    wctx.fillStyle = NODE_COLOR[t.kind];
-    wctx.globalAlpha *= t.cleared ? 0.45 : 1;
+    // 进去过：显示全部内容。图标与标签都按 UI 亮度绘制，不再因已清除而压暗
+    wctx.fillStyle = NODE_ICON_COLOR[t.kind];
     wctx.font = `bold ${t.kind === 'gate' ? 64 : 58}px "Segoe UI", sans-serif`;
     wctx.fillText(NODE_ICON[t.kind], 0, -18);
-    wctx.globalAlpha /= t.cleared ? 0.45 : 1;
 
-    wctx.fillStyle = 'rgba(190,215,228,.55)';
+    wctx.fillStyle = SCENE_TEXT;
     wctx.font = '600 15px "Segoe UI", sans-serif';
     wctx.fillText(NODE_LABEL[t.kind], 0, 46);
 
@@ -398,7 +400,7 @@ function drawTile(t: BoardTile, isCur: boolean): void {
     }
 
     if (t.bypassed) {
-      wctx.fillStyle = 'rgba(143,224,138,.7)';
+      wctx.fillStyle = SCENE_TEXT;
       wctx.font = '600 13px "Segoe UI", sans-serif';
       wctx.fillText('已绕开', 0, -S / 2 + 20);
     }
@@ -412,11 +414,10 @@ function drawTile(t: BoardTile, isCur: boolean): void {
       wctx.ellipse(0, -26 + i * 26, S * 0.3 - i * 12, 12, 0, 0, Math.PI * 2);
       wctx.stroke();
     }
-    wctx.fillStyle = `rgba(150,185,205,${0.34 + pulse * 0.16})`;
+    wctx.fillStyle = SCENE_TEXT;
     wctx.font = 'bold 64px "Segoe UI", sans-serif';
     wctx.fillText('?', 0, -14);
     wctx.font = '600 14px "Segoe UI", sans-serif';
-    wctx.fillStyle = 'rgba(150,185,205,.4)';
     wctx.fillText('未 知', 0, 46);
   }
 
@@ -430,7 +431,7 @@ function drawTile(t: BoardTile, isCur: boolean): void {
     wctx.strokeStyle = t.moveProgress > 0 ? 'rgba(87,217,200,.8)' : 'rgba(120,160,185,.55)';
     wctx.lineWidth = 1.4;
     wctx.stroke();
-    wctx.fillStyle = t.moveProgress > 0 ? '#57d9c8' : '#9fb6c6';
+    wctx.fillStyle = t.moveProgress > 0 ? '#57d9c8' : SCENE_TEXT;
     wctx.font = 'bold 15px "Segoe UI", sans-serif';
     wctx.fillText(`移 ${cost}`, 0, -S / 2 + 1);
   }
@@ -460,7 +461,6 @@ function drawMoveArrows(): void {
 
     wctx.save();
     wctx.strokeStyle = color;
-    wctx.globalAlpha = ok ? 0.9 : 0.5;
     wctx.lineWidth = 3;
     wctx.beginPath();
     wctx.moveTo(sx(from.x) + Math.cos(o.angle) * 56, sy(from.y) + Math.sin(o.angle) * 56);
@@ -477,9 +477,8 @@ function drawMoveArrows(): void {
     wctx.textAlign = 'center'; wctx.textBaseline = 'middle';
     wctx.fillText(String(o.cost), px, py + 1);
 
-    wctx.globalAlpha = 0.85;
     wctx.font = '12px "Segoe UI", sans-serif';
-    wctx.fillStyle = '#7d97a6';
+    wctx.fillStyle = SCENE_TEXT;
     wctx.fillText(`${i + 1}`, px + 20, py - 20);
 
     wctx.globalAlpha = 0.35;
@@ -548,14 +547,6 @@ export function renderWorld(): void {
     equippedColors(), affixColors());
 
   drawMoveArrows();
-
-  // 边缘暗角：把视野收在角色周围
-  const g = wctx.createRadialGradient(cssW / 2, cssH / 2, Math.min(cssW, cssH) * 0.3,
-    cssW / 2, cssH / 2, Math.max(cssW, cssH) * 0.62);
-  g.addColorStop(0, 'rgba(0,0,0,0)');
-  g.addColorStop(1, 'rgba(0,0,0,.55)');
-  wctx.fillStyle = g;
-  wctx.fillRect(0, 0, cssW, cssH);
 }
 
 // ---------------------------------------------------------------- 小地图（全图概览）
