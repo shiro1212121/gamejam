@@ -1,9 +1,9 @@
 {
-  "name": "mistfall-jam",
+  "name": "soushenbang-jam",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "搜打撤 x 异步PVP — GameJam 竖切原型",
+  "description": "搜神榜 — 搜打撤 x 异步PVP GameJam 竖切原型",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173",
     "build": "vite build",

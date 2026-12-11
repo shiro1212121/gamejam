@@ -12,6 +12,9 @@ dist/
 .vite/
 *.local
 
+# AI 工作记忆（只留本地，永远不提交）
+.workbuddy/
+
 # 验证用临时产物
 .verify*.mjs
 .trace*.mjs
