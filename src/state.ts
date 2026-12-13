@@ -1,7 +1,6 @@
-import { AFFIXES, AFFIX_MAP, BAG, BASE, ITEM_MAP, UPGRADE_DEFS, itemSize } from './config';
-import type { AffixDef, EquipSlot, ItemDef, ItemInstance, RunState, SaveData } from './types';
-
-const SAVE_KEY = 'mistfall-save-v1';
+import { AFFIXES, AFFIX_MAP, BAG, BASE, ITEM_MAP, TECHNIQUE_MAP, UPGRADE_DEFS, itemSize } from './config';
+import type { AffixDef, DoorCost, EquipSlot, ItemDef, ItemInstance, RunState, SaveData, TechniqueDef } from './types';
+import { SAVE_KEY } from './data/keys';
 
 let uidCounter = 0;
 export function newUid(): string {
@@ -17,9 +16,14 @@ export function defOf(inst: ItemInstance): ItemDef {
 
 function defaultSave(): SaveData {
   return {
-    version: 4,
+    version: 9,
+    exploredTiles: {},
+    exhaustedLoot: {},
+    openedDoors: {},
+    discoveredDoors: {},
     materials: 12,
-    upgrades: { affix: 0, bag: 0, vault: 0, rare: 0 },
+    upgrades: { affix: 0, bag: 0, vault: 0, rare: 0, technique: 0 },
+    techniques: [],
     stash: [],
     vault: [],
     unlockedRing: 0,
@@ -48,7 +52,49 @@ function loadSave(): SaveData {
     const base = defaultSave();
     return {
       ...base, ...parsed,
-      version: 4,
+      version: 9,
+      // v6 新增：局外装配的心法。旧存档没有这个字段时回到空数组
+      techniques: cleanAffixes(parsed.techniques).filter(id => !!TECHNIQUE_MAP[id]),
+      // v5 新增：跨局已探索记录。旧存档没有这个字段，或字段被写坏，都要回到空对象
+      exploredTiles: (() => {
+        const src = parsed.exploredTiles;
+        if (!src || typeof src !== 'object' || Array.isArray(src)) return {} as Record<string, string[]>;
+        const out: Record<string, string[]> = {};
+        for (const [k, v] of Object.entries(src)) {
+          if (Array.isArray(v)) out[k] = v.filter(x => typeof x === 'string') as string[];
+        }
+        return out;
+      })(),
+      // v7 新增：不刷新库的跨局耗尽记录（地图 id → "格子id#配置序号"）
+      exhaustedLoot: (() => {
+        const src = parsed.exhaustedLoot;
+        if (!src || typeof src !== 'object' || Array.isArray(src)) return {} as Record<string, string[]>;
+        const out: Record<string, string[]> = {};
+        for (const [k, v] of Object.entries(src)) {
+          if (Array.isArray(v)) out[k] = v.filter(x => typeof x === 'string') as string[];
+        }
+        return out;
+      })(),
+      // v8 新增：已开启门的跨局记录（地图 id → 门的稳定 key）。旧存档没有则回到空对象
+      openedDoors: (() => {
+        const src = parsed.openedDoors;
+        if (!src || typeof src !== 'object' || Array.isArray(src)) return {} as Record<string, string[]>;
+        const out: Record<string, string[]> = {};
+        for (const [k, v] of Object.entries(src)) {
+          if (Array.isArray(v)) out[k] = v.filter(x => typeof x === 'string') as string[];
+        }
+        return out;
+      })(),
+      // v9 新增：已通过搜集发现的暗门（地图 id → 门的稳定 key）。旧存档没有则回到空对象
+      discoveredDoors: (() => {
+        const src = parsed.discoveredDoors;
+        if (!src || typeof src !== 'object' || Array.isArray(src)) return {} as Record<string, string[]>;
+        const out: Record<string, string[]> = {};
+        for (const [k, v] of Object.entries(src)) {
+          if (Array.isArray(v)) out[k] = v.filter(x => typeof x === 'string') as string[];
+        }
+        return out;
+      })(),
       upgrades: { ...base.upgrades, ...(parsed.upgrades || {}) },
       stash: cleanItems(parsed.stash),
       vault: cleanItems(parsed.vault),
@@ -71,11 +117,11 @@ export function resetSave(): void {
 
 export function createEmptyRun(): RunState {
   return {
-    active: false, board: [], cur: 0, prev: 0,
+    active: false, mapId: '', doors: [], board: [], cur: 0, prev: 0,
     hp: 0, maxHp: 0, mana: BASE.manaMax, maxMana: BASE.manaMax,
     ring: 0, maxRing: 0,
-    bag: [], broughtUids: [], equipped: { weapon: null, armor: null, head: null, trinket: null },
-    affixes: [], log: [], step: 0, pendingMp: 0, lastRoll: null,
+    bag: [], broughtUids: [],     equipped: { weapon: null, armor: null, head: null, trinket: null },
+    affixes: [], techniques: [], log: [], step: 0, pendingMp: 0, lastRoll: null,
   };
 }
 
@@ -87,6 +133,10 @@ export const G: { save: SaveData; run: RunState } = {
 // ---------------------------------------------------------------- 派生数值
 export function affixSlots(): number { return BASE.affixSlots + G.save.upgrades.affix; }
 export function vaultSlots(): number { return BASE.vaultSlots + G.save.upgrades.vault * 3; }
+/** 心法槽：初始 0（不能装备心法），每级「心法容量」+1 */
+export function techniqueSlots(): number {
+  return (BASE.techniqueSlots || 0) + (G.save.upgrades.technique || 0);
+}
 
 /** 背包网格尺寸：4 列固定，行数随「背包扩容」+1 */
 export function bagCols(): number { return BAG.cols; }
@@ -106,6 +156,12 @@ export function activeAffixes(): AffixDef[] {
   return G.run.active
     ? G.run.affixes.map(id => AFFIX_MAP[id]).filter(Boolean)
     : G.save.affixes.map(id => AFFIX_MAP[id]).filter(Boolean);
+}
+
+/** 本局生效的心法（局外装配、局内不可换），超出的槽位自动忽略 */
+export function activeTechniques(): TechniqueDef[] {
+  const list = G.run.active ? G.run.techniques : G.save.techniques;
+  return (list || []).slice(0, techniqueSlots()).map(id => TECHNIQUE_MAP[id]).filter(Boolean);
 }
 
 export interface Bonuses {
@@ -152,7 +208,7 @@ export function rareShare(): number {
   return (G.save.upgrades.rare * BASE.rarePowerPerLevel) / playerPower();
 }
 
-export function upgradeCapReached(key: 'affix' | 'bag' | 'vault' | 'rare'): boolean {
+export function upgradeCapReached(key: 'affix' | 'bag' | 'vault' | 'rare' | 'technique'): boolean {
   if (key !== 'rare') return false;
   const def = UPGRADE_DEFS.find(u => u.key === key)!;
   if (G.save.upgrades.rare >= def.max) return true;
@@ -266,4 +322,71 @@ export function addLog(text: string, cls?: string): void {
   if (!G.run.active) return;
   G.run.log.unshift({ text, cls });
   if (G.run.log.length > 60) G.run.log.length = 60;
+}
+
+// ---------------------------------------------------------------- 已探索 / 开门材料
+/** 已探索是跨局的：本场或以往探索曾经到过的格子，都要记进存档 */
+export function exploredIds(mapId: string): string[] {
+  return G.save.exploredTiles[mapId] || [];
+}
+export function isExploredBefore(mapId: string, defId: string): boolean {
+  return exploredIds(mapId).includes(defId);
+}
+/** 踏入一格就落盘一次（存档只写 localStorage，成本很低） */
+export function markExplored(mapId: string, defId: string): void {
+  const list = G.save.exploredTiles[mapId] || (G.save.exploredTiles[mapId] = []);
+  if (!list.includes(defId)) { list.push(defId); saveGame(); }
+}
+
+/** 某张地图上「已经刷出过、之后跨局都不再刷」的搜集配置 key */
+export function exhaustedLootKeys(mapId: string): string[] {
+  return G.save.exhaustedLoot[mapId] || [];
+}
+/** refresh=false 的库一旦刷出过就永久耗尽，立刻落盘 */
+export function markLootExhausted(mapId: string, key: string): void {
+  if (!key) return;
+  const list = G.save.exhaustedLoot[mapId] || (G.save.exhaustedLoot[mapId] = []);
+  if (!list.includes(key)) { list.push(key); saveGame(); }
+}
+
+/** 某张地图上已经开启过的门 key 列表（门 key = `<host 配置id>><to 配置id>`，跨局稳定） */
+export function openedDoorKeys(mapId: string): string[] {
+  return G.save.openedDoors[mapId] || [];
+}
+/** 门一旦打开就跨局永久开启，立刻落盘 */
+export function markDoorOpened(mapId: string, key: string): void {
+  if (!key) return;
+  const list = G.save.openedDoors[mapId] || (G.save.openedDoors[mapId] = []);
+  if (!list.includes(key)) { list.push(key); saveGame(); }
+}
+
+/** 某张地图上已经通过搜集发现的暗门 key 列表 */
+export function discoveredDoorKeys(mapId: string): string[] {
+  return G.save.discoveredDoors[mapId] || [];
+}
+/** 暗门一旦被搜集发现就跨局永久记住，立刻落盘 */
+export function markDoorDiscovered(mapId: string, key: string): void {
+  if (!key) return;
+  const list = G.save.discoveredDoors[mapId] || (G.save.discoveredDoors[mapId] = []);
+  if (!list.includes(key)) { list.push(key); saveGame(); }
+}
+
+/** 背包里是否凑齐开门要消耗的材料 */
+export function hasDoorCost(cost: DoorCost[]): boolean {
+  return cost.every(c => G.run.bag.filter(i => i.defId === c.id).length >= c.count);
+}
+/** 真正扣掉材料；调用前必须先 hasDoorCost() */
+export function consumeDoorCost(cost: DoorCost[]): void {
+  for (const c of cost) {
+    let n = c.count;
+    for (let i = G.run.bag.length - 1; i >= 0 && n > 0; i--) {
+      if (G.run.bag[i].defId !== c.id) continue;
+      const uid = G.run.bag[i].uid;
+      G.run.bag.splice(i, 1);
+      for (const s of Object.keys(G.run.equipped) as EquipSlot[]) {
+        if (G.run.equipped[s] === uid) G.run.equipped[s] = null;
+      }
+      n -= 1;
+    }
+  }
 }

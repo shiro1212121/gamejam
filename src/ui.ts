@@ -1,18 +1,21 @@
 import {
-  AFFIX_MAP, BASE, DICE_TYPE_LABEL, EQUIP_SLOTS, EVENTS, EVENT_MAP, FACE_ICON, FACE_LABEL,
-  ITEM_MAP, QUIZ, RINGS, SLOT_LABEL, UPGRADE_DEFS, itemSize,
+  AFFIX_MAP, BASE, DICE_MAP, DICE_TYPE_LABEL, EQUIP_SLOTS, EVENTS, EVENT_MAP,
+  FACE_ICON, FACE_LABEL, ITEM_MAP, QUIZ, RINGS, SLOT_LABEL, TECHNIQUES, TECHNIQUE_MAP,
+  UPGRADE_DEFS, itemSize,
 } from './config';
+import { conditionLabel, effectLabel } from './technique';
 import { GAME_SPEC, SPEC_VERSION } from './spec';
 import {
-  G, affixSlots, availableAffixes, bagCells, bagCols, bagRows, bagUsedCells,
-  canFitItem, defOf, playerPower, rareShare, upgradeCapReached, vaultSlots,
+  G, activeTechniques, affixSlots, availableAffixes, bagCells, bagCols, bagRows, bagUsedCells,
+  canFitItem, defOf, hasDoorCost, playerPower, rareShare, techniqueSlots, upgradeCapReached, vaultSlots,
 } from './state';
 import {
-  combatDicePool, curTile, dicePool, entryCost, moveOptions, ringName,
+  adjacentDoors, blockedOptions, combatDicePool, curTile, dicePool, doorCostLabel, entryCost,
+  moveOptions, pendingDiscoverDoor, ringName,
 } from './board';
 import { isPlayerOffscreen, renderAll, renderPaperdoll } from './render';
 import type {
-  CombatState, DeathCause, EquipSlot, EventDef, FleeCheckState,
+  BoardDoor, CombatState, DeathCause, EquipSlot, EventDef, FleeCheckState,
   ItemInstance, ItemDef, RollDieView, TileKind,
 } from './types';
 
@@ -20,12 +23,13 @@ export interface UIActions {
   onQuizPick(step: number, affix: string): void;
   onSelectRing(ring: number): void;
   onStartRun(ring: number): void;
-  onUpgrade(key: 'affix' | 'bag' | 'vault' | 'rare'): void;
+  onUpgrade(key: 'affix' | 'bag' | 'vault' | 'rare' | 'technique'): void;
   onStashClick(uid: string): void;
   onVaultClick(uid: string): void;
   onEquipClick(uid: string): void;
   onUnequip(slot: EquipSlot): void;
   onAffixClick(id: string): void;
+  onTechniqueClick(id: string): void;
   onCombatRoll(): void;
   onCombatFlee(): void;
   onCombatClose(): void;
@@ -36,6 +40,7 @@ export interface UIActions {
   onMoveRoll(): void;
   onSearchRoll(): void;
   onPickMove(id: number): void;
+  onOpenDoor(key: string): void;
   onExtract(): void;
   onOpenBase(): void;
   onReset(): void;
@@ -72,6 +77,8 @@ export function initUI(actions: UIActions): void {
     <span><i style="background:#b79bff"></i>异步对手</span>
     <span><i style="background:#57d9c8"></i>事件</span>
     <span><i style="background:#ff9b6b"></i>Boss 门</span>
+    <span><i style="background:#d9a45e"></i>普通门</span>
+    <span><i style="background:#a98bd6"></i>暗门</span>
     <span><i style="background:#f0b560"></i>待搜物品</span>`;
   const orb = $('orb-dice');
   if (orb) orb.innerHTML = diceSVG('➜');
@@ -90,12 +97,13 @@ function onClick(e: MouseEvent): void {
     case 'quiz': A.onQuizPick(Number(el.dataset.step), val); break;
     case 'ring': A.onSelectRing(Number(val)); break;
     case 'start': A.onStartRun(Number(val)); break;
-    case 'upgrade': A.onUpgrade(val as 'affix' | 'bag' | 'vault' | 'rare'); break;
+    case 'upgrade': A.onUpgrade(val as 'affix' | 'bag' | 'vault' | 'rare' | 'technique'); break;
     case 'stash': A.onStashClick(val); break;
     case 'vault': A.onVaultClick(val); break;
     case 'equip': A.onEquipClick(val); break;
     case 'unequip': A.onUnequip(val as EquipSlot); break;
     case 'affix': A.onAffixClick(val); break;
+    case 'technique': A.onTechniqueClick(val); break;
     case 'combat-roll': A.onCombatRoll(); break;
     case 'combat-flee': A.onCombatFlee(); break;
     case 'combat-close': A.onCombatClose(); break;
@@ -106,6 +114,9 @@ function onClick(e: MouseEvent): void {
     case 'move-roll': A.onMoveRoll(); break;
     case 'search-roll': A.onSearchRoll(); break;
     case 'pick-move': A.onPickMove(Number(val)); break;
+    case 'open-door': A.onOpenDoor(val); break;
+    // 门提示弹窗里的「开门」：先关弹窗，否则 openDoor() 的 canAct() 会被 modalOpen() 拦下
+    case 'door-open': closeModal(); A.onOpenDoor(val); break;
     case 'extract': A.onExtract(); break;
     case 'open-base': A.onOpenBase(); break;
     case 'reset': A.onReset(); break;
@@ -131,8 +142,10 @@ function findItem(uid: string): ItemInstance | null {
     || G.save.vault.find(i => i.uid === uid) || null;
 }
 
+/** 一件装备可提供多枚骰子；这里列出它们各自的类型 */
 function diceSummary(d: ItemDef): string {
-  return d.dice ? DICE_TYPE_LABEL[d.dice.type] : '';
+  const names = (d.diceIds || []).map(id => DICE_MAP[id]).filter(Boolean);
+  return names.length ? names.map(x => `${DICE_TYPE_LABEL[x.type]}(${x.name})`).join(' + ') : '无骰';
 }
 
 function onHover(e: MouseEvent): void {
@@ -464,7 +477,8 @@ export function renderHUD(): void {
   const pending = r.active && r.pendingMp > 0;
   const rolling = isRolling();
   const t = r.active ? curTile() : null;
-  const canSearch = !!t && t.loot.length > 0;   // 有东西就能搜，装不下的留在原地
+  // 有道具、或本格有「道具已搜完才显现」的暗门待发现，都能搜（装不下的道具留在原地）
+  const canSearch = !!t && (t.loot.length > 0 || !!pendingDiscoverDoor(t.id));
 
   const btnMove = $('btn-move') as HTMLButtonElement | null;
   if (btnMove) {
@@ -525,9 +539,13 @@ export function renderDice(): void {
     `<span class="dt-die ${d.hit ? 'hit' : 'miss'}" style="--dc:${d.color}">
       ${diceSVG(d.icon, !d.hit)}<small>${esc(d.name)}</small></span>`).join('');
   const opts = isMove && r.pendingMp > 0 ? moveOptions() : [];
+  const blocked = isMove && r.pendingMp > 0 ? blockedOptions() : [];
   const picks = opts.map((o, i) =>
     `<button class="dt-pick ${r.pendingMp >= o.cost ? '' : 'short'}" data-act="pick-move" data-val="${o.id}">
       ${i + 1}·${o.label}<b>${r.pendingMp >= o.cost ? `移 ${o.cost}` : `还差${o.cost - r.pendingMp}`}</b>
+    </button>`).join('') + blocked.map((o, i) =>
+    `<button class="dt-pick locked" data-act="pick-move" data-val="${o.id}">
+      ${opts.length + i + 1}·${o.label}<b>门 · 未开启</b>
     </button>`).join('');
 
   el.innerHTML = `<div class="dt-inner">
@@ -561,27 +579,43 @@ export function renderTileCard(): void {
   };
   const next = t.loot[0];
   const pct = next ? Math.min(100, Math.round((t.searchProgress / next.need) * 100)) : 100;
+  const hiddenDoor = pendingDiscoverDoor(t.id);
+  const doorPct = hiddenDoor ? Math.min(100, Math.round((hiddenDoor.discoverProgress / hiddenDoor.searchNeed) * 100)) : 0;
   const items = t.loot.length
     ? t.loot.map(l => {
       const d = ITEM_MAP[l.id];
       const sz = itemSize(d);
       const dropped = l.need <= t.searchProgress;
-      return `<div class="tc-item ${dropped ? 'dropped' : ''}"><span>${d.icon}</span><span class="nm">${esc(d.name)}${d.manaRestore ? ` <em>+${d.manaRestore} 灵力</em>` : d.kind === 'consumable' ? '' : ` <i class="sz">${sz.w}×${sz.h}</i>`}</span><span class="need">${dropped ? '可捡' : l.need}</span></div>`;
+      return `<div class="tc-item ${dropped ? 'dropped' : ''}"><span>${d.icon}</span><span class="nm">${esc(d.name)}${l.count > 1 ? ` <em>×${l.count}</em>` : ''}${d.manaRestore ? ` <em>+${d.manaRestore} 灵力</em>` : d.kind === 'consumable' ? '' : ` <i class="sz">${sz.w}×${sz.h}</i>`}</span><span class="need">${dropped ? '可捡' : l.need}</span></div>`;
     }).join('')
-    : `<div class="dim" style="font-size:10.5px">${t.found.length ? '已经搜空了。' : '这一格没有东西。'}</div>`;
+    : `<div class="dim" style="font-size:10.5px">${hiddenDoor ? `东西搜空了，但墙缝里似乎藏着什么——继续搜集找出来（${hiddenDoor.discoverProgress} / ${hiddenDoor.searchNeed}）。` : t.found.length ? '已经搜空了。' : '这一格没有东西。'}</div>`;
 
   const used = bagUsedCells(), cells = bagCells();
+  const doorRows = adjacentDoors().map(d => {
+    const other = G.run.board[d.hostId === G.run.cur ? d.toId : d.hostId];
+    const ok = hasDoorCost(d.cost);
+    const name = d.kind === 'secret' ? '暗门' : '普通门';
+    return `<div class="tc-door ${d.kind}">
+      <span class="tc-door-ic">${d.kind === 'secret' ? '◈' : '▣'}</span>
+      <span class="tc-door-txt"><b>${name} · 列 ${other.col} / 行 ${other.row}</b>
+        <small>${d.opened ? '已开启 · 连接可通行' : `消耗 ${esc(doorCostLabel(d.cost))}`}</small></span>
+      ${d.opened
+        ? '<span class="tc-door-ok">通</span>'
+        : `<button class="tc-door-btn ${ok ? 'ready' : ''}" data-act="open-door" data-val="${esc(d.key)}" ${ok ? '' : 'disabled'}>开门</button>`}
+    </div>`;
+  }).join('');
   el.innerHTML = `
     <div class="tc-head">
       <b>${kindLabel[t.kind]}</b>
-      <span class="dim">第 ${t.layer + 1} 格 · ${ringName(t.ring).split(' · ')[0]}</span>
+      <span class="dim">列 ${t.col} / 行 ${t.row} · ${ringName(t.ring).split(' · ')[0]}</span>
     </div>
-    ${next ? `<div class="tc-prog"><span>搜集进度 ${t.searchProgress} / ${next.need}</span><div class="bar"><i style="width:${pct}%;background:linear-gradient(90deg,#f0b560,#ffd98a)"></i></div></div>` : ''}
+    ${next ? `<div class="tc-prog"><span>搜集进度 ${t.searchProgress} / ${next.need}</span><div class="bar"><i style="width:${pct}%;background:linear-gradient(90deg,#f0b560,#ffd98a)"></i></div></div>` : hiddenDoor ? `<div class="tc-prog"><span>搜寻暗门 ${hiddenDoor.discoverProgress} / ${hiddenDoor.searchNeed}</span><div class="bar"><i style="width:${doorPct}%;background:linear-gradient(90deg,#8b7bd8,#c3b5ff)"></i></div></div>` : ''}
     ${t.fled && !t.cleared ? `<div class="tc-fled">你从这里撤退过。再往前走时，可以投移动骰试着绕开（需 ${BASE.fleeMoveBase + t.tier * BASE.fleeMovePerTier} 点）。</div>` : ''}
     ${t.bypassed ? `<div class="tc-fled ok">已经绕开了它，这条路不再拦你。</div>` : ''}
     ${used >= cells ? `<div class="tc-fled">背包 ${used}/${cells} 格已满 · 放不下的东西会留在原地，回来还能捡。</div>` : ''}
     <div class="tc-list">${items}</div>
-    <div class="tc-foot dim">${t.visited ? '回头进入需 1 点移动力' : `进入需 ${entryCost(t)} 点移动力`}${t.found.length ? ` · 已拿走 ${t.found.length} 件` : ''}</div>`;
+    ${doorRows ? `<div class="tc-doors">${doorRows}</div>` : ''}
+    <div class="tc-foot dim">${t.explored ? '回头进入需 1 点移动力' : `进入需 ${entryCost(t)} 点移动力`}${t.found.length ? ` · 已拿走 ${t.found.length} 件` : ''}</div>`;
 }
 
 // ---------------------------------------------------------------- 背包弹窗
@@ -591,14 +625,15 @@ function stuckLoot(): string[] {
   const t = curTile();
   return t.loot
     .filter(l => l.need <= t.searchProgress && ITEM_MAP[l.id]?.kind !== 'consumable' && !canFitItem(l.id))
-    .map(l => l.id);
+    .flatMap(l => Array.from({ length: Math.max(1, l.count) }, () => l.id));
 }
 
 /** 当前格里所有可以立刻捡的东西（含灵力丹） */
 function pickupableLoot(): string[] {
   if (!G.run.active) return [];
   const t = curTile();
-  return t.loot.filter(l => l.need <= t.searchProgress).map(l => l.id);
+  return t.loot.filter(l => l.need <= t.searchProgress)
+    .flatMap(l => Array.from({ length: Math.max(1, l.count) }, () => l.id));
 }
 
 function bagItemHTML(inst: ItemInstance): string {
@@ -621,7 +656,25 @@ function bagItemHTML(inst: ItemInstance): string {
 
 export function bagIsOpen(): boolean { return !!document.getElementById('bag-modal'); }
 
-/** 打开背包：网格背包 + 装备 / 纸娃娃 + 词条，三块都在这一页 */
+/** 心法装配区：局内只读，局外可点选；容量由局外养成解锁 */
+function techniquePanel(): string {
+  const cap = techniqueSlots();
+  const list = G.run.active ? G.run.techniques : G.save.techniques;
+  const detail = (t: typeof TECHNIQUES[number]) =>
+    `${t.name}：${conditionLabel(t.condition)} → ${t.effects.map(effectLabel).join('；')}`;
+  if (!cap) return `<div class="dim" style="font-size:11px;line-height:1.6">尚未解锁心法。在营地「局外养成」里升级<b>心法容量</b>，才会开放第一个心法槽。</div>`;
+  if (G.run.active) return `<div class="row" style="flex-wrap:wrap">${list.map(id => TECHNIQUE_MAP[id]).filter(Boolean)
+    .map(t => `<span class="btn tiny primary" style="border-color:${t.color}55" title="${esc(detail(t))}">● ${esc(t.name)}</span>`).join('')
+    || '<span class="dim" style="font-size:11px">本局未装配心法</span>'}</div>
+    <div class="dim" style="font-size:10px;margin-top:4px">心法在营地里装配，进图后不可更换。</div>`;
+  return `<div class="row" style="flex-wrap:wrap">${TECHNIQUES.map(t => {
+    const on = list.includes(t.id);
+    return `<button class="btn tiny ${on ? 'primary' : ''}" data-act="technique" data-val="${esc(t.id)}" title="${esc(detail(t))}" style="border-color:${t.color}55">${on ? '●' : '○'} ${esc(t.name)}</button>`;
+  }).join('')}</div>
+  <div class="dim" style="font-size:10px;margin-top:4px">已装配 ${list.length}/${cap}。悬停可看触发条件与效果；一次攻击掷骰满足条件即释放。</div>`;
+}
+
+/** 打开背包：网格背包 + 装备 / 纸娃娃 + 词条 + 心法，几块都在这一页 */
 export function showBag(): void {
   const r = G.run;
   const cols = bagCols(), rows = bagRows(), cells = bagCells();
@@ -691,6 +744,8 @@ export function showBag(): void {
           <div id="equip-slots" class="eslots">${equipHTML}</div>
           <div class="panel-title" style="margin-top:12px">词条 <span class="dim">${active.length}/${affixSlots()} · 已解锁 ${ids.length} 种</span></div>
           <div id="affix-list" class="affixes">${affixHTML}</div>
+          <div class="panel-title" style="margin-top:12px">心法 <span class="dim">${G.run.active ? G.run.techniques.length : G.save.techniques.length}/${techniqueSlots()}</span></div>
+          <div id="technique-list">${techniquePanel()}</div>
         </div>
       </div>
       <div class="row end"><button class="btn" data-act="close">关闭 · Esc</button></div>
@@ -770,7 +825,7 @@ export function showBase(): void {
   modal(`
     <h2>局外 · 营地</h2>
     <div class="sub">在这里决定「这一局赌什么」。保险库里的物品会带入下一局；撤离失败时，只有保险库里的东西留得下来。<br>
-    骰子分两类：<b>战斗骰</b>（攻击 / 防御）与<b>资源骰</b>（移动 / 搜集）。四件装备只能带四枚骰子——走得快、搜得多、打得过，三者只能挑。<br>
+    骰子分两类：<b>战斗骰</b>（攻击 / 防御）与<b>资源骰</b>（移动 / 搜集）。一件装备可能带不止一枚骰子，但四个装备槽仍是取舍：走得快、搜得多、打得过，只能挑。<br>
     背包是 <b>${bagCols()}×${bagRows()} 的网格</b>：衣服 2×2、剑 1×2、材料 1×1，大件要连续空位；装不下的东西留在原地，回来还能捡。
     <b>灵力</b>决定你还能行动几次，搜到灵力丹可以续命。稀有属性占总强度：<b style="color:var(--amber)">${(rareShare() * 100).toFixed(1)}%</b>（上限 20%）。</div>
     <div class="kv">
@@ -778,6 +833,7 @@ export function showBase(): void {
       <div><div class="k">已撤离 / 胜场</div><div class="v">${s.runs} / ${s.wins}</div></div>
       <div><div class="k">已解锁圈层</div><div class="v">${s.unlockedRing + 1} / 3</div></div>
       <div><div class="k">词条容量</div><div class="v">${affixSlots()}</div></div>
+      <div><div class="k">心法容量</div><div class="v">${techniqueSlots()}</div></div>
       <div><div class="k">背包 / 保险库</div><div class="v" style="font-size:14px">${bagCells()} 格 / ${vaultSlots()}</div></div>
       <div><div class="k">初始灵力</div><div class="v" style="font-size:14px">${BASE.manaMax}</div></div>
     </div>
@@ -787,6 +843,9 @@ export function showBase(): void {
 
     <h3>词条配置 <span class="dim">（${s.affixes.length}/${affixSlots()}，进图前可更换）</span></h3>
     <div class="row">${affixBtns}</div>
+
+    <h3>心法配置 <span class="dim">（${s.techniques.length}/${techniqueSlots()}，初始 0 槽，靠局外养成解锁）</span></h3>
+    ${techniquePanel()}
 
     <h3>保险库 <span class="dim">（点击物品在仓库 / 保险库之间搬移，${G.save.vault.length}/${vaultSlots()}）</span></h3>
     <div class="row">
@@ -819,6 +878,27 @@ export function showSpec(): void {
 }
 
 // ---------------------------------------------------------------- 局内弹窗
+/**
+ * 「尝试通过一扇门」的提示：文案整段来自门配置（DoorDef.message）。
+ * 没配 message 的门不弹窗，由 main.ts 的 stepTo() 给一条简短 toast。
+ */
+export function showDoorMessage(d: BoardDoor): void {
+  const r = G.run;
+  const other = r.board[d.hostId === r.cur ? d.toId : d.hostId];
+  const label = d.kind === 'secret' ? '暗门' : '门';
+  const ok = hasDoorCost(d.cost);
+  modal(`
+    <h2>${d.kind === 'secret' ? '◈' : '▣'} ${label}挡住了去路</h2>
+    <div class="sub">通往（列 ${other.col} · 行 ${other.row}）· 开启需要 ${esc(doorCostLabel(d.cost))}　|　${d.kind === 'secret' ? '只有走过这一侧才看得见' : '两侧都能看见'}</div>
+    <div class="door-msg">${esc(d.message)}</div>
+    <div class="row end">
+      <button class="btn" data-act="close">先离开</button>
+      ${ok
+      ? `<button class="btn primary" data-act="door-open" data-val="${esc(d.key)}">开门</button>`
+      : '<button class="btn" disabled>材料不足</button>'}
+    </div>`);
+}
+
 export function showEvent(ev: EventDef): void {
   modal(`
     <h2>${esc(ev.title)}</h2>
@@ -851,6 +931,8 @@ export function showCombat(s: CombatState): void {
         <div class="hpbar enemy"><i style="width:${ehp}%"></i></div></div>
     </div>
     <div class="dim" style="font-size:10px;margin-bottom:6px">战斗骰池（攻击 ⚔ +1 伤害 / 防御 ⛨ +1 护盾 / 空面无效）：${dicePreview}</div>
+    <div class="dim" style="font-size:10px;margin-bottom:6px">敌方骰池（也掷骰决定伤害 / 护盾）：${s.enemyDice.map(d => `<span style="border:1px solid #243846;border-radius:4px;padding:2px 6px;color:${d.color}">${esc(d.name)}</span>`).join(' ')}
+      　|　心法：${s.techniqueNames.length ? s.techniqueNames.map(esc).join(' · ') : '无'}</div>
     <div class="dice-row">${rolled || '<span class="dim" style="font-size:11px">投骰后这里会显示图标</span>'}</div>
     <div class="combat-log">${s.lines.slice(-14).map(l => `<div>${l}</div>`).join('') || '<div class="dim">按下「投骰」开始这一回合。护盾每回合清零，每次投骰消耗 1 点灵力。</div>'}</div>
     <div class="row end">

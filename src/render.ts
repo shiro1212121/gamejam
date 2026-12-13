@@ -1,7 +1,10 @@
 import { AFFIX_MAP, BOARD, ITEM_MAP, RINGS, VIEW } from './config';
 import { G } from './state';
-import { boardBounds, curTile, entryCost, moveOptions, ringOfLayer } from './board';
-import type { BoardTile, EquipSlot, TileKind } from './types';
+import {
+  boardBounds, blockedOptions, curTile, doorCostLabel, doorForLink, doorVisible, entryCost,
+  linkBlocked, linkVisible, moveOptions, ringOfLayer, tileKnown,
+} from './board';
+import type { BoardDoor, BoardTile, DoorKind, EquipSlot, TileKind } from './types';
 
 /** 相机：只拍到角色格与相邻一格；移动跟随，待机可拖动 */
 export const view = {
@@ -33,6 +36,7 @@ const NODE_ICON_COLOR: Record<TileKind, string> = {
   start: '#dbe7ed', empty: '#c9dce6', enemy: '#ffb3ad', ghost: '#d9c4ff',
   event: '#a3efe4', gate: '#ffc2a1', extract: '#bdf5b8',
 };
+const DOOR_COLOR: Record<DoorKind, string> = { normal: '#d9a45e', secret: '#a98bd6' };
 
 function fit(c: HTMLCanvasElement, ctx: CanvasRenderingContext2D, w: number, h: number) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -64,7 +68,7 @@ export function resizeAll(): void {
 
 function computeView(): void {
   view.w = cssW; view.h = cssH;
-  const raw = cssH / (VIEW.tiles * BOARD.layerGap);
+  const raw = cssH / (VIEW.tiles * BOARD.colGap);
   view.scale = Math.max(VIEW.minScale, Math.min(VIEW.maxScale, raw));
   if (!view.ready && G.run.active && G.run.board.length) {
     const t = curTile();
@@ -276,7 +280,7 @@ function drawBackdrop(): void {
   if (!G.run.active) return;
   wctx.strokeStyle = 'rgba(120,170,190,.045)';
   wctx.lineWidth = 1;
-  const gx = BOARD.layerGap * view.scale, gy = BOARD.laneGap * view.scale;
+  const gx = BOARD.colGap * view.scale, gy = BOARD.rowGap * view.scale;
   const ox = sx(BOARD.originX) % gx, oy = sy(BOARD.originY) % gy;
   for (let x = ox - gx; x < cssW + gx; x += gx) {
     wctx.beginPath(); wctx.moveTo(x, 0); wctx.lineTo(x, cssH); wctx.stroke();
@@ -292,18 +296,59 @@ function drawLinks(): void {
     for (const id of t.links) {
       if (id <= t.id) continue;
       const o = r.board[id];
-      // 只有两端都驱散过雾，路才看得见
-      if (!t.revealed || !o.revealed) continue;
+      // 两端都要「已探索 / 已观察」，且暗门不能还藏着，路才看得见
+      if (!linkVisible(t.id, id)) continue;
       const px = sx(t.x), py = sy(t.y), qx = sx(o.x), qy = sy(o.y);
       if (Math.max(px, qx) < -80 || Math.min(px, qx) > cssW + 80) continue;
       if (Math.max(py, qy) < -80 || Math.min(py, qy) > cssH + 80) continue;
+      const d = doorForLink(t.id, id);
       wctx.strokeStyle = 'rgba(15,28,38,.95)';
       wctx.lineWidth = 13 * view.scale;
       wctx.beginPath(); wctx.moveTo(px, py); wctx.lineTo(qx, qy); wctx.stroke();
-      wctx.strokeStyle = 'rgba(120,205,200,.4)';
+      wctx.strokeStyle = d && !d.opened ? `${DOOR_COLOR[d.kind]}88` : 'rgba(120,205,200,.4)';
       wctx.lineWidth = 2.4 * view.scale;
       wctx.beginPath(); wctx.moveTo(px, py); wctx.lineTo(qx, qy); wctx.stroke();
     }
+  }
+}
+
+/** 门画在连线的中点：普通门金色、暗门紫色；开启后统一绿 */
+function doorBadgePos(d: BoardDoor): { x: number; y: number } {
+  const a = G.run.board[d.hostId], b = G.run.board[d.toId];
+  return { x: (sx(a.x) + sx(b.x)) / 2, y: (sy(a.y) + sy(b.y)) / 2 };
+}
+function doorBadgeWidth(d: BoardDoor): number {
+  wctx.font = '600 11px "Segoe UI", sans-serif';
+  return Math.max(46, wctx.measureText(d.opened ? '已开' : doorCostLabel(d.cost)).width + 34);
+}
+function visibleDoors(): BoardDoor[] {
+  return G.run.doors.filter(d => {
+    const a = G.run.board[d.hostId], b = G.run.board[d.toId];
+    return !!a && !!b && doorVisible(d) && tileKnown(a) && tileKnown(b);
+  });
+}
+function drawDoors(): void {
+  for (const d of visibleDoors()) {
+    const { x, y } = doorBadgePos(d);
+    const w = doorBadgeWidth(d), h = 22;
+    if (x + w / 2 < -20 || x - w / 2 > cssW + 20 || y < -30 || y > cssH + 30) continue;
+    const color = d.opened ? '#8fe08a' : DOOR_COLOR[d.kind];
+    const label = d.opened ? '已开' : doorCostLabel(d.cost);
+    wctx.save();
+    roundRect(wctx, x - w / 2, y - h / 2, w, h, 8);
+    wctx.fillStyle = 'rgba(6,13,18,.96)';
+    wctx.fill();
+    wctx.strokeStyle = color;
+    wctx.lineWidth = 1.6;
+    wctx.stroke();
+    wctx.textAlign = 'left'; wctx.textBaseline = 'middle';
+    wctx.fillStyle = color;
+    wctx.font = 'bold 12px "Segoe UI", sans-serif';
+    wctx.fillText(d.kind === 'secret' ? '暗' : '门', x - w / 2 + 7, y + 1);
+    wctx.fillStyle = SCENE_TEXT;
+    wctx.font = '600 11px "Segoe UI", sans-serif';
+    wctx.fillText(label, x - w / 2 + 25, y + 1);
+    wctx.restore();
   }
 }
 
@@ -313,44 +358,19 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 function drawTile(t: BoardTile, isCur: boolean): void {
+  // 场景只画「已探索」与「已观察」的地块；两者都不是的地块连雾块轮廓都不给
+  if (!tileKnown(t)) return;
   const px = sx(t.x), py = sy(t.y);
   const S = BOARD.tileSize;
   wctx.save();
   wctx.translate(px, py);
   wctx.scale(view.scale, view.scale);
 
-  // 已显示的格子不做距离压暗：亮度与 DOM UI 一致；只有未驱散雾的格子才允许暗
-  if (!t.revealed) {
-    // 完全没驱散的雾：连「这里有个格子」都只是轮廓，不显示移动力、不显示内容
-    const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 1100 + t.id * 0.7);
-    roundRect(wctx, -S / 2, -S / 2, S, S, 14);
-    wctx.fillStyle = 'rgba(9,17,24,.93)';
-    wctx.fill();
-    wctx.strokeStyle = `rgba(115,158,185,${0.26 + pulse * 0.16})`;
-    wctx.lineWidth = 1.8;
-    wctx.setLineDash([5, 7]);
-    wctx.stroke();
-    wctx.setLineDash([]);
-    wctx.strokeStyle = `rgba(125,170,195,${0.07 + pulse * 0.07})`;
-    wctx.lineWidth = 2;
-    for (let i = 0; i < 3; i++) {
-      wctx.beginPath();
-      wctx.ellipse(0, -26 + i * 26, S * 0.3 - i * 12, 12, 0, 0, Math.PI * 2);
-      wctx.stroke();
-    }
-    wctx.fillStyle = `rgba(150,192,216,${0.48 + pulse * 0.22})`;
-    wctx.font = '600 46px "Segoe UI", sans-serif';
-    wctx.textAlign = 'center'; wctx.textBaseline = 'middle';
-    wctx.fillText('◌', 0, 0);
-    wctx.restore();
-    return;
-  }
-
-  // revealed = 知道这里有个格子、也知道进去要花几点移动力
-  // visited  = 真正进去过，才知道里面是敌人 / 事件 / 战利品 / 撤离点
-  const known = t.visited;
+  // explored = 本场或以往进去过，才知道里面是敌人 / 事件 / 战利品 / 撤离点
+  // observed = 只看得见「这里有个格子」与进去要花几点移动力
+  const known = t.explored;
   const from = G.run.active && G.run.board.length ? curTile() : null;
-  const isNeighbor = !!from && !isCur && from.links.includes(t.id);
+  const isNeighbor = !!from && !isCur && from.links.includes(t.id) && !linkBlocked(from.id, t.id);
   const ring = RINGS[t.ring];
 
   roundRect(wctx, -S / 2, -S / 2, S, S, 14);
@@ -380,10 +400,11 @@ function drawTile(t: BoardTile, isCur: boolean): void {
     wctx.font = '600 15px "Segoe UI", sans-serif';
     wctx.fillText(NODE_LABEL[t.kind], 0, 46);
 
-    if (t.loot.length) {
-      for (let i = 0; i < t.loot.length; i++) {
+    const lootDots = Math.min(6, t.loot.reduce((s, l) => s + Math.max(1, l.count), 0));
+    if (lootDots) {
+      for (let i = 0; i < lootDots; i++) {
         wctx.beginPath();
-        wctx.arc((i - (t.loot.length - 1) / 2) * 16, 74, 4.6, 0, Math.PI * 2);
+        wctx.arc((i - (lootDots - 1) / 2) * 16, 74, 4.6, 0, Math.PI * 2);
         wctx.fillStyle = 'rgba(240,181,96,.9)';
         wctx.fill();
       }
@@ -405,7 +426,7 @@ function drawTile(t: BoardTile, isCur: boolean): void {
       wctx.fillText('已绕开', 0, -S / 2 + 20);
     }
   } else {
-    // 雾散了但没进去：只画「未知」，绝不泄露类型 / 战利品 / 事件
+    // 已观察但没探索：只画「未知」，绝不泄露类型 / 战利品 / 事件
     const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 900 + t.id * 0.6);
     wctx.strokeStyle = `rgba(125,170,195,${0.07 + pulse * 0.06})`;
     wctx.lineWidth = 2;
@@ -490,6 +511,46 @@ function drawMoveArrows(): void {
     wctx.stroke();
     wctx.restore();
   });
+
+  // 被门挡住的方向也画出来（琥珀 / 紫虚线 + 门字），玩家点它才算「尝试通过」，
+  // 会弹出门配置里的提示；不给这个标记，玩家根本不知道自己被什么挡了。
+  blockedOptions().forEach((o, i) => {
+    const color = o.door.kind === 'secret' ? '#a98bd6' : '#d9a45e';
+    const px = sx(from.x + Math.cos(o.angle) * reach);
+    const py = sy(from.y + Math.sin(o.angle) * reach);
+    wctx.save();
+    wctx.strokeStyle = color;
+    wctx.lineWidth = 2;
+    wctx.setLineDash([5, 5]);
+    wctx.globalAlpha = 0.85;
+    wctx.beginPath();
+    wctx.moveTo(sx(from.x) + Math.cos(o.angle) * 56, sy(from.y) + Math.sin(o.angle) * 56);
+    wctx.lineTo(px, py);
+    wctx.stroke();
+    wctx.setLineDash([]);
+    wctx.beginPath();
+    wctx.arc(px, py, 22, 0, Math.PI * 2);
+    wctx.fillStyle = 'rgba(6,14,19,.94)';
+    wctx.fill();
+    wctx.stroke();
+    wctx.fillStyle = color;
+    wctx.font = 'bold 15px "Segoe UI", sans-serif';
+    wctx.textAlign = 'center'; wctx.textBaseline = 'middle';
+    wctx.fillText('门', px, py + 1);
+    wctx.font = '12px "Segoe UI", sans-serif';
+    wctx.fillStyle = SCENE_TEXT;
+    wctx.fillText(String(opts.length + i + 1), px + 20, py - 20);
+    // 目标格也框一圈：正南方向的圆标记可能被骰子托盘盖住，框还能露出来
+    const to = r.board[o.id];
+    wctx.globalAlpha = 0.6;
+    wctx.setLineDash([6, 6]);
+    wctx.lineWidth = 2;
+    roundRect(wctx, sx(to.x) - BOARD.tileSize * view.scale / 2 - 4,
+      sy(to.y) - BOARD.tileSize * view.scale / 2 - 4,
+      BOARD.tileSize * view.scale + 8, BOARD.tileSize * view.scale + 8, 14);
+    wctx.stroke();
+    wctx.restore();
+  });
 }
 
 export function renderWorld(): void {
@@ -520,23 +581,8 @@ export function renderWorld(): void {
     if (px < -half || py < -half || px > cssW + half || py > cssH + half) continue;
     drawTile(t, t.id === r.cur);
   }
-
-  // 撤离点：即使还没驱散雾也标个轮廓（小地图里始终可见）
-  for (const t of r.board) {
-    if (t.kind !== 'extract') continue;
-    const px = sx(t.x), py = sy(t.y);
-    if (px < -60 || py < -60 || px > cssW + 60 || py > cssH + 60) continue;
-    wctx.save();
-    wctx.shadowColor = '#8fe08a';
-    wctx.shadowBlur = 16;
-    wctx.strokeStyle = 'rgba(143,224,138,.8)';
-    wctx.lineWidth = 1.6;
-    wctx.setLineDash([4, 6]);
-    wctx.beginPath();
-    wctx.arc(px, py, BOARD.tileSize * view.scale * 0.62, 0, Math.PI * 2);
-    wctx.stroke();
-    wctx.restore();
-  }
+  // 门画在连线中点，压在地块之上便于点击；未探索的撤离点不再单独标轮廓（不泄露位置）
+  drawDoors();
 
   // 玩家（平滑跟随）
   if (!anim.ready) { anim.x = target.x; anim.y = target.y; anim.ready = true; }
@@ -573,11 +619,15 @@ export function renderMinimap(): void {
   const mx = (x: number) => x * s + ox;
   const my = (y: number) => y * s + oy;
 
+  // 小地图只展示已探索过的地块：未探索的点与通往它的连线一概不画
   for (const t of r.board) {
+    if (!t.explored) continue;
     for (const id of t.links) {
       if (id <= t.id) continue;
       const o = r.board[id];
-      mctx.strokeStyle = t.revealed || o.revealed ? 'rgba(120,200,200,.35)' : 'rgba(110,150,175,.13)';
+      if (!o.explored || !linkVisible(t.id, id)) continue;
+      const d = doorForLink(t.id, id);
+      mctx.strokeStyle = d && !d.opened ? 'rgba(217,164,94,.7)' : 'rgba(120,200,200,.35)';
       mctx.lineWidth = 1;
       mctx.beginPath();
       mctx.moveTo(mx(t.x), my(t.y));
@@ -587,14 +637,10 @@ export function renderMinimap(): void {
   }
 
   for (const t of r.board) {
-    // 小地图也不泄露内容：只有进去过的格子才用类型色，否则一律中性灰
-    const known = t.visited;
+    if (!t.explored) continue;
     mctx.beginPath();
-    mctx.arc(mx(t.x), my(t.y), known && t.kind === 'gate' ? 3.6 : 2.6, 0, Math.PI * 2);
-    if (t.kind === 'extract') mctx.fillStyle = '#8fe08a';               // 撤离点位置始终标注（既有约定）
-    else if (!t.revealed) mctx.fillStyle = 'rgba(80,110,130,.5)';
-    else if (known) mctx.fillStyle = NODE_COLOR[t.kind];
-    else mctx.fillStyle = '#4a6877';
+    mctx.arc(mx(t.x), my(t.y), t.kind === 'gate' ? 3.6 : 2.6, 0, Math.PI * 2);
+    mctx.fillStyle = NODE_COLOR[t.kind];
     mctx.fill();
   }
 
@@ -647,12 +693,27 @@ export function startRenderLoop(): void {
 }
 
 // ---------------------------------------------------------------- 命中测试
+/** 点击位置落在哪个可见且未开启的门标记上：返回门的 key */
+export function pickDoor(clientX: number, clientY: number): string | null {
+  if (!G.run.active || !world) return null;
+  const rect = world.getBoundingClientRect();
+  const x = clientX - rect.left, y = clientY - rect.top;
+  let best: string | null = null, bestD = Infinity;
+  for (const d of visibleDoors()) {
+    if (d.opened) continue;
+    const p = doorBadgePos(d), w = doorBadgeWidth(d);
+    const dist = Math.max(Math.abs(x - p.x) - w / 2, Math.abs(y - p.y) - 11);
+    if (dist <= 6 && dist < bestD) { bestD = dist; best = d.key; }
+  }
+  return best;
+}
+
 /** 点击位置落在哪个可移动的相邻格上（箭头或格子本身） */
 export function pickMoveTarget(clientX: number, clientY: number): number | null {
   if (!G.run.active || G.run.pendingMp <= 0) return null;
   const p = screenToWorld(clientX, clientY);
   const from = curTile();
-  const opts = moveOptions();
+  const opts: { id: number; angle: number }[] = [...moveOptions(), ...blockedOptions()];
   let best: number | null = null;
   let bestD = BOARD.tileSize * 0.62;
   for (const o of opts) {
@@ -670,7 +731,7 @@ export function pickMoveTarget(clientX: number, clientY: number): number | null 
 
 /** 按方向键选路：找角度最接近的相邻格 */
 export function pickMoveByDir(dx: number, dy: number): number | null {
-  const opts = moveOptions();
+  const opts: { id: number; angle: number }[] = [...moveOptions(), ...blockedOptions()];
   if (!opts.length) return null;
   const want = Math.atan2(dy, dx);
   let best = opts[0].id, bestD = Infinity;

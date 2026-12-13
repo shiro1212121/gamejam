@@ -6,7 +6,7 @@ export function esc(s: unknown): string {
   )[c]!);
 }
 
-/** 路径：cfg.items.3.name / tile.layer / map.name / global.balance.maxHp */
+/** 路径：cfg.items.3.name / tile.col / map.name / global.balance.maxHp */
 function rootOf(path: string): { obj: any; rest: string[] } | null {
   if (path.startsWith('cfg.')) return { obj: state.config, rest: path.slice(4).split('.') };
   if (path.startsWith('global.')) return { obj: state.config, rest: path.slice(7).split('.') };
@@ -62,4 +62,8 @@ export function inputHtml(path: string, value: any, kind: string, extra = ''): s
 export function selectHtml(path: string, value: any, options: string[], kind = 'text', labels?: Record<string, string>): string {
   const opts = options.map(o => `<option value="${esc(o)}" ${String(value ?? '') === o ? 'selected' : ''}>${esc(labels?.[o] || o || '—')}</option>`).join('');
   return `<select data-bind="${path}" data-kind="${kind}">${opts}</select>`;
+}
+/** 多行文本（备注）：空串写成 undefined，避免把空字段导出到 game.json */
+export function textareaHtml(path: string, value: any, extra = ''): string {
+  return `<textarea data-bind="${path}" data-kind="optional" ${extra}>${esc(value ?? '')}</textarea>`;
 }

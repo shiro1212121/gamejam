@@ -11,11 +11,18 @@
       <header id="ed-topbar">
         <div class="ed-brand"><span class="ed-logo">◈</span> 搜神榜 <em>可视化配置台</em></div>
         <div id="ed-status" class="ed-status"></div>
+        <div id="ed-search" class="ed-search">
+          <span class="ed-search-ic">⌕</span>
+          <input id="ed-search-input" type="text" placeholder="全局搜索 id / 名称：模糊匹配，回车跳转" autocomplete="off" spellcheck="false" />
+          <kbd>Ctrl F</kbd>
+          <div id="ed-search-results" class="ed-search-results"></div>
+        </div>
         <div class="ed-actions">
           <button class="ed-btn" id="ed-save" title="写入浏览器本地草稿">保存草稿</button>
           <button class="ed-btn primary" id="ed-export" title="导出为 src/data/game.json">导出定稿</button>
           <button class="ed-btn" id="ed-import">导入 JSON</button>
           <button class="ed-btn" id="ed-reset">清除草稿</button>
+          <button class="ed-btn danger" id="ed-clear-save" title="清除玩家游戏进度存档（探索 / 背包 / 开门 / 养成），下次打开游戏页从零开始">清除游戏存档</button>
           <button class="ed-btn" id="ed-play" title="打开游戏页，草稿即时生效">▶ 试玩</button>
           <input type="file" id="ed-file" accept=".json,application/json" hidden />
         </div>

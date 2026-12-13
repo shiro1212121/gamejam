@@ -1,5 +1,5 @@
 import { state, touch } from './store';
-import { FACE_KINDS, FACE_LABEL, affixOptions } from './schema';
+import { FACE_KINDS, FACE_LABEL, affixOptions, colorOptions, colorLabels } from './schema';
 import { esc, inputHtml, selectHtml } from './fields';
 
 const BALANCE_LABEL: Record<string, string> = {
@@ -11,10 +11,11 @@ const BALANCE_LABEL: Record<string, string> = {
   basePower: '基础强度', rareShareCap: '稀有占比上限',
 };
 const LAYOUT_LABEL: Record<string, string> = {
-  layers: '层数（参考）', laneCount: '车道数', layerGap: '层距', laneGap: '车道距',
+  // cols 同时用于棋盘列数与背包列数，标签兼容两处含义
+  cols: '列数（棋盘 / 背包）', rowCount: '行数', colGap: '列距', rowGap: '行距',
   originX: '原点 X', originY: '原点 Y', tileSize: '地块边长',
   tiles: '相机视野', minScale: '最小缩放', maxScale: '最大缩放', dragLimit: '拖动上限',
-  cols: '背包列', rows: '背包基础行',
+  rows: '背包基础行',
 };
 
 function kvCard(title: string, prefix: string, obj: any, labels: Record<string, string>): string {
@@ -25,7 +26,7 @@ function kvCard(title: string, prefix: string, obj: any, labels: Record<string, 
 
 export function renderGlobal(): string {
   const c = state.config;
-  const upg = c.balance.upgradeDefs.map((u, i) => `<tr>
+  const upg = c.balance.upgradeDefs.map((u, i) => `<tr data-global-id="${esc(u.key)}">
     <td>${esc(u.key)}</td><td>${inputHtml(`global.balance.upgradeDefs.${i}.name`, u.name, 'text')}</td>
     <td class="wide">${inputHtml(`global.balance.upgradeDefs.${i}.desc`, u.desc, 'text')}</td>
     <td>${inputHtml(`global.balance.upgradeDefs.${i}.max`, u.max, 'number')}</td>
@@ -39,9 +40,14 @@ export function renderGlobal(): string {
     <td>${inputHtml(`global.rings.${i}.color`, r.color, 'color')}</td>
     <td>${inputHtml(`global.rings.${i}.glow`, r.glow, 'color')}</td>
   </tr>`).join('');
-  const dice = Object.entries(c.dice.bare).map(([type, d]) => `<div class="ed-faces">
-    <span>${esc(type)}</span>
-    ${(d.faces || []).map((f, i) => selectHtml(`global.dice.bare.${type}.faces.${i}.icon`, f?.icon || '', FACE_KINDS, 'face', FACE_LABEL)).join('')}
+  const cols = colorOptions(c), labels = colorLabels(c);
+  const dice = Object.entries(c.dice.bare).map(([type, d]) => `<div class="ed-bare-die" data-global-id="${esc(type)}">
+    <div class="ed-faces"><span>${esc(type)} · 图标</span>
+      ${(d.faces || []).map((f, i) => selectHtml(`global.dice.bare.${type}.faces.${i}.icon`, f?.icon || '', FACE_KINDS, 'face', FACE_LABEL)).join('')}
+    </div>
+    <div class="ed-faces"><span>${esc(type)} · 颜色</span>
+      ${(d.faces || []).map((f, i) => selectHtml(`global.dice.bare.${type}.faces.${i}.color`, f?.color || '', ['', ...cols], 'optional', labels)).join('')}
+    </div>
   </div>`).join('');
   const quiz = c.quiz.map((q, i) => `<div class="ed-quiz">
     <input type="text" data-bind="global.quiz.${i}.q" data-kind="text" value="${esc(q.q)}" />
@@ -51,7 +57,7 @@ export function renderGlobal(): string {
       ${selectHtml(`global.quiz.${i}.a.${j}.affix`, a.affix, affixOptions(c))}
     </div>`).join('')}
   </div>`).join('');
-  const maps = c.maps.map(m => `<div class="ed-row">
+  const maps = c.maps.map(m => `<div class="ed-row" data-global-id="${esc(m.id)}">
     <span class="ed-hint" style="width:70px">${esc(m.id)}</span>
     ${inputHtml(`global.maps.${c.maps.indexOf(m)}.name`, m.name, 'text', 'style="flex:1"')}
     <span class="ed-hint">${m.tiles.length} 格</span>
@@ -68,14 +74,14 @@ export function renderGlobal(): string {
         ${kvCard('布局 · 背包', 'global.layout.bag', c.layout.bag, LAYOUT_LABEL)}
       </div>
     </div>
-    <div class="ed-card"><h3>初始装备</h3>
+    <div class="ed-card" data-global-id="initialStash"><h3>初始装备</h3>
       ${inputHtml('global.balance.initialStash', c.balance.initialStash, 'idlist', 'style="width:100%"')}
       <div class="ed-hint" style="margin-top:6px">道具 id，逗号分隔。答题结束后发给玩家。</div></div>
     <div class="ed-card"><h3>圈层</h3><div class="ed-table-wrap"><table class="ed-table">
       <thead><tr><th>序</th><th>名称</th><th>倍率</th><th>Boss 名</th><th>底色</th><th>辉光</th></tr></thead>
       <tbody>${rings}</tbody></table></div></div>
     <div class="ed-card"><h3>基础骰面（每类 6 面）</h3>${dice}
-      <div class="ed-hint" style="margin-top:6px">空面显示为空；配置到面上的图标即生效。</div></div>
+      <div class="ed-hint" style="margin-top:6px">空面显示为空；配置到面上的图标即生效。颜色从「颜色预设」里选，心法按颜色统计时也会算上基础骰。</div></div>
     <div class="ed-card"><h3>局外升级项</h3><div class="ed-table-wrap"><table class="ed-table">
       <thead><tr><th>key</th><th>名称</th><th>描述</th><th>上限</th><th>基础价</th><th>每级加价</th></tr></thead>
       <tbody>${upg}</tbody></table></div></div>

@@ -2,7 +2,7 @@ import { CONFIG, activeMap } from './data/load';
 import type { GameConfig } from './data/types';
 import type {
   ItemDef, AffixDef, EnemyDef, EventDef, RingDef, EquipSlot, DiceDef,
-  DiceFace, DiceType, FaceKind,
+  DiceColorDef, DiceFace, DiceType, FaceKind, TechniqueDef, LootPoolDef,
 } from './types';
 
 /**
@@ -37,6 +37,25 @@ export const DICE_TYPE_COLOR: Record<DiceType, string> = {
 
 /** 徒手基础骰：3 个图标面 + 3 个空面（可在配置的 dice.bare 里改） */
 export const BARE_DICE = CONFIG.dice.bare;
+
+/** 骰面颜色预设：心法条件按这里的 id 统计颜色 */
+export const DICE_COLORS: DiceColorDef[] = CONFIG.diceColors;
+export const DICE_COLOR_MAP: Record<string, DiceColorDef> = Object.fromEntries(DICE_COLORS.map(c => [c.id, c]));
+
+/** 骰子库：装备 / 敌人 / 心魔按 id 引用，一件装备可带多枚 */
+export const DICE_DEFS: DiceDef[] = CONFIG.diceDefs;
+export const DICE_MAP: Record<string, DiceDef> = Object.fromEntries(DICE_DEFS.map(d => [d.id || '', d]));
+export function diceByIds(ids?: string[]): DiceDef[] {
+  return (ids || []).map(id => DICE_MAP[id]).filter(Boolean);
+}
+
+/** 道具库表：格子上的搜集配置按 id 引用；entries 里的 count 是一次产出的件数 */
+export const LOOT_POOLS: LootPoolDef[] = CONFIG.lootPools;
+export const LOOT_POOL_MAP: Record<string, LootPoolDef> = Object.fromEntries(LOOT_POOLS.map(p => [p.id, p]));
+
+/** 心法表 */
+export const TECHNIQUES: TechniqueDef[] = CONFIG.techniques;
+export const TECHNIQUE_MAP: Record<string, TechniqueDef> = Object.fromEntries(TECHNIQUES.map(t => [t.id, t]));
 
 export const FACE_LABEL: Record<FaceKind | 'blank', string> = {
   attack: '攻击', defense: '防御', move: '移动', search: '搜集',
@@ -92,7 +111,7 @@ export function fleeCostOf(tier: number): number {
 }
 
 export const UPGRADE_DEFS: {
-  key: 'affix' | 'bag' | 'vault' | 'rare';
+  key: 'affix' | 'bag' | 'vault' | 'rare' | 'technique';
   name: string; desc: string; max: number; cost: (lv: number) => number;
 }[] = BASE.upgradeDefs.map(u => ({
   key: u.key, name: u.name, desc: u.desc, max: u.max,

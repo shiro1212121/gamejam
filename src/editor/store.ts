@@ -20,8 +20,15 @@ export interface EdState {
   page: string;
   mapId: string;
   selectedTileId: string;
-  linkMode: boolean;
+  /** 框选 / Shift 多选的格子（id 稳定，插入行列后不需要重算） */
+  selectedTileIds: string[];
+  /** 正在等「点第二个格子」的连线起点，空串表示不在连线中 */
   linkFrom: string;
+  /** 当前选中的连线（稳定的 "a|b" 键，两端 id 排序后拼成）；Delete 删除它 */
+  selectedLink: string;
+  /** 全局搜索跳转的目标：在哪个页面、哪个 id 的行 / 格子上高亮 */
+  focusPage: string;
+  focusId: string;
 }
 export const state: EdState = {
   config: readDraft() || defaultConfig(),
@@ -29,8 +36,11 @@ export const state: EdState = {
   page: 'map',
   mapId: '',
   selectedTileId: '',
-  linkMode: false,
+  selectedTileIds: [],
   linkFrom: '',
+  selectedLink: '',
+  focusPage: '',
+  focusId: '',
 };
 state.mapId = state.config.meta.activeMapId || state.config.maps[0]?.id || '';
 state.issues = validateConfig(state.config);
@@ -65,7 +75,19 @@ export function draftStatus(): DraftStatus {
   if (localStorage.getItem(EXPORTED_KEY) === h) return 'exported';
   return 'dirty';
 }
-export function setPage(p: string): void { state.page = p; notify(); }
+export function setPage(p: string): void {
+  state.page = p;
+  if (p !== 'map') { state.linkFrom = ''; state.selectedLink = ''; }
+  notify();
+}
+
+/** 全局搜索跳转：切页 + 记住要高亮的目标（重绘后由 main.ts 滚动过去） */
+export function setFocus(page: string, id: string): void {
+  state.focusPage = page;
+  state.focusId = id;
+  if (state.page !== page) setPage(page);
+  else notify();
+}
 
 export async function exportFinal(): Promise<'ok' | 'cancelled'> {
   if (errCount()) throw new Error(`还有 ${errCount()} 个校验错误，修好后再导出定稿`);
@@ -101,6 +123,10 @@ export function importText(text: string): void {
   state.config = c;
   state.mapId = c.meta.activeMapId || c.maps[0]?.id || '';
   state.selectedTileId = '';
+  state.selectedTileIds = [];
+  state.linkFrom = '';
+  state.selectedLink = '';
+  state.focusPage = ''; state.focusId = '';
   touch();
 }
 
@@ -110,6 +136,10 @@ export function resetDraft(): void {
   state.config = defaultConfig();
   state.mapId = state.config.meta.activeMapId;
   state.selectedTileId = '';
+  state.selectedTileIds = [];
+  state.linkFrom = '';
+  state.selectedLink = '';
+  state.focusPage = ''; state.focusId = '';
   state.issues = validateConfig(state.config);
   notify();
 }

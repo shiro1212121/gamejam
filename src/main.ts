@@ -1,22 +1,24 @@
 import './style.css';
 import {
-  BASE, BOARD, INITIAL_STASH, ITEM_MAP, QUIZ, RINGS, UPGRADE_DEFS, fleeCostOf,
+  BASE, BOARD, INITIAL_STASH, ITEM_MAP, QUIZ, RINGS, TECHNIQUE_MAP, UPGRADE_DEFS, fleeCostOf,
 } from './config';
 import {
-  G, addLog, affixSlots, availableAffixes, bonuses, compactBag, createEmptyRun, defOf,
-  discardFromBag, makeItem, placeInBag, resetSave, saveGame, upgradeCapReached, vaultSlots,
+  G, addLog, affixSlots, availableAffixes, bonuses, compactBag, consumeDoorCost, createEmptyRun, defOf,
+  discardFromBag, hasDoorCost, makeItem, markDoorDiscovered, markDoorOpened, markExplored, placeInBag,
+  resetSave, saveGame, techniqueSlots, upgradeCapReached, vaultSlots,
 } from './state';
 import {
-  curTile, entryCost, instantiateBoard, moveOptions, revealAround, ringName, rollResource,
+  blockedOptions, curTile, doorByKey, doorCostLabel, entryCost, instantiateBoard, linkBlocked,
+  moveOptions, observeAround, pendingDiscoverDoor, ringName, rollResource,
 } from './board';
 import { startCombat, rollTurn } from './combat';
 import {
-  consumeClickSuppressed, focusPlayer, initRender, pickMoveByDir, pickMoveTarget,
+  consumeClickSuppressed, focusPlayer, initRender, pickDoor, pickMoveByDir, pickMoveTarget,
   resizeAll, screenToWorld, startRenderLoop, view,
 } from './render';
 import * as UI from './ui';
 import type {
-  BoardTile, CombatState, DeathCause, EquipSlot, EventDef, FleeCheckState, LootEntry, RunState,
+  BoardDoor, BoardLootItem, BoardTile, CombatState, DeathCause, EquipSlot, EventDef, FleeCheckState, RunState,
 } from './types';
 
 let quizAnswers: string[] = [];
@@ -42,10 +44,40 @@ function placeOrDrop(id: string): boolean {
   if (placeInBag(id)) return true;
   const d = ITEM_MAP[id];
   const t = curTile();
-  t.loot.push({ id, need: t.searchProgress });
+  t.loot.push({ id, count: 1, need: t.searchProgress, rollKey: '' });
   t.loot.sort((a, b) => a.need - b.need);
   addLog(`${d ? d.name : '战利品'} 放不下，留在了这一格，回来还能捡。`, 'bad');
   return false;
+}
+
+/**
+ * 逐件领取「本格累计搜集进度已达标」的道具。
+ * 一个条目可能带 count 件，放不下的件数留在原地，下次搜索 / 整理背包后还能捡。
+ */
+function collectReadyLoot(t: BoardTile): { got: string[]; restored: string[]; blocked: number } {
+  const got: string[] = [], restored: string[] = [], remaining: BoardLootItem[] = [];
+  let blocked = 0;
+  for (const entry of t.loot) {
+    if (entry.need > t.searchProgress) { remaining.push(entry); continue; }
+    const d = ITEM_MAP[entry.id];
+    if (!d) continue;
+    let left = Math.max(1, Math.floor(entry.count));
+    while (left > 0) {
+      if (d.kind === 'consumable') {
+        restored.push(`${d.name} +${restoreMana(d.manaRestore || 0)}`);
+        got.push(entry.id); t.found.push(entry.id); left -= 1;
+        continue;
+      }
+      if (!placeInBag(entry.id)) { blocked += left; break; }
+      got.push(entry.id); t.found.push(entry.id); left -= 1;
+    }
+    if (left > 0) {
+      remaining.push({ ...entry, count: left });
+      addLog(`${d.name} ×${left} 放不下，留在了这一格。整理背包或丢几件再捡。`, 'bad');
+    }
+  }
+  t.loot = remaining.sort((a, b) => a.need - b.need);
+  return { got, restored, blocked };
 }
 
 interface GrantResult {
@@ -144,9 +176,12 @@ function doMoveRoll(): void {
       r.lastRoll = { type: 'move', dice: views, total, note };
       addLog(`投移动骰：${icons} 个 ➜ → 移动力 ${total}。现在选一个方向。`);
       if (checkStarveDeath(spendMana(BASE.manaCostMove))) { UI.refresh(); return; }
-      if (moveOptions().length === 0) {
+      // 被门挡住的方向仍然可以选（选中会弹门提示），所以只有「连被挡方向都没有」才算无路可走
+      if (moveOptions().length === 0 && blockedOptions().length === 0) {
         r.pendingMp = 0;
         addLog('前面没有路了。', 'bad');
+      } else if (blockedOptions().length) {
+        addLog('前面有门挡着：选那个方向能看到门上的提示，也可以点门标记开门。');
       }
       UI.refresh();
     },
@@ -159,6 +194,19 @@ function stepTo(id: number): void {
   if (!r.active) return;
   const from = curTile();
   if (!from.links.includes(id)) return;
+  if (linkBlocked(from.id, id)) {
+    // 「尝试通过」= 投过移动骰后选了这个被门挡住的方向：
+    // 门上配了提示就弹窗（文案由配置决定），没配就只给一条短提示。
+    const b = blockedOptions().find(o => o.id === id);
+    if (b?.door.message) {
+      UI.showDoorMessage(b.door);
+      addLog(`被${b.door.kind === 'secret' ? '暗门' : '门'}挡住了去路。`, 'bad');
+    } else {
+      UI.toast(`这扇门还没开 · 需要 ${doorCostLabel(b?.door.cost || [])}`);
+      addLog('前面的门还没开，先开门再走。', 'bad');
+    }
+    return;
+  }
   const to = r.board[id];
   const cost = entryCost(to);
 
@@ -173,9 +221,9 @@ function stepTo(id: number): void {
   if (r.pendingMp < cost) {
     // 移动力不够：把这部分移动力留在这一格里，下回合接着推进
     const spent = r.pendingMp;
-    if (!to.visited) to.moveProgress += spent;
+    if (!to.explored) to.moveProgress += spent;
     r.pendingMp = 0;
-    addLog(`${to.visited ? '路' : '雾太厚'}：需要 ${cost} 点，只投出 ${spent} 点，还差 ${cost - spent}。`, 'bad');
+    addLog(`${to.explored ? '路' : '雾太厚'}：需要 ${cost} 点，只投出 ${spent} 点，还差 ${cost - spent}。`, 'bad');
     UI.toast(`移动力不足 · 还差 ${cost - spent} 点`);
     UI.refresh();
     return;
@@ -186,10 +234,11 @@ function stepTo(id: number): void {
   r.cur = id;
   r.step += 1;
   r.ring = to.ring;
-  to.visited = true;
+  to.explored = true;
   to.moveProgress = 0;
-  revealAround(to);   // 进入一个格子，驱散它和相邻一格的迷雾
-  addLog(`移动到第 ${to.layer + 1} 格（${ringName(to.ring).split(' · ')[0]}），雾散开了一圈。`);
+  markExplored(r.mapId, to.defId);   // 已探索跨局持久化：小地图靠它
+  observeAround(to);                 // 已观察是本局累计的：相连 + 十字距离一格
+  addLog(`移动到（列 ${to.col} · 行 ${to.row}，${ringName(to.ring).split(' · ')[0]}），看清了相连的路和十字方向一格。`);
   onEnter();
 }
 
@@ -278,7 +327,10 @@ function doSearch(): void {
   if (!canAct()) return;
   const r = G.run;
   const t = curTile();
-  if (!t.loot.length) {
+  // 搜集型暗门是本格「最后」才能搜出来的东西：道具清空后，再搜一次才是搜暗门。
+  // 所以本次是搜道具还是搜暗门，在掷骰前就按「本格道具是否已空」定下来。
+  const huntingDoor = t.loot.length === 0 && !!pendingDiscoverDoor(t.id);
+  if (!t.loot.length && !huntingDoor) {
     UI.toast(t.found.length ? '这一格已经搜空了' : '这一格没有可以搜的东西');
     return;
   }
@@ -287,7 +339,7 @@ function doSearch(): void {
   const bonus = bonuses().search;
 
   UI.playDiceRoll({
-    type: 'search', views, total, label: '搜集进度',
+    type: 'search', views, total, label: huntingDoor ? '搜寻暗门' : '搜集进度',
     onDone: () => {
       if (!r.active) return;
       t.searchProgress += total;
@@ -297,37 +349,38 @@ function doSearch(): void {
         found: [],
       };
 
-      const got: string[] = [];
-      const restored: string[] = [];
-      const remaining: LootEntry[] = [];
-      let blocked = 0;
-      // 一次把本格所有「已达标」的东西都处理一遍：放不下的留在原地，
-      // 但不影响后面排在它之后的灵力丹 / 小件。
-      while (t.loot.length) {
-        const entry = t.loot.shift()!;
-        if (entry.need > t.searchProgress) { remaining.push(entry); continue; }
-        const id = entry.id;
-        const d = ITEM_MAP[id];
-        if (!d) continue;
-        if (d.kind === 'consumable') {
-          t.found.push(id);
-          got.push(id);
-          const gain = restoreMana(d.manaRestore || 0);
-          restored.push(`${d.name} +${gain}`);
-          continue;
+      let discovered: BoardDoor | undefined;
+      let doorProgress: { cur: number; need: number } | undefined;
+      let got: string[] = [], restored: string[] = [], blocked = 0;
+      if (huntingDoor) {
+        // 道具已搜完，这一搜专门用来找暗门：累计发现进度，达标才发现并跨局记住；
+        // 通行仍需材料开门。道具阶段的搜集进度不计入这里——暗门是独立的一轮搜集。
+        const d = pendingDiscoverDoor(t.id);
+        if (d) {
+          d.discoverProgress += total;
+          if (d.discoverProgress >= d.searchNeed) {
+            d.discovered = true;
+            markDoorDiscovered(r.mapId, d.key);
+            discovered = d;
+          } else {
+            doorProgress = { cur: d.discoverProgress, need: d.searchNeed };
+          }
         }
-        if (!placeInBag(id)) {
-          remaining.push(entry);
-          blocked += 1;
-          addLog(`${d.name} 放不下，留在了这一格。整理背包或丢几件再捡。`, 'bad');
-          continue;
-        }
-        t.found.push(id);
-        got.push(id);
+      } else {
+        // 一次把本格所有「已达标」的东西都处理一遍：放不下的件数留在原地，
+        // 但不影响后面排在它之后的灵力丹 / 小件。
+        const res = collectReadyLoot(t);
+        got = res.got; restored = res.restored; blocked = res.blocked;
       }
-      t.loot = remaining.sort((a, b) => a.need - b.need);
 
-      if (got.length) {
+      if (discovered) {
+        const other = r.board[discovered.hostId === t.id ? discovered.toId : discovered.hostId];
+        addLog(`搜集 +${total}：在（列 ${t.col} · 行 ${t.row}）的死角摸到一道暗格，通往（列 ${other.col} · 行 ${other.row}）的暗门显现了！开启仍需材料。`, 'key');
+        UI.toast('发现一扇暗门 · 仍需材料开启');
+      } else if (doorProgress) {
+        addLog(`搜寻暗门 +${total}：进度 ${doorProgress.cur}/${doorProgress.need}，还差 ${doorProgress.need - doorProgress.cur}。`, 'key');
+        UI.toast(`暗门进度 ${doorProgress.cur}/${doorProgress.need}`);
+      } else if (got.length) {
         r.lastRoll.found = got;
         UI.showLootTips(got);
         addLog(`搜集 +${total}：拿到 ${got.map(id => ITEM_MAP[id].name).join('、')}。`, 'good');
@@ -351,23 +404,7 @@ function doSearch(): void {
 function retryPickup(): void {
   if (!G.run.active) return;
   const t = curTile();
-  const got: string[] = [];
-  const remaining: LootEntry[] = [];
-  while (t.loot.length) {
-    const entry = t.loot.shift()!;
-    if (entry.need > t.searchProgress) { remaining.push(entry); continue; }
-    const id = entry.id;
-    const d = ITEM_MAP[id];
-    if (!d) continue;
-    if (d.kind === 'consumable') {
-      t.found.push(id); got.push(id);
-      restoreMana(d.manaRestore || 0);
-      continue;
-    }
-    if (!placeInBag(id)) { remaining.push(entry); continue; }
-    t.found.push(id); got.push(id);
-  }
-  t.loot = remaining.sort((a, b) => a.need - b.need);
+  const { got } = collectReadyLoot(t);
   if (got.length) {
     UI.showLootTips(got);
     addLog(`捡起了 ${got.map(id => ITEM_MAP[id].name).join('、')}。`, 'good');
@@ -375,6 +412,28 @@ function retryPickup(): void {
   } else {
     UI.toast('还是放不下 · 先丢几件或整理背包');
   }
+  UI.refresh();
+}
+
+// ---------------------------------------------------------------- 开门
+/** 消耗背包里指定的材料打开一扇门；未开启的门在 moveOptions() 里挡住整条连接 */
+function openDoor(key: string): void {
+  if (!G.run.active || !canAct()) return;
+  const d = doorByKey(key);
+  if (!d || d.opened) return;
+  if (d.hostId !== G.run.cur && d.toId !== G.run.cur) { UI.toast('要站在门的这一侧才能开'); return; }
+  const label = d.kind === 'secret' ? '暗门' : '门';
+  if (!hasDoorCost(d.cost)) {
+    addLog(`这扇${label}需要 ${doorCostLabel(d.cost)}，材料还不够。`, 'bad');
+    UI.toast(`材料不够 · 需要 ${doorCostLabel(d.cost)}`);
+    return;
+  }
+  consumeDoorCost(d.cost);
+  d.opened = true;
+  markDoorOpened(G.run.mapId, key);
+  const other = G.run.board[d.hostId === G.run.cur ? d.toId : d.hostId];
+  addLog(`用 ${doorCostLabel(d.cost)} 打开了${label}，通往（列 ${other.col} · 行 ${other.row}）的路通了，以后再来也一直开着。`, 'good');
+  UI.toast(`${label}已永久开启`);
   UI.refresh();
 }
 
@@ -456,7 +515,7 @@ const actions: UI.UIActions = {
     focusPlayer();
     resizeAll();
     UI.refresh();
-    UI.toast(`已进入 ${RINGS[ring].name} · 雾只散开了身边一格`);
+    UI.toast(`已进入 ${RINGS[ring].name} · 只看得见相连与十字一格`);
     if (skipped) UI.toast(`${skipped} 件带入物品放不下，留在了仓库`);
   },
 
@@ -511,7 +570,7 @@ const actions: UI.UIActions = {
       addLog(`卸下 ${d.name}。`);
     } else {
       G.run.equipped[slot] = uid;
-      addLog(`装备 ${d.name}（${d.dice ? d.dice.name : ''}），形象变了。`, 'good');
+      addLog(`装备 ${d.name}（${(d.diceIds || []).length} 枚骰子），形象变了。`, 'good');
     }
     UI.refresh();
   },
@@ -542,9 +601,23 @@ const actions: UI.UIActions = {
     }
   },
 
+  onTechniqueClick(id) {
+    if (G.run.active) { UI.toast('心法要在营地里装配，进图后不可更换'); return; }
+    const list = G.save.techniques;
+    if (!TECHNIQUE_MAP[id]) return;
+    const i = list.indexOf(id);
+    if (i >= 0) list.splice(i, 1);
+    else {
+      if (list.length >= techniqueSlots()) { UI.toast(`心法容量已满（${techniqueSlots()}）· 到局外养成升级心法容量`); return; }
+      list.push(id);
+    }
+    saveGame(); UI.showBase(); UI.refresh();
+  },
+
   onMoveRoll() { doMoveRoll(); },
   onSearchRoll() { doSearch(); },
   onPickMove(id) { if (G.run.pendingMp > 0) stepTo(id); },
+  onOpenDoor(key) { openDoor(key); },
 
   onCombatRoll() {
     if (!combat || combat.over) return;
@@ -736,8 +809,7 @@ function bindInput(): void {
       return;
     }
     if (/^[1-9]$/.test(e.key) && G.run.pendingMp > 0) {
-      const opts = moveOptions();
-      const o = opts[Number(e.key) - 1];
+      const o: { id: number } | undefined = [...moveOptions(), ...blockedOptions()][Number(e.key) - 1];
       if (o) stepTo(o.id);
       return;
     }
@@ -756,6 +828,8 @@ function bindInput(): void {
       if (id != null) stepTo(id);
       return;
     }
+    const doorKey = pickDoor(e.clientX, e.clientY);
+    if (doorKey) { openDoor(doorKey); return; }
     // 没投骰时点相邻格只给提示：移动必须「先投骰 → 再选方向」两步
     const w = screenToWorld(e.clientX, e.clientY);
     const near = moveOptions().some(o => {

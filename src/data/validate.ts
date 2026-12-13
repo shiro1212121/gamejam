@@ -1,4 +1,5 @@
 import type { GameConfig, MapDef } from './types';
+import type { FormulaTerm, TechniqueCondition, TechniqueDef } from '../types';
 
 export interface ConfigIssue {
   level: 'error' | 'warn';
@@ -10,6 +11,15 @@ const EFFECTS = ['heal', 'mana', 'loot', 'material', 'damage', 'nothing'];
 const KINDS = ['start', 'empty', 'enemy', 'ghost', 'event', 'gate', 'extract'];
 const ITEM_KINDS = ['equipment', 'material', 'consumable'];
 const SLOTS = ['weapon', 'armor', 'head', 'trinket'];
+const FACE_KINDS = ['attack', 'defense', 'move', 'search', 'heal', 'crit', 'energy'];
+const DICE_TYPES = ['attack', 'defense', 'move', 'search'];
+const CMP = ['>=', '==', '<='];
+const OPS = ['+', '-', '*', '/'];
+const TERM_KINDS = ['const', 'icon', 'color'];
+const TECH_EFFECTS = ['damage', 'shield'];
+const UPGRADE_KEYS = ['affix', 'bag', 'vault', 'rare', 'technique'];
+/** id 里这些字符会破坏编辑器绑定路径 / 连线键 / data 属性；中文是允许的 */
+const RISKY_ID = /[.\s|>"'<]/;
 
 /** 配置校验：编辑器实时显示问题，运行时用来拒绝坏草稿 */
 export function validateConfig(c: GameConfig): ConfigIssue[] {
@@ -19,13 +29,15 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
   if (!c || typeof c !== 'object') { err('config', '配置不是对象'); return out; }
   if (c.schemaVersion !== 1) err('config', `schemaVersion 应为 1，当前 ${c.schemaVersion}`);
 
-  const ids = <T extends { id: string }>(arr: T[] | undefined, scope: string): Set<string> => {
+  const ids = <T extends { id?: string }>(arr: T[] | undefined, scope: string): Set<string> => {
     const s = new Set<string>();
     if (!Array.isArray(arr)) { err(scope, '缺少数组'); return s; }
     for (const x of arr) {
-      if (!x || !x.id) { err(scope, '存在没有 id 的条目'); continue; }
-      if (s.has(x.id)) err(scope, `id 重复：${x.id}`);
-      s.add(x.id);
+      const id = x?.id;
+      if (!id) { err(scope, '存在没有 id 的条目'); continue; }
+      if (s.has(id)) err(scope, `id 重复：${id}`);
+      if (RISKY_ID.test(id)) warn('id 规范', `${id} 含 . 空格 | > 或引号等字符，会破坏编辑器路径 / 连线键；建议英文、数字、下划线`);
+      s.add(id);
     }
     return s;
   };
@@ -35,21 +47,48 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
   const ghostIds = ids(c.ghosts, '心魔');
   const eventIds = ids(c.events, '事件');
   const mapIds = ids(c.maps, '地图');
+  const colorIds = ids(c.diceColors, '颜色预设');
+  const diceIds = ids(c.diceDefs, '骰子');
+  const poolIds = ids(c.lootPools, '道具库');
+  ids(c.techniques, '心法');
   const ringCount = Array.isArray(c.rings) ? c.rings.length : 0;
 
-  // ---- 道具 / 词条 / 骰面 / 答题
+  // ---- 骰面颜色预设 / 骰子库 / 基础骰
+  for (const col of c.diceColors || []) {
+    if (!col.name) err('颜色预设', `${col.id} 没有名称`);
+    if (!/^#[0-9a-fA-F]{6}$/.test(col.hex || '')) err('颜色预设', `${col.id} 的色值必须是 #rrggbb`);
+  }
+  const checkFaces = (scope: string, id: string, faces: any) => {
+    if (!Array.isArray(faces) || faces.length !== 6) { err(scope, `${id} 必须是 6 面（3D 骰动画依赖）`); return; }
+    faces.forEach((f: any, i: number) => {
+      if (f.icon != null && !FACE_KINDS.includes(f.icon)) err(scope, `${id} 第 ${i + 1} 面图标非法：${f.icon}`);
+      if (f.color && !colorIds.has(f.color)) err(scope, `${id} 第 ${i + 1} 面引用了不存在的颜色预设 ${f.color}`);
+    });
+  };
+  for (const d of c.diceDefs || []) {
+    if (!d.name) err('骰子', `${d.id} 没有名称`);
+    if (!DICE_TYPES.includes(d.type)) err('骰子', `${d.id} 的类型非法：${d.type}`);
+    checkFaces('骰子', d.id, d.faces);
+  }
+  for (const type of ['attack', 'defense', 'move', 'search'] as const) {
+    const d = c.dice?.bare?.[type];
+    if (!d || d.faces?.length !== 6) err('骰面', `基础骰 ${type} 必须是 6 面`);
+    else checkFaces('骰面', `基础骰 ${type}`, d.faces);
+  }
+
+  // ---- 道具 / 词条 / 答题
+  const checkDiceRefs = (scope: string, id: string, list: any) => {
+    if (!Array.isArray(list)) return;
+    for (const did of list) if (!diceIds.has(did)) err(scope, `${id} 引用了不存在的骰子 ${did}`);
+  };
   for (const it of c.items || []) {
     if (!it.name) err('道具', `${it.id} 没有名称`);
     if (!ITEM_KINDS.includes(it.kind)) err('道具', `${it.id} 的 kind 非法：${it.kind}`);
     if (it.kind === 'equipment' && it.slot && !SLOTS.includes(it.slot)) err('道具', `${it.id} 的 slot 非法`);
-    if (it.dice) {
-      if (!Array.isArray(it.dice.faces) || it.dice.faces.length !== 6)
-        err('道具', `${it.id} 的骰子必须是 6 面（3D 骰动画依赖）`);
-      for (const f of it.dice.faces || []) {
-        if (f.icon && !['attack', 'defense', 'move', 'search', 'heal', 'crit', 'energy'].includes(f.icon))
-          err('道具', `${it.id} 的骰面图标非法：${f.icon}`);
-      }
-    }
+    checkDiceRefs('道具', it.id, it.diceIds);
+    if (it.searchNeed !== undefined && !(it.searchNeed >= 0))
+      err('道具', `${it.id} 的搜集进度 searchNeed 必须 ≥0`);
+    if (it.searchNeed === undefined) warn('道具', `${it.id} 没有配置搜集进度，搜集到它时按 0 处理`);
     for (const k of ['w', 'h'] as const) {
       if (it[k] !== undefined && (it[k]! < 1 || it[k]! > 4)) err('道具', `${it.id} 的 ${k} 应在 1..4`);
     }
@@ -60,19 +99,82 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
   if (Array.isArray(c.balance?.initialStash)) {
     for (const id of c.balance.initialStash) if (!itemIds.has(id)) err('数值', `初始装备引用了不存在的道具 ${id}`);
   }
-  for (const type of ['attack', 'defense', 'move', 'search'] as const) {
-    const d = c.dice?.bare?.[type];
-    if (!d || d.faces?.length !== 6) err('骰面', `基础骰 ${type} 必须是 6 面`);
+  if (!(c.balance?.techniqueSlots >= 0)) err('数值', 'techniqueSlots（初始心法槽）必须 ≥0');
+  const upgKeys = new Set<string>();
+  for (const u of c.balance?.upgradeDefs || []) {
+    if (!UPGRADE_KEYS.includes(u.key)) err('数值', `升级项 key 非法：${u.key}`);
+    if (upgKeys.has(u.key)) err('数值', `升级项 key 重复：${u.key}`);
+    upgKeys.add(u.key);
+    if (!(u.max >= 0) || !(u.costBase >= 0)) err('数值', `升级项 ${u.key} 的 max / costBase 非法`);
+  }
+  if (!upgKeys.has('technique')) err('数值', '缺少 technique（心法容量）升级项');
+
+  // ---- 道具库：多组「道具 / 个数 / 权重」
+  for (const p of c.lootPools || []) {
+    if (!p.name) err('道具库', `${p.id} 没有名称`);
+    if (!Array.isArray(p.entries) || !p.entries.length) { err('道具库', `${p.id} 至少要有一组道具信息`); continue; }
+    for (const [i, e] of p.entries.entries()) {
+      if (!itemIds.has(e.itemId)) err('道具库', `${p.id} 第 ${i + 1} 组引用了不存在的道具 ${e.itemId}`);
+      if (!(e.count >= 1) || !Number.isInteger(e.count)) err('道具库', `${p.id} 第 ${i + 1} 组的个数必须是 ≥1 的整数`);
+      if (!(e.weight > 0)) err('道具库', `${p.id} 第 ${i + 1} 组的权重必须 >0`);
+    }
+  }
+
+  // ---- 心法：条件树 / 公式效果
+  const checkCond = (id: string, n: TechniqueCondition | undefined, depth = 0): void => {
+    if (!n || depth > 8) { err('心法', `${id} 的条件缺失或嵌套过深`); return; }
+    if (n.kind === 'always') return;
+    if (n.kind === 'icon' || n.kind === 'color') {
+      if (!CMP.includes(n.cmp)) err('心法', `${id} 条件的比较符非法：${n.cmp}`);
+      if (!(n.n >= 0)) err('心法', `${id} 条件的数量必须 ≥0`);
+      if (n.kind === 'icon' && n.icon !== 'blank' && !FACE_KINDS.includes(n.icon))
+        err('心法', `${id} 条件引用了非法图标 ${n.icon}`);
+      if (n.kind === 'color' && !colorIds.has(n.color))
+        err('心法', `${id} 条件引用了不存在的颜色预设 ${n.color}`);
+      return;
+    }
+    if (n.kind === 'and' || n.kind === 'or') {
+      if (!Array.isArray(n.children) || !n.children.length) { err('心法', `${id} 的 ${n.kind} 条件组没有子条件`); return; }
+      for (const ch of n.children) checkCond(id, ch, depth + 1);
+      return;
+    }
+    if (n.kind === 'not') { checkCond(id, n.child, depth + 1); return; }
+    err('心法', `${id} 的条件类型非法：${(n as any).kind}`);
+  };
+  const checkTerm = (id: string, t: FormulaTerm, i: number): void => {
+    if (!OPS.includes(t.op)) err('心法', `${id} 第 ${i + 1} 项的运算符非法`);
+    if (!TERM_KINDS.includes(t.kind)) { err('心法', `${id} 第 ${i + 1} 项类型非法：${t.kind}`); return; }
+    if (t.kind === 'const') {
+      if (typeof t.value !== 'number' || !Number.isFinite(t.value)) err('心法', `${id} 第 ${i + 1} 项缺少数值`);
+      else if (i > 0 && t.op === '/' && t.value === 0) err('心法', `${id} 第 ${i + 1} 项除以 0`);
+    }
+    if (t.kind === 'icon' && t.icon !== 'blank' && !FACE_KINDS.includes(t.icon || ''))
+      err('心法', `${id} 第 ${i + 1} 项引用了非法图标 ${t.icon}`);
+    if (t.kind === 'color' && !colorIds.has(t.color || ''))
+      err('心法', `${id} 第 ${i + 1} 项引用了不存在的颜色预设 ${t.color}`);
+  };
+  for (const t of c.techniques || []) {
+    if (!t.name) err('心法', `${t.id} 没有名称`);
+    checkCond(t.id, t.condition);
+    if (!Array.isArray(t.effects) || !t.effects.length) { err('心法', `${t.id} 没有效果`); continue; }
+    t.effects.forEach((e, j) => {
+      if (!TECH_EFFECTS.includes(e.type)) err('心法', `${t.id} 第 ${j + 1} 个效果类型非法：${e.type}`);
+      if (!Array.isArray(e.terms) || !e.terms.length) { err('心法', `${t.id} 第 ${j + 1} 个效果没有公式项`); return; }
+      e.terms.forEach((term, i) => checkTerm(t.id, term, i));
+    });
   }
 
   // ---- 敌人 / 心魔 / 事件
   for (const e of c.enemies || []) {
-    if (!(e.hp > 0) || !(e.attack >= 0)) err('敌人', `${e.id} 的 hp / attack 非法`);
+    if (!(e.hp > 0) || !((e.attack ?? 0) >= 0)) err('敌人', `${e.id} 的 hp / 基础攻击非法`);
+    checkDiceRefs('敌人', e.id, e.diceIds);
+    if (!e.diceIds?.length) warn('敌人', `${e.id} 没有配置骰子，战斗时会退回徒手基础骰`);
     for (const id of (e as any).rewards || []) if (!itemIds.has(id)) err('敌人', `${e.id} 奖励引用了不存在的道具 ${id}`);
   }
   for (const g of c.ghosts || []) {
     for (const id of g.gear || []) if (!itemIds.has(id)) err('心魔', `${g.id} 构筑引用了不存在的道具 ${id}`);
     for (const id of g.rewards || []) if (!itemIds.has(id)) err('心魔', `${g.id} 掉落引用了不存在的道具 ${id}`);
+    checkDiceRefs('心魔', g.id, g.diceIds);
     if (!(g.hpCap > 0) || !(g.attackCap >= 0)) err('心魔', `${g.id} 的强度上限非法`);
   }
   for (const ev of c.events || []) {
@@ -83,7 +185,7 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
   // ---- 地图
   if (!c.maps?.length) err('地图', '至少要有一张地图');
   if (c.meta?.activeMapId && !mapIds.has(c.meta.activeMapId)) err('地图', `activeMapId 指向不存在的地图 ${c.meta.activeMapId}`);
-  for (const m of c.maps || []) validateMap(m, c, { err, warn, itemIds, enemyIds, ghostIds, eventIds, ringCount });
+  for (const m of c.maps || []) validateMap(m, c, { err, warn, itemIds, enemyIds, ghostIds, eventIds, poolIds, ringCount });
   return out;
 }
 
@@ -92,10 +194,10 @@ function validateMap(
   ctx: {
     err: (s: string, m: string) => void; warn: (s: string, m: string) => void;
     itemIds: Set<string>; enemyIds: Set<string>; ghostIds: Set<string>;
-    eventIds: Set<string>; ringCount: number;
+    eventIds: Set<string>; poolIds: Set<string>; ringCount: number;
   },
 ): void {
-  const { err, warn, itemIds, enemyIds, ghostIds, eventIds, ringCount } = ctx;
+  const { err, warn, itemIds, enemyIds, ghostIds, eventIds, poolIds, ringCount } = ctx;
   const scope = `地图·${m.name || m.id}`;
   const tiles = m.tiles || [];
   const byId = new Map(tiles.map(t => [t.id, t]));
@@ -109,14 +211,21 @@ function validateMap(
     else if (byId.get(id)!.ring !== Number(ring)) warn(scope, `圈层 ${ring} 的落点 ${id} 不属于该圈层`);
   }
 
-  const byLayer = new Map<number, typeof tiles>();
+  const doorLinks = new Set<string>();
+  const seenPos = new Set<string>();
   for (const t of tiles) {
     if (!KINDS.includes(t.kind)) err(scope, `${t.id} 的类型非法：${t.kind}`);
     if (!(t.ring >= 0 && t.ring < ringCount)) err(scope, `${t.id} 的圈层 ${t.ring} 越界`);
-    if (!(t.layer >= 0) || !(t.lane >= 0)) err(scope, `${t.id} 的层 / 车道 非法`);
-    if (t.lane >= (c.layout?.board?.laneCount ?? 4)) err(scope, `${t.id} 的车道超出 laneCount`);
+    if (!(t.col >= 0) || !(t.row >= 0)) err(scope, `${t.id} 的列 / 行 非法`);
+    if (t.row >= (c.layout?.board?.rowCount ?? 4)) err(scope, `${t.id} 的行超出 rowCount`);
+    // 地图没有层级 / 推进方向：位置只是第几列第几行，同一格不能叠放两个地块
+    const pos = `${t.col},${t.row}`;
+    if (seenPos.has(pos)) err(scope, `位置（列 ${t.col} / 行 ${t.row}）上有多个地块`);
+    seenPos.add(pos);
     if (!(t.moveCost >= 1)) err(scope, `${t.id} 的 moveCost 必须 ≥1`);
-    if (byLayer.has(t.layer)) byLayer.get(t.layer)!.push(t); else byLayer.set(t.layer, [t]);
+    // 内部名称 / 备注只是编辑器元数据，允许缺省，但导入的 JSON 里类型要干净
+    if (t.name !== undefined && typeof t.name !== 'string') err(scope, `${t.id} 的内部名称必须是文本`);
+    if (t.note !== undefined && typeof t.note !== 'string') err(scope, `${t.id} 的备注必须是文本`);
     for (const id of t.links || []) {
       if (!byId.has(id)) err(scope, `${t.id} 连向不存在的格子 ${id}`);
       else if (!byId.get(id)!.links.includes(t.id)) err(scope, `${t.id} → ${id} 的连线不是双向的`);
@@ -127,26 +236,46 @@ function validateMap(
     if (t.kind === 'event' && t.refId && !eventIds.has(t.refId)) err(scope, `${t.id} 引用了不存在的事件 ${t.refId}`);
     if (['enemy', 'ghost', 'gate'].includes(t.kind) && !t.refId) warn(scope, `${t.id}（${t.kind}）没有指定 refId`);
     if (t.kind === 'event' && !t.refId) err(scope, `${t.id} 是事件格，必须指定 refId`);
-    for (const l of t.loot || []) if (!itemIds.has(l.id)) err(scope, `${t.id} 的掉落引用了不存在的道具 ${l.id}`);
+    if (t.lootMax !== undefined && !(t.lootMax >= 0)) err(scope, `${t.id} 的最大道具数量必须 ≥0`);
+    if ((t.lootRolls?.length || 0) && !(t.lootMax > 0)) warn(scope, `${t.id} 配了道具库但最大道具数量为 0，本局不会刷出任何东西`);
+    for (const [i, r] of (t.lootRolls || []).entries()) {
+      if (!poolIds.has(r.poolId)) err(scope, `${t.id} 第 ${i + 1} 条搜集配置引用了不存在的道具库 ${r.poolId}`);
+      if (!(r.chance >= 0 && r.chance <= 100)) err(scope, `${t.id} 第 ${i + 1} 条搜集配置的概率应在 0..100`);
+      if (typeof r.refresh !== 'boolean') err(scope, `${t.id} 第 ${i + 1} 条搜集配置缺少「是否刷新」`);
+      if (r.max !== undefined && (!(r.max >= 1) || !Number.isInteger(r.max)))
+        err(scope, `${t.id} 第 ${i + 1} 条搜集配置的上限必须是 ≥1 的整数`);
+    }
     for (const id of t.rewards || []) if (!itemIds.has(id)) err(scope, `${t.id} 的奖励引用了不存在的道具 ${id}`);
+
+    // 门：必须指向本格的一条连线、同一条连线只能有一扇门、消耗品必须是材料类道具
+    for (const d of t.doors || []) {
+      if (!(t.links || []).includes(d.to)) err(scope, `${t.id} 的门指向没有连线的格子 ${d.to}`);
+      if (d.kind !== 'normal' && d.kind !== 'secret') err(scope, `${t.id} 的门类型非法：${d.kind}`);
+      if (d.message !== undefined && typeof d.message !== 'string')
+        err(scope, `${t.id} → ${d.to} 的门提示必须是文本`);
+      if (d.discoverBySearch !== undefined && typeof d.discoverBySearch !== 'boolean')
+        err(scope, `${t.id} → ${d.to} 的「靠搜集发现」必须是布尔值`);
+      if (d.discoverBySearch && d.kind !== 'secret')
+        err(scope, `${t.id} → ${d.to} 的「靠搜集发现」只能用于暗门（kind=secret）`);
+      if (d.searchNeed !== undefined && !(typeof d.searchNeed === 'number' && Number.isFinite(d.searchNeed) && d.searchNeed >= 1))
+        err(scope, `${t.id} → ${d.to} 的发现所需搜集进度必须是 ≥1 的数字`);
+      if (!d.discoverBySearch && d.searchNeed !== undefined)
+        warn(scope, `${t.id} → ${d.to} 配了发现进度但没开「靠搜集发现」，不会生效`);
+      const linkKey = [t.id, d.to].sort().join('|');
+      if (doorLinks.has(linkKey)) err(scope, `${t.id} ↔ ${d.to} 这条连线上定义了多扇门`);
+      doorLinks.add(linkKey);
+      if (!d.cost?.length) warn(scope, `${t.id} → ${d.to} 的门没有配置材料消耗（点了就能开）`);
+      for (const cst of d.cost || []) {
+        if (!itemIds.has(cst.id)) err(scope, `${t.id} 的门消耗了不存在的道具 ${cst.id}`);
+        else if (c.items.find(i => i.id === cst.id)?.kind !== 'material')
+          err(scope, `${t.id} 的门只能消耗材料类道具，${cst.id} 不是材料`);
+        if (!(cst.count >= 1)) err(scope, `${t.id} 的门消耗数量必须 ≥1`);
+      }
+    }
   }
 
-  // 相邻层的出边 / 入边（pocket 是同层死路，不参与）
-  const layers = [...byLayer.keys()].sort((a, b) => a - b);
-  for (let i = 0; i < layers.length - 1; i++) {
-    const cur = byLayer.get(layers[i])!.filter(t => !t.pocket);
-    const next = byLayer.get(layers[i + 1])!.filter(t => !t.pocket);
-    if (layers[i + 1] !== layers[i] + 1) warn(scope, `第 ${layers[i]} 层与第 ${layers[i + 1]} 层不连续`);
-    for (const t of cur) if (!t.links.some(id => byId.get(id)?.layer === layers[i + 1]))
-      err(scope, `第 ${layers[i]} 层的 ${t.id} 没有通往下一层的出口`);
-    for (const t of next) if (!t.links.some(id => byId.get(id)?.layer === layers[i]))
-      err(scope, `第 ${layers[i + 1]} 层的 ${t.id} 没有来自上一层的入口`);
-  }
-  // Boss 门单通道
-  for (const t of tiles.filter(x => x.kind === 'gate')) {
-    const same = tiles.filter(x => x.layer === t.layer && !x.pocket);
-    if (same.length !== 1) err(scope, `Boss 门 ${t.id} 所在第 ${t.layer} 层必须只有一个节点`);
-  }
+  // 地图是自由连通图：没有层级、没有「上一层 → 下一层」的推进方向，也不要求起点在任何特定位置。
+  // 位置仅用于绘制（第几列 / 第几行）与「已观察」的十字范围；拓扑完全由 links 决定，允许走回头路。
   // 每圈至少一个撤离点
   for (let r = 0; r < ringCount; r++) {
     if (!tiles.some(t => t.ring === r && t.kind === 'extract')) err(scope, `圈层 ${r} 没有撤离点`);
