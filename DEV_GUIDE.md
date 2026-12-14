@@ -689,6 +689,21 @@ npm run build             # 产物 dist/
 npm run dev               # 游戏 http://127.0.0.1:5173/ · 配置台 /editor/index.html
 ```
 
+#### 10.1.1 一键启动入口（Windows，日常预览首选）
+
+仓库根目录两个文件：**`启动游戏.bat`（双击入口）** + `start-game.ps1`（逻辑）。
+bat 只是包装：`chcp 65001` → `cd /d %~dp0` → `powershell -NoProfile -ExecutionPolicy Bypass -File start-game.ps1` → `pause`。真正逻辑全在 ps1，脚本输出刻意全 ASCII 以避开 Windows 中文编码坑。
+
+行为（**先探测、有则不新开**）：
+
+1. 扫描 `5173–5180`，对每个端口发 `GET /`，用页面 ASCII 特征串 `btn-move`（`index.html` 的移动按钮 id）确认是本游戏服务，避免中文标题的编码误判；范围扫描是为了把历史上 Vite 端口顺延出去的旧实例（5174/5175/5176…）也认出来并复用。
+2. 命中 → 打印 `[OK] ... Reusing it (no new server started)`，直接开浏览器到该端口，`exit 0`，**不新增进程**。
+3. 未命中 → 校验依赖后启动 Vite，`--host 127.0.0.1 --port 5173 --strictPort`（**strictPort 锁死 5173，端口被占即报错退出，不再顺延**，从根源杜绝多实例），每 500ms 探测一次、最多 20s，就绪后开浏览器。
+4. 依赖：Node 优先用本机内置路径 `C:\Users\huyw\.workbuddy\binaries\node\versions\22.23.4-6\node.exe`（**这台机器 PATH 里没有 node/npm**），不存在则回退到 PATH；Vite 入口 `node_modules/vite/bin/vite.js`。启动日志写 `%TEMP%\gamejam-vite.log` / `.err`，失败时打印错误日志尾部。
+5. `param([switch]$NoBrowser)`：加 `-NoBrowser` 只做探测/启动、不弹浏览器，供脚本或验证调用。
+
+> 提示语含义：`[OK] already running / Reusing` = 复用已有服务；`[INFO] Starting` = 正在启动；`[OK] Server ready` = 就绪；`[ERROR]` = 失败（附日志路径）。
+
 `base: './'` 意味着 `dist/index.html` 也能直接以 `file://` / 任意子路径打开验证；
 `npm run build` 会同时产出 `dist/index.html` 与 `dist/editor/index.html`（Vite 双入口）。
 
@@ -787,6 +802,7 @@ npm run dev               # 游戏 http://127.0.0.1:5173/ · 配置台 /editor/i
 | `0.14.0-search-door` | 新增**搜集型暗门**（`DoorDef.discoverBySearch`，仅 secret）：宿主格探索过也不显现，必须把本格道具搜完、再多搜一次才搜出暗门（搜暗门单耗一次搜集骰 + 灵力，没有道具的格子也能搜）；未发现前连线/方向/托盘全隐藏；发现状态跨局永久（存档 v9 `SaveData.discoveredDoors` + `markDoorDiscovered`）；发现后通行仍需材料开门。`ui.canSearch` 放宽、搜空后给「再搜一次」提示；校验限制仅 secret 可用；默认 t21→t31 作示例 | 「部分暗门需要开启条件，需要通过搜集才能发现暗门，未搜集到暗门时通路不显示，暗门一定是这个地区最后一个可以被搜集出来的东西，一定是搜集完道具才会搜集出暗门」 |
 | `0.15.0-search-door-progress` | 搜集型暗门改为**需要搜集进度**：`DoorDef.searchNeed`（缺省 8）是发现门槛，`BoardDoor.discoverProgress` 是本局累计（不进存档、每局归零），只有本格道具清空后的搜集才计入，道具阶段进度不赠送；达标才 `markDoorDiscovered` 落盘永久显现，未达标给「暗门进度 X/Y」反馈；UI 格子面板显示紫色暗门进度条。编辑器在开启「靠搜集发现」时显示进度输入，校验要求 ≥1；默认 t21→t31 示例配 8 | 「暗门需要搜集进度」 |
 | `0.16.0-clear-save` | 配置台顶栏新增红色「清除游戏存档」：清的是玩家进度 key `mistfall-save-v1`（探索 / 背包 / 开门 / 心法养成），与配置草稿 `soushenbang-config-draft-v1` 互不影响；二次确认后 `localStorage.removeItem(SAVE_KEY)`，重新打开游戏页从零开始。存档 key 抽到 `data/keys.ts` 供游戏与编辑器共用，避免编辑器加载游戏运行时模块 | 「在编辑器给我加一个功能，清除当前游戏进度存档」 |
+| `0.16.1-one-click-launch` | 新增 Windows 一键启动入口：`启动游戏.bat`（双击）+ `start-game.ps1`（逻辑）。先扫 5173–5180 用 ASCII 特征 `btn-move` 认出本游戏服务，命中就复用、不新开进程；未命中才启动 Vite 并加 `--strictPort` 锁死 5173，杜绝端口顺延多实例。Node 用本机内置路径（PATH 无 node/npm），失败日志写 `%TEMP%`。纯开发体验工具，**不改 `spec.ts` / `GAME_SPEC` / 游戏行为** | 「做一个能一键启动游戏的入口，启动之前先检查服务有没有运行，有就不新开、没有才新开」 |
 
 **规律**：几乎每次大改都是「玩家感受」层面的反馈，而不是功能缺失。
 新增功能前先回到 `GAME_SPEC` 的「高层目标」两句话问一遍。
