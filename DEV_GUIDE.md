@@ -699,7 +699,7 @@ bat 只是包装：`chcp 65001` → `cd /d %~dp0` → `powershell -NoProfile -Ex
 1. 扫描 `5173–5180`，对每个端口发 `GET /`，用页面 ASCII 特征串 `btn-move`（`index.html` 的移动按钮 id）确认是本游戏服务，避免中文标题的编码误判；范围扫描是为了把历史上 Vite 端口顺延出去的旧实例（5174/5175/5176…）也认出来并复用。
 2. 命中 → 打印 `[OK] ... Reusing it (no new server started)`，直接开浏览器到该端口，`exit 0`，**不新增进程**。
 3. 未命中 → 校验依赖后启动 Vite，`--host 127.0.0.1 --port 5173 --strictPort`（**strictPort 锁死 5173，端口被占即报错退出，不再顺延**，从根源杜绝多实例），每 500ms 探测一次、最多 20s，就绪后开浏览器。
-4. 依赖：Node 优先用本机内置路径 `C:\Users\huyw\.workbuddy\binaries\node\versions\22.23.4-6\node.exe`（**这台机器 PATH 里没有 node/npm**），不存在则回退到 PATH；Vite 入口 `node_modules/vite/bin/vite.js`。启动日志写 `%TEMP%\gamejam-vite.log` / `.err`，失败时打印错误日志尾部。
+4. 依赖：Node 自动探测（**不写死任何开发机路径**）：① PATH 里的 `node`；② 当前用户 `%USERPROFILE%\.workbuddy\binaries\node\versions\` 下 `current` 文件指定的版本，找不到则按路径倒序取最新版本；③ `%LOCALAPPDATA%\Programs\nodejs`、`C:\Program Files\nodejs` 等常见位置。注意双击 bat 时继承的是系统/用户持久 PATH，不包含 WorkBuddy 会话注入的 PATH，所以必须靠 ② 兜底。Vite 入口 `node_modules/vite/bin/vite.js`。启动前会去掉环境变量中仅大小写不同的重复项（如同时存在 `HTTPS_PROXY` / `https_proxy` 时 `Start-Process` 会抛 `Item has already been added`，进程根本拉起、日志为空），并抑制 `Invoke-WebRequest` 的本地化进度条。启动日志写 `%TEMP%\gamejam-vite.log` / `.err`，失败时打印错误日志尾部。
 5. `param([switch]$NoBrowser)`：加 `-NoBrowser` 只做探测/启动、不弹浏览器，供脚本或验证调用。
 
 > 提示语含义：`[OK] already running / Reusing` = 复用已有服务；`[INFO] Starting` = 正在启动；`[OK] Server ready` = 就绪；`[ERROR]` = 失败（附日志路径）。
@@ -803,6 +803,8 @@ bat 只是包装：`chcp 65001` → `cd /d %~dp0` → `powershell -NoProfile -Ex
 | `0.15.0-search-door-progress` | 搜集型暗门改为**需要搜集进度**：`DoorDef.searchNeed`（缺省 8）是发现门槛，`BoardDoor.discoverProgress` 是本局累计（不进存档、每局归零），只有本格道具清空后的搜集才计入，道具阶段进度不赠送；达标才 `markDoorDiscovered` 落盘永久显现，未达标给「暗门进度 X/Y」反馈；UI 格子面板显示紫色暗门进度条。编辑器在开启「靠搜集发现」时显示进度输入，校验要求 ≥1；默认 t21→t31 示例配 8 | 「暗门需要搜集进度」 |
 | `0.16.0-clear-save` | 配置台顶栏新增红色「清除游戏存档」：清的是玩家进度 key `mistfall-save-v1`（探索 / 背包 / 开门 / 心法养成），与配置草稿 `soushenbang-config-draft-v1` 互不影响；二次确认后 `localStorage.removeItem(SAVE_KEY)`，重新打开游戏页从零开始。存档 key 抽到 `data/keys.ts` 供游戏与编辑器共用，避免编辑器加载游戏运行时模块 | 「在编辑器给我加一个功能，清除当前游戏进度存档」 |
 | `0.16.1-one-click-launch` | 新增 Windows 一键启动入口：`启动游戏.bat`（双击）+ `start-game.ps1`（逻辑）。先扫 5173–5180 用 ASCII 特征 `btn-move` 认出本游戏服务，命中就复用、不新开进程；未命中才启动 Vite 并加 `--strictPort` 锁死 5173，杜绝端口顺延多实例。Node 用本机内置路径（PATH 无 node/npm），失败日志写 `%TEMP%`。纯开发体验工具，**不改 `spec.ts` / `GAME_SPEC` / 游戏行为** | 「做一个能一键启动游戏的入口，启动之前先检查服务有没有运行，有就不新开、没有才新开」 |
+| `0.16.2-portable-node` | 修复一键启动脚本在别的电脑上报错 `Node executable not found: C:\Users\huyw\...`：去掉写死的开发机 Node 路径，改为动态探测——PATH → 当前用户 `%USERPROFILE%\.workbuddy\binaries\node\versions\`（先读 `current` 版本，再按路径倒序）→ `%LOCALAPPDATA%\Programs\nodejs` / `C:\Program Files\nodejs`；找不到时给安装提示。根因：双击 bat 继承的持久 PATH 没有 node/npm | 「帮我查查这个报错，这个开启工具是在另一台电脑上开发的，如果是因为环境不同导致的原因，解决一下这个问题」 |
+| `0.16.3-env-proxy-dedup` | 继续修复同一台机器上的第二个环境差异：`HTTPS_PROXY` 与 `https_proxy` 同时存在时，`Start-Process` 复制环境到大小写不敏感字典会抛 `Item has already been added`，Node 进程未拉起且日志为空。启动前去重（保留大写变量），并加 `try/catch` 打印启动失败原因；同时 `$ProgressPreference='SilentlyContinue'` 去掉中文进度条 | 「帮我查查这个报错，这个开启工具是在另一台电脑上开发的，如果是因为环境不同导致的原因，解决一下这个问题」 |
 
 **规律**：几乎每次大改都是「玩家感受」层面的反馈，而不是功能缺失。
 新增功能前先回到 `GAME_SPEC` 的「高层目标」两句话问一遍。
