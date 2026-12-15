@@ -4,8 +4,8 @@
 > 很多看起来很怪的写法，都是被玩家体验反复推翻后定下来的，第 7 节逐条写了原因。
 
 - 工程路径：`C:\project\gamejam`（从 `https://github.com/shiro1212121/gamejam` 克隆）
-- 文档对应版本：`SPEC_VERSION = 0.16.0-clear-save`
-- 最后核对：2026-12-13
+- 文档对应版本：`SPEC_VERSION = 0.17.2-scene-sky`
+- 最后核对：2026-12-15
 - 本文中的行号仅作**定位参考**，版本演进后会漂移；**以函数名 / 选择器名为准**。
 
 ---
@@ -154,11 +154,14 @@ flowchart TD
 | `src/config.ts` | 126 | 把 `game.json` 装配成常量名 + 派生函数 | `CONFIG` `ITEMS` `LOOT_POOLS/LOOT_POOL_MAP` `DICE_DEFS/DICE_MAP` `DICE_COLORS` `TECHNIQUES` `BASE` `BOARD` `BARE_DICE` `UPGRADE_DEFS` `diceByIds()` |
 | `src/technique.ts` | 125 | **心法求值纯逻辑**（编辑器预览 + 战斗结算共用） | `rollContext()` `checkCondition()` `evalFormula()` `resolveTechniques()` `conditionLabel()` `formulaLabel()` |
 | `src/loot.ts` | 58 | **搜集掉落预掷纯逻辑**（进图时为每个格子算本局产出） | `weightedPick()` `rollTileLoot()` |
-| `src/spec.ts` | 247 | `GAME_SPEC` 规格文本 + `SPEC_VERSION` | 营地弹窗「规格」按钮读它；**是模板字符串** |
+| `src/spec.ts` | 264 | `GAME_SPEC` 规格文本 + `SPEC_VERSION` | 营地弹窗「规格」按钮读它；**是模板字符串** |
 | `src/state.ts` | 349 | 存档、`G`、派生属性、网格背包算法 | `G` `loadSave()` `saveGame()` `bonuses()` `activeTechniques()` `techniqueSlots()` `placeInBag()` |
 | `src/board.ts` | 352 | 固定地图装配、移动判定、骰池与投掷 | `instantiateBoard()` `curTile()` `observeAround()` `moveOptions()` `blockedOptions()` `equippedDice()` `dicePool()` `combatDicePool()` `rollIconDice()` |
 | `src/combat.ts` | 173 | 战斗状态构造与回合结算（敌我双方掷骰 + 心法触发） | `startCombat()` `rollTurn()` `combatPowerHint()` |
-| `src/render.ts` | 746 | Canvas 世界、相机、小地图、纸娃娃、命中测试 | `view` `isPlayerOffscreen()` `focusPlayer()` `drawTile()` `drawMoveArrows()` `renderAll()` `pickDoor()` |
+| `src/render.ts` | 964 | Canvas 世界（**2:1 等距投影**）、地块 / 角色美术、相机、小地图、纸娃娃、命中测试 | `view` `projX()` `projY()` `screenToWorld()` `projectedBounds()` `drawTileArt()` `drawPlayer()` `isPlayerOffscreen()` `focusPlayer()` `drawMoveArrows()` `renderAll()` `pickDoor()` |
+| `public/art/tiles/*.png` | 10 张 | 512×512 透明地块美术（taoyuan / guanghan / leijie / cangjing / kunlun / xianshi / longgong / guanxing / huangquan / xiaoleiyin），台面宽统一 88%、锚点 (0.5, 0.55) | `art/tiles/<名>.png`，由 `game.json` 各地块 `art` 引用 |
+| `public/art/character/player.png` | 1 张 | 370×512 透明玩家立绘（脚底贴下沿） | `layout.board.heroArt` 引用 |
+| `public/art/sky.webp` | 1 张 | 1672×941 场景底图（云端仙山）；渲染时 cover 铺满 + 压暗 / 暗角 | `layout.board.sceneArt` 引用 |
 | `src/ui.ts` | 988 | HUD、血管、弹窗、背包、心法装配、静态骰子、3D 掷骰动画 | `UIActions` `initUI()` `refresh()` `diceSVG()` `showDoorMessage()` `showBag()` `showBase()` `showCombat()` `techniquePanel()` |
 | `src/style.css` | 820 | 全部样式 | 分区注释见下表 |
 | `src/main.ts` | 836 | 流程编排、输入、结算、`UIActions` 实现、调试句柄 | `doMoveRoll()` `stepTo()` `onEnter()` `onTechniqueClick()` `finishRun()` `actions` `boot()` |
@@ -386,6 +389,8 @@ flowchart LR
 | **两步移动**（投骰 → 再选方向） | 点格子一步到位 / 单路自动移动 | 「再决定往哪块地」这一步是决策感，不能省 |
 | 进入前**只知移动力、不知内容** | 进入前就显示格子类型 / 战利品 | 踏入前的犹豫是核心张力；内容在踏入那一刻才揭晓 |
 | **3×3 小视距**、大地块、人物约占格子三成 | 自由缩放看全图 | 给美术留画布；逐格驱雾才有探索感 |
+| **2:1 等距微缩景观视角** + 图片地块 / 角色立绘 | 正俯视菱形网格 + 程序绘制的地块与分层角色 | 地块美术是 2:1 菱形台面 diorama；绘制按 `projX=(u−v)·ISO_X`、`projY=(u+v)·ISO_Y` 投影，按 `col+row` 画家算法排序，逻辑世界坐标不变；格子未配 `art` 或角色未配 `heroArt` 时仍退回原程序绘制 |
+| 地块之间**留空隙 + 台面边缘到边缘的连线**，台面尺寸统一 | 地块贴靠拼在一起、连线压在地块下面看不见 | 地块靠在一起时玩家看不出哪两块相通；`ISO_X = ART_W × 0.72` 拉开间距，连线画在地块之上并从台面边缘连到边缘（两端圆点）；导出时把每张地块台面宽度统一成图片宽的 88%，消除各图大小 / 高度不一 |
 | 界面**隐藏**背包格数 / 圈层 / 材料 / 强度 | 顶栏一排状态数字 | 需求方明确要求不给玩家看这些数值，只保留生命 / 灵力两根柱状血管 |
 | 「回到自身」**仅自身离屏时出现** | 常驻按钮 | 常驻按钮是噪音；`isPlayerOffscreen()` 按角色屏幕坐标判断 |
 | 「撤离」**仅站在撤离点时出现** | 常驻禁用按钮写「撤离点未到」 | 不该让玩家一直看着一个用不了的按钮 |
@@ -408,12 +413,12 @@ flowchart LR
 | 想改什么 | 配置台位置 | `game.json` 分区 |
 |---|---|---|
 | 生命 / 灵力 / 各种消耗 / 绕开公式 / 投骰基数 / 强度上限 | 全局 → 基础数值 | `balance` |
-| 相机 / 地块 / 背包 / 布局 | 全局 → 布局 | `layout.board / view / bag` |
+| 相机 / 地块 / 背包 / 布局 | 全局 → 布局 | `layout.board / view / bag`（`layout.board.heroArt` 是玩家立绘路径，`layout.board.sceneArt` 是场景底图路径） |
 | 圈层倍率与配色、Boss 名 | 全局 → 圈层 | `rings` |
 | 基础骰 6 面 | 全局 → 基础骰面 | `dice.bare` |
 | 局外升级项与价格、初始装备、答题 | 全局 → 升级项 / 初始装备 / 答题 | `balance.upgradeDefs`、`initialStash`、`quiz` |
 | 道具、词条、敌人、心魔、事件 | 对应的内容页表格 | `items` / `affixes` / `enemies` / `ghosts` / `events` |
-| 地图拓扑 / 格子类型 / 移动消耗 / 引用 / 搜集配置 | 地图页画布 + 属性面板 | `maps[].tiles` |
+| 地图拓扑 / 格子类型 / 移动消耗 / 引用 / 搜集配置 | 地图页画布 + 属性面板 | `maps[].tiles`（每格 `art` = `art/tiles/<名>.png`，缺省退回程序地块） |
 | 道具库（多组 道具 / 个数 / 权重） | 内容 → 道具库页 | `lootPools` |
 
 `src/config.ts` 只在**加新字段 / 加派生函数**时才动；它把 JSON 装配成 `ITEMS` / `BASE` / `BOARD` 等既有常量名。
@@ -691,8 +696,8 @@ npm run dev               # 游戏 http://127.0.0.1:5173/ · 配置台 /editor/i
 
 #### 10.1.1 一键启动入口（Windows，日常预览首选）
 
-仓库根目录两个文件：**`启动游戏.bat`（双击入口）** + `start-game.ps1`（逻辑）。
-bat 只是包装：`chcp 65001` → `cd /d %~dp0` → `powershell -NoProfile -ExecutionPolicy Bypass -File start-game.ps1` → `pause`。真正逻辑全在 ps1，脚本输出刻意全 ASCII 以避开 Windows 中文编码坑。
+仓库根目录三个文件：**`启动游戏.bat` / `启动编辑器.bat`（两个双击入口）** + `start-game.ps1`（共用逻辑）。
+bat 只是包装：`chcp 65001` → `cd /d %~dp0` → `powershell -NoProfile -ExecutionPolicy Bypass -File start-game.ps1`（编辑器入口再带 `-Editor`）。**成功打开网页后 bat 直接结束，cmd 窗口自动关闭**；只有 `start-game.ps1` 返回非 0（启动失败 / 依赖缺失）时才 `if errorlevel 1` 停下来 `pause` 让用户看报错。真正逻辑全在 ps1，脚本输出刻意全 ASCII 以避开 Windows 中文编码坑。编辑器和游戏是**同一个 Vite dev server**（同端口、不同入口路径：游戏 `/`、编辑器 `/editor/index.html`），所以两个入口共用同一套探测/启动逻辑，只是最后打开的 URL 不同。
 
 行为（**先探测、有则不新开**）：
 
@@ -700,7 +705,7 @@ bat 只是包装：`chcp 65001` → `cd /d %~dp0` → `powershell -NoProfile -Ex
 2. 命中 → 打印 `[OK] ... Reusing it (no new server started)`，直接开浏览器到该端口，`exit 0`，**不新增进程**。
 3. 未命中 → 校验依赖后启动 Vite，`--host 127.0.0.1 --port 5173 --strictPort`（**strictPort 锁死 5173，端口被占即报错退出，不再顺延**，从根源杜绝多实例），每 500ms 探测一次、最多 20s，就绪后开浏览器。
 4. 依赖：Node 自动探测（**不写死任何开发机路径**）：① PATH 里的 `node`；② 当前用户 `%USERPROFILE%\.workbuddy\binaries\node\versions\` 下 `current` 文件指定的版本，找不到则按路径倒序取最新版本；③ `%LOCALAPPDATA%\Programs\nodejs`、`C:\Program Files\nodejs` 等常见位置。注意双击 bat 时继承的是系统/用户持久 PATH，不包含 WorkBuddy 会话注入的 PATH，所以必须靠 ② 兜底。Vite 入口 `node_modules/vite/bin/vite.js`。启动前会去掉环境变量中仅大小写不同的重复项（如同时存在 `HTTPS_PROXY` / `https_proxy` 时 `Start-Process` 会抛 `Item has already been added`，进程根本拉起、日志为空），并抑制 `Invoke-WebRequest` 的本地化进度条。启动日志写 `%TEMP%\gamejam-vite.log` / `.err`，失败时打印错误日志尾部。
-5. `param([switch]$NoBrowser)`：加 `-NoBrowser` 只做探测/启动、不弹浏览器，供脚本或验证调用。
+5. `param([switch]$NoBrowser, [switch]$Editor)`：`-NoBrowser` 只做探测/启动、不弹浏览器，供脚本或验证调用；`-Editor` 打开编辑器入口 `/editor/index.html`（不带则开游戏页 `/`）。`启动编辑器.bat` 就是带 `-Editor` 的那一层包装。
 
 > 提示语含义：`[OK] already running / Reusing` = 复用已有服务；`[INFO] Starting` = 正在启动；`[OK] Server ready` = 就绪；`[ERROR]` = 失败（附日志路径）。
 
@@ -766,7 +771,7 @@ bat 只是包装：`chcp 65001` → `cd /d %~dp0` → `powershell -NoProfile -Ex
 | 真实异步 PVP | **没有后端**。用配置化的「心魔」代替：`GhostDef` 的强度匹配系数 + 硬上限 + 固定构筑，玩家仍需针对它做决策 | 快照上传 / 匹配换成 Supabase 或 Cloudflare Workers |
 | `道具.xlsx` | 仓库里有这个文件，**未接入**，只是原始策划资料（内容已迁入 `game.json: items`） | 需要时作为配置台导入的数据源 |
 | 配置台 | 纯前端独立页，草稿存 `localStorage`，导出靠下载 / File System Access | 若要做多人协作配置，再考虑后端 |
-| 美术 / 音效 | 全部是 emoji + CSS 渐变 + Canvas 图形，无音效 | 大地块（236 世界单位）就是给后续美术留的画布 |
+| 美术 / 音效 | 地块与玩家立绘已换成 `public/art/` 的图片美术（其余敌人 / 事件 / 道具图标仍是 emoji），无音效；原始素材在 `美术资源/`（未入库依赖） | 后续可按同样方式给敌人 / 道具补图；角色仍只有一张基础立绘，装备分层仅程序角色有 |
 | 移动端 | 只在 `@media (max-width: 760px)` 保证不溢出 / 不重叠，**未专门适配触屏** | 真机适配、指针事件与手势 |
 | 平衡 | 数值集中在 `game.json`，只做了一轮手感下调 | 按固定关卡逐层编排 + 实机多局调参（节奏视图已移除） |
 | 存档 | `localStorage`，无云同步、无账号 | 同上，随后端一起做 |
@@ -803,8 +808,13 @@ bat 只是包装：`chcp 65001` → `cd /d %~dp0` → `powershell -NoProfile -Ex
 | `0.15.0-search-door-progress` | 搜集型暗门改为**需要搜集进度**：`DoorDef.searchNeed`（缺省 8）是发现门槛，`BoardDoor.discoverProgress` 是本局累计（不进存档、每局归零），只有本格道具清空后的搜集才计入，道具阶段进度不赠送；达标才 `markDoorDiscovered` 落盘永久显现，未达标给「暗门进度 X/Y」反馈；UI 格子面板显示紫色暗门进度条。编辑器在开启「靠搜集发现」时显示进度输入，校验要求 ≥1；默认 t21→t31 示例配 8 | 「暗门需要搜集进度」 |
 | `0.16.0-clear-save` | 配置台顶栏新增红色「清除游戏存档」：清的是玩家进度 key `mistfall-save-v1`（探索 / 背包 / 开门 / 心法养成），与配置草稿 `soushenbang-config-draft-v1` 互不影响；二次确认后 `localStorage.removeItem(SAVE_KEY)`，重新打开游戏页从零开始。存档 key 抽到 `data/keys.ts` 供游戏与编辑器共用，避免编辑器加载游戏运行时模块 | 「在编辑器给我加一个功能，清除当前游戏进度存档」 |
 | `0.16.1-one-click-launch` | 新增 Windows 一键启动入口：`启动游戏.bat`（双击）+ `start-game.ps1`（逻辑）。先扫 5173–5180 用 ASCII 特征 `btn-move` 认出本游戏服务，命中就复用、不新开进程；未命中才启动 Vite 并加 `--strictPort` 锁死 5173，杜绝端口顺延多实例。Node 用本机内置路径（PATH 无 node/npm），失败日志写 `%TEMP%`。纯开发体验工具，**不改 `spec.ts` / `GAME_SPEC` / 游戏行为** | 「做一个能一键启动游戏的入口，启动之前先检查服务有没有运行，有就不新开、没有才新开」 |
+| `0.16.2-editor-launch` | 新增编辑器双击入口 `启动编辑器.bat`；`start-game.ps1` 加 `-Editor` 开关复用同一套探测/启动逻辑（编辑器与游戏同属一个 Vite server，仅入口路径不同：游戏 `/`、编辑器 `/editor/index.html`），有服务则复用、无服务才启动并打开编辑器页。纯开发体验工具，不影响游戏与规格 | 「再做一个编辑器的启动器」 |
 | `0.16.2-portable-node` | 修复一键启动脚本在别的电脑上报错 `Node executable not found: C:\Users\huyw\...`：去掉写死的开发机 Node 路径，改为动态探测——PATH → 当前用户 `%USERPROFILE%\.workbuddy\binaries\node\versions\`（先读 `current` 版本，再按路径倒序）→ `%LOCALAPPDATA%\Programs\nodejs` / `C:\Program Files\nodejs`；找不到时给安装提示。根因：双击 bat 继承的持久 PATH 没有 node/npm | 「帮我查查这个报错，这个开启工具是在另一台电脑上开发的，如果是因为环境不同导致的原因，解决一下这个问题」 |
 | `0.16.3-env-proxy-dedup` | 继续修复同一台机器上的第二个环境差异：`HTTPS_PROXY` 与 `https_proxy` 同时存在时，`Start-Process` 复制环境到大小写不敏感字典会抛 `Item has already been added`，Node 进程未拉起且日志为空。启动前去重（保留大写变量），并加 `try/catch` 打印启动失败原因；同时 `$ProgressPreference='SilentlyContinue'` 去掉中文进度条 | 「帮我查查这个报错，这个开启工具是在另一台电脑上开发的，如果是因为环境不同导致的原因，解决一下这个问题」 |
+| `0.17.0-iso-art` | **等距视角 + 美术接入**：viewport 改为 2:1 等距投影（`projX/projY`、反解 `screenToWorld`、按 `col+row` 深度排序）；10 张地块 PNG 抠底导出到 `public/art/tiles/`（锚点 0.5,0.55），玩家立绘导出到 `public/art/character/player.png`；`MapTileDef.art` / `BoardTile.art` / `layout.board.heroArt` + 校验正则；渲染：地块图像 / 雾菱形 / 标签与移动箭头按屏幕坐标重排、纸娃娃优先用立绘（无图退回程序绘制）。逻辑世界坐标、玩法与存档不变 | 「地块美术资源放好了，看一下视图，对应修改游戏中的视角；人物资源也导入进去」 |
+| `0.17.1-tile-spacing-links` | 地块不再贴靠：等距步长 `ISO_X = ART_W × 0.72`（`screenToWorld` 反解同步）；连线改画在地块美术之上、从台面菱形边缘连到边缘并带端点圆点（颜色 / 门态不变）；导出统一台面宽度为图片宽 88%、台面中心锚点 (0.5,0.55)，消除各地块高低 / 大小不一；`PLATE_HALF_W = ART_W × 0.88 / 2` | 「地块高度不一致、靠在一起；需要通过连线让玩家知道能通向哪里」 |
+| `0.17.2-scene-sky` | `美术资源/gpt生成素材/sky.webp` 复制为 `public/art/sky.webp` 作场景底图；新增 `layout.board.sceneArt`（校验允许 png / webp）；`drawBackdrop()` 按 cover 居中铺满底图并叠压暗（rgba(4,8,12,.58)）+ 径向暗角，保持地块与文字对比度，未配图退回纯色暗底 | 「把 sky.webp 作为场景底图」 |
+| `0.17.3-launcher-autoclose` | `启动游戏.bat` / `启动编辑器.bat` 去掉无条件 `pause`：成功打开网页后批处理直接结束、cmd 窗口自动关闭；只在 `start-game.ps1` 返回非 0 时由 `if errorlevel 1` 进入暂停并提示错误。纯开发体验工具，不改游戏行为 | 「启动器在网页打开之后让 cmd 窗口自动关闭」 |
 
 **规律**：几乎每次大改都是「玩家感受」层面的反馈，而不是功能缺失。
 新增功能前先回到 `GAME_SPEC` 的「高层目标」两句话问一遍。

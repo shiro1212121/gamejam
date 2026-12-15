@@ -71,6 +71,11 @@ export interface MapTileDef {
   name?: string;
   /** 编辑器备注：记录这个格子的设计用途，可多行，不会显示给玩家 */
   note?: string;
+  /**
+   * 地块美术：public 下的图片路径（如 art/tiles/taoyuan.png）。
+   * 缺省时渲染层按 kind 取兜底图；地块图按 2:1 等距菱形台面绘制，锚点在图片 (0.5, 0.55)。
+   */
+  art?: string;
   /** 战胜后奖励，覆盖敌人 / 心魔的默认奖励 */
   rewards?: string[];
   /** 搜集配置：按顺序判断概率的多个道具库引用 */
@@ -121,6 +126,10 @@ export interface GameConfig {
       cols: number; rowCount: number; colGap: number; rowGap: number;
       originX: number; originY: number; tileSize: number;
       gateCols: number[]; pocketChance: number;
+      /** 玩家立绘：public 下的图片路径；缺省时不画图像，回退到程序化小人 */
+      heroArt?: string;
+      /** 场景底图：public 下的图片路径（png / webp）；缺省时用程序化暗底 */
+      sceneArt?: string;
     };
     view: { tiles: number; minScale: number; maxScale: number; dragLimit: number };
     bag: { cols: number; rows: number };

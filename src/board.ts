@@ -154,6 +154,7 @@ export function instantiateBoard(startRing: number): RunState {
     tier: tierOfTile(d),
     pocket: !!d.pocket,
     ...(d.refId ? { refId: d.refId } : {}),
+    ...(d.art ? { art: d.art } : {}),
     ...(d.rewards ? { rewards: [...d.rewards] } : {}),
   }));
 

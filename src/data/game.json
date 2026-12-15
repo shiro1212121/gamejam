@@ -81,7 +81,9 @@
         6,
         12,
         17
-      ]
+      ],
+      "heroArt": "art/character/player.png",
+      "sceneArt": "art/sky.webp"
     },
     "view": {
       "tiles": 2.6,
@@ -1050,7 +1052,8 @@
           "lootRolls": [],
           "lootMax": 0,
           "col": 0,
-          "row": 1
+          "row": 1,
+          "art": "art/tiles/taoyuan.png"
         },
         {
           "id": "t1",
@@ -1073,7 +1076,8 @@
           ],
           "lootMax": 2,
           "col": 1,
-          "row": 1
+          "row": 1,
+          "art": "art/tiles/guanxing.png"
         },
         {
           "id": "t2",
@@ -1094,7 +1098,8 @@
           "lootRolls": [],
           "lootMax": 0,
           "col": 2,
-          "row": 1
+          "row": 1,
+          "art": "art/tiles/huangquan.png"
         },
         {
           "id": "t3",
@@ -1111,7 +1116,8 @@
           "lootRolls": [],
           "lootMax": 0,
           "col": 2,
-          "row": 2
+          "row": 2,
+          "art": "art/tiles/guanxing.png"
         },
         {
           "id": "t4",
@@ -1136,7 +1142,8 @@
           ],
           "lootMax": 1,
           "col": 3,
-          "row": 1
+          "row": 1,
+          "art": "art/tiles/guanxing.png"
         },
         {
           "id": "t5",
@@ -1162,7 +1169,8 @@
           ],
           "lootMax": 1,
           "col": 4,
-          "row": 1
+          "row": 1,
+          "art": "art/tiles/leijie.png"
         },
         {
           "id": "t6",
@@ -1189,7 +1197,8 @@
           ],
           "lootMax": 1,
           "col": 4,
-          "row": 2
+          "row": 2,
+          "art": "art/tiles/longgong.png"
         },
         {
           "id": "t7",
@@ -1213,7 +1222,8 @@
           ],
           "lootMax": 3,
           "col": 5,
-          "row": 1
+          "row": 1,
+          "art": "art/tiles/guanxing.png"
         },
         {
           "id": "t8",
@@ -1229,7 +1239,8 @@
           "lootRolls": [],
           "lootMax": 0,
           "col": 6,
-          "row": 1
+          "row": 1,
+          "art": "art/tiles/xiaoleiyin.png"
         },
         {
           "id": "t9",
@@ -1257,7 +1268,8 @@
           ],
           "lootMax": 2,
           "col": 7,
-          "row": 1
+          "row": 1,
+          "art": "art/tiles/longgong.png"
         },
         {
           "id": "t10",
@@ -1272,7 +1284,8 @@
           "lootRolls": [],
           "lootMax": 0,
           "col": 8,
-          "row": 1
+          "row": 1,
+          "art": "art/tiles/guanxing.png"
         },
         {
           "id": "t11",
@@ -1299,7 +1312,8 @@
           ],
           "lootMax": 2,
           "col": 8,
-          "row": 2
+          "row": 2,
+          "art": "art/tiles/longgong.png"
         },
         {
           "id": "t12",
@@ -1328,7 +1342,8 @@
           ],
           "lootMax": 2,
           "col": 9,
-          "row": 1
+          "row": 1,
+          "art": "art/tiles/longgong.png"
         },
         {
           "id": "t13",
@@ -1353,7 +1368,8 @@
           ],
           "lootMax": 1,
           "col": 10,
-          "row": 2
+          "row": 2,
+          "art": "art/tiles/leijie.png"
         },
         {
           "id": "t14",
@@ -1379,7 +1395,8 @@
           ],
           "lootMax": 3,
           "col": 11,
-          "row": 1
+          "row": 1,
+          "art": "art/tiles/leijie.png"
         },
         {
           "id": "t15",
@@ -1397,7 +1414,8 @@
           "lootRolls": [],
           "lootMax": 0,
           "col": 12,
-          "row": 1
+          "row": 1,
+          "art": "art/tiles/xiaoleiyin.png"
         },
         {
           "id": "t16",
@@ -1418,7 +1436,8 @@
           ],
           "lootMax": 1,
           "col": 13,
-          "row": 1
+          "row": 1,
+          "art": "art/tiles/huangquan.png"
         },
         {
           "id": "t17",
@@ -1439,7 +1458,8 @@
           ],
           "lootMax": 3,
           "col": 13,
-          "row": 2
+          "row": 2,
+          "art": "art/tiles/guanghan.png"
         },
         {
           "id": "t18",
@@ -1462,7 +1482,8 @@
           ],
           "lootMax": 3,
           "col": 14,
-          "row": 2
+          "row": 2,
+          "art": "art/tiles/taoyuan.png"
         },
         {
           "id": "t19",
@@ -1483,7 +1504,8 @@
           ],
           "lootMax": 1,
           "col": 15,
-          "row": 1
+          "row": 1,
+          "art": "art/tiles/cangjing.png"
         },
         {
           "id": "t20",
@@ -1506,7 +1528,8 @@
           ],
           "lootMax": 2,
           "col": 15,
-          "row": 2
+          "row": 2,
+          "art": "art/tiles/cangjing.png"
         },
         {
           "id": "t21",
@@ -1529,7 +1552,8 @@
           ],
           "lootMax": 1,
           "col": 16,
-          "row": 1
+          "row": 1,
+          "art": "art/tiles/huangquan.png"
         },
         {
           "id": "t22",
@@ -1544,7 +1568,8 @@
           "lootRolls": [],
           "lootMax": 0,
           "col": 17,
-          "row": 1
+          "row": 1,
+          "art": "art/tiles/xiaoleiyin.png"
         },
         {
           "id": "t23",
@@ -1565,7 +1590,8 @@
           ],
           "lootMax": 3,
           "col": 2,
-          "row": 3
+          "row": 3,
+          "art": "art/tiles/guanxing.png"
         },
         {
           "id": "t24",
@@ -1590,7 +1616,8 @@
           ],
           "lootMax": 3,
           "col": 3,
-          "row": 3
+          "row": 3,
+          "art": "art/tiles/leijie.png"
         },
         {
           "id": "t25",
@@ -1605,7 +1632,8 @@
           "lootRolls": [],
           "lootMax": 0,
           "col": 4,
-          "row": 3
+          "row": 3,
+          "art": "art/tiles/kunlun.png"
         },
         {
           "id": "t26",
@@ -1626,7 +1654,8 @@
           ],
           "lootMax": 3,
           "col": 5,
-          "row": 3
+          "row": 3,
+          "art": "art/tiles/guanxing.png"
         },
         {
           "id": "t27",
@@ -1647,7 +1676,8 @@
           ],
           "lootMax": 3,
           "col": 9,
-          "row": 2
+          "row": 2,
+          "art": "art/tiles/xianshi.png"
         },
         {
           "id": "t28",
@@ -1668,7 +1698,8 @@
           ],
           "lootMax": 1,
           "col": 11,
-          "row": 3
+          "row": 3,
+          "art": "art/tiles/kunlun.png"
         },
         {
           "id": "t29",
@@ -1689,7 +1720,8 @@
           ],
           "lootMax": 2,
           "col": 12,
-          "row": 3
+          "row": 3,
+          "art": "art/tiles/cangjing.png"
         },
         {
           "id": "t30",
@@ -1704,7 +1736,8 @@
           "lootRolls": [],
           "lootMax": 0,
           "col": 15,
-          "row": 0
+          "row": 0,
+          "art": "art/tiles/kunlun.png"
         },
         {
           "id": "t31",
@@ -1725,7 +1758,8 @@
           ],
           "lootMax": 3,
           "col": 16,
-          "row": 3
+          "row": 3,
+          "art": "art/tiles/huangquan.png"
         }
       ]
     },
@@ -1754,7 +1788,8 @@
           "lootRolls": [],
           "lootMax": 0,
           "col": 2,
-          "row": 6
+          "row": 6,
+          "art": "art/tiles/taoyuan.png"
         },
         {
           "id": "t1",
@@ -1785,7 +1820,8 @@
           "lootMax": 0,
           "col": 1,
           "row": 3,
-          "refId": "well"
+          "refId": "well",
+          "art": "art/tiles/guanxing.png"
         },
         {
           "id": "t2",
@@ -1828,7 +1864,8 @@
             "灵石",
             "灵石",
             "灵石"
-          ]
+          ],
+          "art": "art/tiles/leijie.png"
         },
         {
           "id": "t3",
@@ -1852,7 +1889,8 @@
           "col": 2,
           "row": 3,
           "note": "首次必出法袍",
-          "name": "搜集装备"
+          "name": "搜集装备",
+          "art": "art/tiles/guanxing.png"
         },
         {
           "id": "t4",
@@ -1878,7 +1916,8 @@
           ],
           "lootMax": 2,
           "col": 2,
-          "row": 2
+          "row": 2,
+          "art": "art/tiles/taoyuan.png"
         },
         {
           "id": "t5",
@@ -1908,7 +1947,8 @@
           ],
           "lootMax": 1,
           "col": 3,
-          "row": 4
+          "row": 4,
+          "art": "art/tiles/xianshi.png"
         },
         {
           "id": "t6",
@@ -1924,7 +1964,8 @@
           "lootRolls": [],
           "lootMax": 0,
           "col": 4,
-          "row": 4
+          "row": 4,
+          "art": "art/tiles/guanghan.png"
         },
         {
           "id": "t7",
@@ -1940,7 +1981,8 @@
           "lootRolls": [],
           "lootMax": 0,
           "col": 5,
-          "row": 4
+          "row": 4,
+          "art": "art/tiles/taoyuan.png"
         },
         {
           "id": "t8",
@@ -1956,7 +1998,8 @@
           "lootMax": 0,
           "col": 5,
           "row": 3,
-          "pocket": false
+          "pocket": false,
+          "art": "art/tiles/guanxing.png"
         },
         {
           "id": "t9",
@@ -1971,7 +2014,8 @@
           "lootRolls": [],
           "lootMax": 0,
           "col": 5,
-          "row": 2
+          "row": 2,
+          "art": "art/tiles/taoyuan.png"
         },
         {
           "id": "t10",
@@ -1985,7 +2029,8 @@
           "lootRolls": [],
           "lootMax": 0,
           "col": 4,
-          "row": 5
+          "row": 5,
+          "art": "art/tiles/huangquan.png"
         },
         {
           "id": "t11",
@@ -2001,7 +2046,8 @@
           "lootMax": 0,
           "col": 2,
           "row": 1,
-          "refId": "camp"
+          "refId": "camp",
+          "art": "art/tiles/cangjing.png"
         },
         {
           "id": "t12",
@@ -2029,7 +2075,8 @@
           "lootMax": 0,
           "col": 3,
           "row": 1,
-          "refId": "杂鱼大妖"
+          "refId": "杂鱼大妖",
+          "art": "art/tiles/leijie.png"
         },
         {
           "id": "t13",
@@ -2044,7 +2091,8 @@
           "lootMax": 0,
           "refId": "rat",
           "col": 3,
-          "row": 2
+          "row": 2,
+          "art": "art/tiles/leijie.png"
         },
         {
           "id": "t14",
@@ -2060,7 +2108,8 @@
           "lootRolls": [],
           "lootMax": 0,
           "col": 4,
-          "row": 1
+          "row": 1,
+          "art": "art/tiles/huangquan.png"
         },
         {
           "id": "t15",
@@ -2075,7 +2124,8 @@
           "lootRolls": [],
           "lootMax": 0,
           "col": 5,
-          "row": 1
+          "row": 1,
+          "art": "art/tiles/guanxing.png"
         },
         {
           "id": "t16",
@@ -2091,7 +2141,8 @@
           "lootMax": 0,
           "col": 6,
           "row": 4,
-          "refId": "boss0"
+          "refId": "boss0",
+          "art": "art/tiles/xiaoleiyin.png"
         },
         {
           "id": "t17",
@@ -2114,7 +2165,8 @@
           "lootMax": 1,
           "col": 2,
           "row": 5,
-          "note": "首次必出储物戒"
+          "note": "首次必出储物戒",
+          "art": "art/tiles/guanxing.png"
         },
         {
           "id": "t18",
@@ -2129,7 +2181,8 @@
           "lootMax": 0,
           "doors": [],
           "col": 6,
-          "row": 5
+          "row": 5,
+          "art": "art/tiles/kunlun.png"
         },
         {
           "id": "t19",
@@ -2144,7 +2197,8 @@
           "moveCost": 1,
           "lootRolls": [],
           "lootMax": 0,
-          "doors": []
+          "doors": [],
+          "art": "art/tiles/kunlun.png"
         },
         {
           "id": "t20",
@@ -2158,7 +2212,8 @@
           "moveCost": 1,
           "lootRolls": [],
           "lootMax": 0,
-          "doors": []
+          "doors": [],
+          "art": "art/tiles/kunlun.png"
         },
         {
           "id": "t21",
@@ -2173,7 +2228,8 @@
           "moveCost": 1,
           "lootRolls": [],
           "lootMax": 0,
-          "doors": []
+          "doors": [],
+          "art": "art/tiles/guanghan.png"
         },
         {
           "id": "t22",
@@ -2188,7 +2244,8 @@
           "moveCost": 1,
           "lootRolls": [],
           "lootMax": 0,
-          "doors": []
+          "doors": [],
+          "art": "art/tiles/xianshi.png"
         },
         {
           "id": "t23",
@@ -2211,7 +2268,8 @@
               "message": "你发现了一条小路，会通向哪里呢？",
               "discoverBySearch": false
             }
-          ]
+          ],
+          "art": "art/tiles/kunlun.png"
         },
         {
           "id": "t24",
@@ -2239,7 +2297,8 @@
           "doors": [],
           "rewards": [
             "灵石"
-          ]
+          ],
+          "art": "art/tiles/leijie.png"
         }
       ]
     }

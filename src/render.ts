@@ -6,7 +6,11 @@ import {
 } from './board';
 import type { BoardDoor, BoardTile, DoorKind, EquipSlot, TileKind } from './types';
 
-/** 相机：只拍到角色格与相邻一格；移动跟随，待机可拖动 */
+/**
+ * 相机：只拍到角色格与相邻一格；移动跟随，待机可拖动。
+ * 世界坐标仍是棋盘网格（col/row 换算出的逻辑坐标），
+ * camX/camY 存储的是**等距投影后**的屏幕坐标，渲染与命中都走投影。
+ */
 export const view = {
   scale: 1, camX: 0, camY: 0, w: 0, h: 0,
   free: false, ready: false,
@@ -37,6 +41,97 @@ const NODE_ICON_COLOR: Record<TileKind, string> = {
   event: '#a3efe4', gate: '#ffc2a1', extract: '#bdf5b8',
 };
 const DOOR_COLOR: Record<DoorKind, string> = { normal: '#d9a45e', secret: '#a98bd6' };
+
+// ---------------------------------------------------------------- 等距美术
+/** 地块美术是 2:1 菱形台面的立体小景：方形图片、台面中心在 (0.5, 0.55)，
+ *  导出时已把台面宽度统一成图片宽度的 88%（各图台面大小一致，不出现高低不齐） */
+const ART_W = BOARD.colGap * 1.06;
+const PLATE_HALF_W = (ART_W * 0.88) / 2;
+const PLATE_HALF_H = PLATE_HALF_W / 2;
+/** 相邻列 / 行在屏幕上的等距步长（2:1 投影）：比台面窄，留出可看见连线的缝隙 */
+const ISO_X = ART_W * 0.72;
+const ISO_Y = ISO_X / 2;
+
+/** 没配 art 时按类型兜底，保证任何地图都能显示 */
+const FALLBACK_ART: Record<TileKind, string> = {
+  start: 'art/tiles/taoyuan.png',
+  empty: 'art/tiles/xianshi.png',
+  enemy: 'art/tiles/leijie.png',
+  ghost: 'art/tiles/longgong.png',
+  event: 'art/tiles/cangjing.png',
+  gate: 'art/tiles/xiaoleiyin.png',
+  extract: 'art/tiles/kunlun.png',
+};
+
+const tileImages = new Map<string, HTMLImageElement>();
+let heroImg: HTMLImageElement | null = null;
+let sceneImg: HTMLImageElement | null = null;
+let sceneTried = false;
+
+function artUrl(path: string): string {
+  return `${import.meta.env.BASE_URL}${path}`;
+}
+
+function tileArtPath(t: BoardTile): string {
+  return t.art || FALLBACK_ART[t.kind];
+}
+
+function tileImage(t: BoardTile): HTMLImageElement | null {
+  const img = tileImages.get(tileArtPath(t));
+  return img && img.complete && img.naturalWidth > 0 ? img : null;
+}
+
+function heroReady(): boolean {
+  return !!heroImg && heroImg.complete && heroImg.naturalWidth > 0;
+}
+
+/** 进图 / 打开新地图时按需加载地块图；图片是 public 静态资源，不参与打包散列 */
+function ensureArt(): void {
+  if (!G.run.active) return;
+  for (const t of G.run.board) {
+    const path = tileArtPath(t);
+    if (tileImages.has(path)) continue;
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = artUrl(path);
+    tileImages.set(path, img);
+  }
+  if (BOARD.heroArt && !heroImg) {
+    heroImg = new Image();
+    heroImg.decoding = 'async';
+    heroImg.src = artUrl(BOARD.heroArt);
+  }
+}
+
+/** 场景底图（layout.board.sceneArt），一进游戏就开始加载，局外 / 局内都用 */
+function ensureScene(): void {
+  if (sceneTried || !BOARD.sceneArt) return;
+  sceneTried = true;
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = artUrl(BOARD.sceneArt);
+  sceneImg = img;
+}
+
+// ---------------------------------------------------------------- 投影
+/** 世界坐标 → 等距投影坐标（只用于显示，逻辑判定仍用世界坐标） */
+function projX(wx: number, wy: number): number {
+  const u = (wx - BOARD.originX) / BOARD.colGap;
+  const v = (wy - BOARD.originY) / BOARD.rowGap;
+  return (u - v) * ISO_X;
+}
+function projY(wx: number, wy: number): number {
+  const u = (wx - BOARD.originX) / BOARD.colGap;
+  const v = (wy - BOARD.originY) / BOARD.rowGap;
+  return (u + v) * ISO_Y;
+}
+
+export function sx(wx: number, wy: number): number {
+  return (projX(wx, wy) - view.camX) * view.scale + cssW / 2;
+}
+export function sy(wx: number, wy: number): number {
+  return (projY(wx, wy) - view.camY) * view.scale + cssH / 2;
+}
 
 function fit(c: HTMLCanvasElement, ctx: CanvasRenderingContext2D, w: number, h: number) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -72,25 +167,40 @@ function computeView(): void {
   view.scale = Math.max(VIEW.minScale, Math.min(VIEW.maxScale, raw));
   if (!view.ready && G.run.active && G.run.board.length) {
     const t = curTile();
-    view.camX = t.x; view.camY = t.y;
+    view.camX = projX(t.x, t.y); view.camY = projY(t.x, t.y);
     view.ready = true;
   }
 }
 
-export function sx(wx: number): number { return (wx - view.camX) * view.scale + cssW / 2; }
-export function sy(wy: number): number { return (wy - view.camY) * view.scale + cssH / 2; }
-
 export function screenToWorld(clientX: number, clientY: number): { x: number; y: number } {
   const r = world.getBoundingClientRect();
+  const px = (clientX - r.left - cssW / 2) / view.scale + view.camX;
+  const py = (clientY - r.top - cssH / 2) / view.scale + view.camY;
+  const u = px / (2 * ISO_X) + py / (2 * ISO_Y);
+  const v = py / (2 * ISO_Y) - px / (2 * ISO_X);
+  return { x: BOARD.originX + u * BOARD.colGap, y: BOARD.originY + v * BOARD.rowGap };
+}
+
+/** 画布上整个棋盘的投影包围盒（含地块美术余量） */
+function projectedBounds(): { minX: number; maxX: number; minY: number; maxY: number } {
+  if (!G.run.board.length) return { minX: -600, maxX: 600, minY: -300, maxY: 300 };
+  const b = boardBounds();
+  const xs = [
+    projX(b.minX, b.minY), projX(b.minX, b.maxY), projX(b.maxX, b.minY), projX(b.maxX, b.maxY),
+  ];
+  const ys = [
+    projY(b.minX, b.minY), projY(b.minX, b.maxY), projY(b.maxX, b.minY), projY(b.maxX, b.maxY),
+  ];
+  const pad = ART_W * 0.55;
   return {
-    x: (clientX - r.left - cssW / 2) / view.scale + view.camX,
-    y: (clientY - r.top - cssH / 2) / view.scale + view.camY,
+    minX: Math.min(...xs) - pad, maxX: Math.max(...xs) + pad,
+    minY: Math.min(...ys) - pad, maxY: Math.max(...ys) + pad,
   };
 }
 
 function clampCamera(): void {
   if (!G.run.board.length) return;
-  const b = boardBounds();
+  const b = projectedBounds();
   const mx = cssW / 2 / view.scale;
   const my = cssH / 2 / view.scale;
   view.camX = Math.max(b.minX + mx * 0.15, Math.min(b.maxX - mx * 0.15, view.camX));
@@ -115,7 +225,7 @@ export function isCameraFree(): boolean { return view.free; }
 export function isPlayerOffscreen(): boolean {
   if (!G.run.active || !G.run.board.length) return false;
   const t = curTile();
-  const px = sx(t.x), py = sy(t.y);
+  const px = sx(t.x, t.y), py = sy(t.x, t.y);
   return px < 0 || px > cssW || py < 0 || py > cssH;
 }
 
@@ -124,7 +234,8 @@ export function focusPlayer(): void {
   anim.ready = false;
   if (G.run.active && G.run.board.length) {
     const t = curTile();
-    view.camX = t.x; view.camY = t.y;
+    view.camX = projX(t.x, t.y);
+    view.camY = projY(t.x, t.y);
     anim.x = t.x; anim.y = t.y; anim.ready = true;
     view.ready = true;
   }
@@ -156,7 +267,7 @@ function bindCamera(): void {
   world.addEventListener('pointerup', end);
   world.addEventListener('pointercancel', end);
 
-  // 小地图：拖动 / 点击直接把相机挪过去
+  // 小地图：拖动 / 点击直接把相机挪过去（小地图坐标同样是投影坐标）
   const moveMiniCam = (e: PointerEvent) => {
     const r = mini.getBoundingClientRect();
     const px = e.clientX - r.left, py = e.clientY - r.top;
@@ -193,7 +304,7 @@ function affixColors(): string[] {
     : G.save.affixes.map(id => AFFIX_MAP[id]?.color).filter(Boolean) as string[];
 }
 
-/** 装备 / 词条分层绘制角色 */
+/** 装备 / 词条分层绘制角色（程序化兜底：立绘未加载或没有配置时使用） */
 export function drawCharacter(
   ctx: CanvasRenderingContext2D, px: number, py: number, size: number,
   colors: Record<EquipSlot, string | null>, auras: string[], ghost = false,
@@ -264,32 +375,84 @@ export function drawCharacter(
   ctx.restore();
 }
 
+/** 世界里的玩家：立绘站在台面中心偏前，脚下有投影与词条光环 */
+function drawPlayer(): void {
+  if (!G.run.active || !G.run.board.length) return;
+  const px = sx(anim.x, anim.y);
+  const footY = sy(anim.x, anim.y) + PLATE_HALF_H * 0.25 * view.scale;
+  const heroH = BOARD.colGap * 0.42 * view.scale;
+  const groundR = PLATE_HALF_W * 0.34 * view.scale;
+
+  wctx.save();
+  // 词条光环：等距地面上的椭圆
+  affixColors().forEach((color, i) => {
+    wctx.beginPath();
+    wctx.ellipse(px, footY, groundR * (1 + i * 0.12), groundR * 0.5 * (1 + i * 0.12), 0, 0, Math.PI * 2);
+    wctx.strokeStyle = color;
+    wctx.globalAlpha = 0.35 / (1 + i * 0.6);
+    wctx.lineWidth = 2;
+    wctx.stroke();
+  });
+  wctx.globalAlpha = 1;
+
+  // 脚下软投影
+  wctx.beginPath();
+  wctx.ellipse(px, footY + 2 * view.scale, groundR * 0.62, groundR * 0.28, 0, 0, Math.PI * 2);
+  wctx.fillStyle = 'rgba(0,0,0,.38)';
+  wctx.fill();
+
+  if (heroReady()) {
+    const img = heroImg!;
+    const w = heroH * (img.width / img.height);
+    wctx.drawImage(img, px - w / 2, footY - heroH, w, heroH);
+  } else {
+    drawCharacter(wctx, px, footY - heroH * 0.5, BOARD.colGap * 0.24 * view.scale,
+      equippedColors(), affixColors());
+  }
+  wctx.restore();
+}
+
 // ---------------------------------------------------------------- 世界
 function drawBackdrop(): void {
+  ensureScene();
   const ring = RINGS[G.run.active ? G.run.ring : 0];
-  wctx.fillStyle = '#04070a';
-  wctx.fillRect(0, 0, cssW, cssH);
+  const img = sceneImg;
+  if (img && img.complete && img.naturalWidth > 0) {
+    // 场景底图按 cover 铺满（保持比例，居中裁切）
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    const s = Math.max(cssW / iw, cssH / ih);
+    const dw = iw * s, dh = ih * s;
+    wctx.drawImage(img, (cssW - dw) / 2, (cssH - dh) / 2, dw, dh);
+    // 压暗 + 暗角：底图很亮，必须让地块、角色和文字保持足够对比度
+    wctx.fillStyle = 'rgba(4,8,12,.58)';
+    wctx.fillRect(0, 0, cssW, cssH);
+    const vg = wctx.createRadialGradient(
+      cssW / 2, cssH / 2, Math.min(cssW, cssH) * 0.28,
+      cssW / 2, cssH / 2, Math.max(cssW, cssH) * 0.72,
+    );
+    vg.addColorStop(0, 'rgba(3,7,10,0)');
+    vg.addColorStop(1, 'rgba(2,5,8,.62)');
+    wctx.fillStyle = vg;
+    wctx.fillRect(0, 0, cssW, cssH);
+  } else {
+    wctx.fillStyle = '#04070a';
+    wctx.fillRect(0, 0, cssW, cssH);
+  }
 
   const g = wctx.createRadialGradient(cssW / 2, cssH / 2, 20, cssW / 2, cssH / 2, Math.max(cssW, cssH) * 0.75);
   g.addColorStop(0, `${ring.glow}14`);
   g.addColorStop(1, 'rgba(2,5,8,0)');
   wctx.fillStyle = g;
   wctx.fillRect(0, 0, cssW, cssH);
-
-  // 淡淡的世界网格，强化「一格一格的大地块」
-  if (!G.run.active) return;
-  wctx.strokeStyle = 'rgba(120,170,190,.045)';
-  wctx.lineWidth = 1;
-  const gx = BOARD.colGap * view.scale, gy = BOARD.rowGap * view.scale;
-  const ox = sx(BOARD.originX) % gx, oy = sy(BOARD.originY) % gy;
-  for (let x = ox - gx; x < cssW + gx; x += gx) {
-    wctx.beginPath(); wctx.moveTo(x, 0); wctx.lineTo(x, cssH); wctx.stroke();
-  }
-  for (let y = oy - gy; y < cssH + gy; y += gy) {
-    wctx.beginPath(); wctx.moveTo(0, y); wctx.lineTo(cssW, y); wctx.stroke();
-  }
 }
 
+/** 格子中心沿 (dx,dy) 方向走到台面菱形边缘的距离（屏幕坐标） */
+function diamondEdge(dx: number, dy: number): number {
+  const hw = PLATE_HALF_W * view.scale, hh = PLATE_HALF_H * view.scale;
+  return 1 / (Math.abs(dx) / hw + Math.abs(dy) / hh);
+}
+
+/** 连线画在地块之上、从台面边缘到台面边缘：玩家一眼能看出哪两块地相通 */
 function drawLinks(): void {
   const r = G.run;
   for (const t of r.board) {
@@ -298,16 +461,34 @@ function drawLinks(): void {
       const o = r.board[id];
       // 两端都要「已探索 / 已观察」，且暗门不能还藏着，路才看得见
       if (!linkVisible(t.id, id)) continue;
-      const px = sx(t.x), py = sy(t.y), qx = sx(o.x), qy = sy(o.y);
-      if (Math.max(px, qx) < -80 || Math.min(px, qx) > cssW + 80) continue;
-      if (Math.max(py, qy) < -80 || Math.min(py, qy) > cssH + 80) continue;
+      const px = sx(t.x, t.y), py = sy(t.x, t.y), qx = sx(o.x, o.y), qy = sy(o.x, o.y);
+      if (Math.max(px, qx) < -120 || Math.min(px, qx) > cssW + 120) continue;
+      if (Math.max(py, qy) < -120 || Math.min(py, qy) > cssH + 120) continue;
+      const dx = qx - px, dy = qy - py;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 1) continue;
+      const ux = dx / dist, uy = dy / dist;
+      const r0 = Math.min(dist / 2, diamondEdge(ux, uy) * 0.94);
+      const r1 = Math.min(dist / 2, diamondEdge(ux, uy) * 0.94);
+      const ax = px + ux * r0, ay = py + uy * r0;
+      const bx = qx - ux * r1, by = qy - uy * r1;
       const d = doorForLink(t.id, id);
-      wctx.strokeStyle = 'rgba(15,28,38,.95)';
-      wctx.lineWidth = 13 * view.scale;
-      wctx.beginPath(); wctx.moveTo(px, py); wctx.lineTo(qx, qy); wctx.stroke();
-      wctx.strokeStyle = d && !d.opened ? `${DOOR_COLOR[d.kind]}88` : 'rgba(120,205,200,.4)';
-      wctx.lineWidth = 2.4 * view.scale;
-      wctx.beginPath(); wctx.moveTo(px, py); wctx.lineTo(qx, qy); wctx.stroke();
+      wctx.save();
+      wctx.lineCap = 'round';
+      wctx.strokeStyle = 'rgba(4,10,14,.88)';
+      wctx.lineWidth = 9 * view.scale;
+      wctx.beginPath(); wctx.moveTo(ax, ay); wctx.lineTo(bx, by); wctx.stroke();
+      wctx.strokeStyle = d && !d.opened ? `${DOOR_COLOR[d.kind]}cc` : 'rgba(120,205,200,.78)';
+      wctx.lineWidth = 2.2 * view.scale;
+      wctx.beginPath(); wctx.moveTo(ax, ay); wctx.lineTo(bx, by); wctx.stroke();
+      // 两端各点一个小圆点，明确「这条线连到这两块地」
+      wctx.fillStyle = wctx.strokeStyle;
+      for (const [ex, ey] of [[ax, ay], [bx, by]]) {
+        wctx.beginPath();
+        wctx.arc(ex, ey, 3 * view.scale, 0, Math.PI * 2);
+        wctx.fill();
+      }
+      wctx.restore();
     }
   }
 }
@@ -315,7 +496,7 @@ function drawLinks(): void {
 /** 门画在连线的中点：普通门金色、暗门紫色；开启后统一绿 */
 function doorBadgePos(d: BoardDoor): { x: number; y: number } {
   const a = G.run.board[d.hostId], b = G.run.board[d.toId];
-  return { x: (sx(a.x) + sx(b.x)) / 2, y: (sy(a.y) + sy(b.y)) / 2 };
+  return { x: (sx(a.x, a.y) + sx(b.x, b.y)) / 2, y: (sy(a.x, a.y) + sy(b.x, b.y)) / 2 };
 }
 function doorBadgeWidth(d: BoardDoor): number {
   wctx.font = '600 11px "Segoe UI", sans-serif';
@@ -357,55 +538,106 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.roundRect(x, y, w, h, r);
 }
 
-function drawTile(t: BoardTile, isCur: boolean): void {
-  // 场景只画「已探索」与「已观察」的地块；两者都不是的地块连雾块轮廓都不给
+function diamondPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, hw: number, hh: number): void {
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - hh);
+  ctx.lineTo(cx + hw, cy);
+  ctx.lineTo(cx, cy + hh);
+  ctx.lineTo(cx - hw, cy);
+  ctx.closePath();
+}
+
+/** 未探索 / 图片未加载时的程序化台面 */
+function drawPlateBase(t: BoardTile): void {
+  const ring = RINGS[t.ring];
+  // 石座厚度
+  diamondPath(wctx, 0, 8, PLATE_HALF_W, PLATE_HALF_H);
+  wctx.fillStyle = '#0a1319';
+  wctx.fill();
+  wctx.strokeStyle = 'rgba(120,160,185,.22)';
+  wctx.lineWidth = 1.4;
+  wctx.stroke();
+  diamondPath(wctx, 0, 0, PLATE_HALF_W, PLATE_HALF_H);
+  wctx.fillStyle = t.cleared ? '#0f1b23' : `${ring.color}22`;
+  wctx.fill();
+  wctx.strokeStyle = `${NODE_COLOR[t.kind]}bb`;
+  wctx.lineWidth = t.kind === 'extract' || t.kind === 'gate' ? 2.4 : 1.6;
+  wctx.stroke();
+}
+
+/** 地块本体：已探索画美术，已观察未探索画雾面菱形 */
+function drawTileArt(t: BoardTile): void {
   if (!tileKnown(t)) return;
-  const px = sx(t.x), py = sy(t.y);
-  const S = BOARD.tileSize;
+  const px = sx(t.x, t.y), py = sy(t.x, t.y);
   wctx.save();
   wctx.translate(px, py);
   wctx.scale(view.scale, view.scale);
 
-  // explored = 本场或以往进去过，才知道里面是敌人 / 事件 / 战利品 / 撤离点
-  // observed = 只看得见「这里有个格子」与进去要花几点移动力
-  const known = t.explored;
-  const from = G.run.active && G.run.board.length ? curTile() : null;
-  const isNeighbor = !!from && !isCur && from.links.includes(t.id) && !linkBlocked(from.id, t.id);
-  const ring = RINGS[t.ring];
+  if (t.explored) {
+    const img = tileImage(t);
+    if (img) {
+      wctx.drawImage(img, -ART_W / 2, -ART_W * 0.55, ART_W, ART_W);
+    } else {
+      drawPlateBase(t);
+    }
+    if (t.cleared) {
+      diamondPath(wctx, 0, 0, PLATE_HALF_W, PLATE_HALF_H);
+      wctx.fillStyle = 'rgba(4,10,14,.42)';
+      wctx.fill();
+    }
+  } else {
+    const ring = RINGS[t.ring];
+    diamondPath(wctx, 0, 9, PLATE_HALF_W, PLATE_HALF_H);
+    wctx.fillStyle = '#081218';
+    wctx.fill();
+    diamondPath(wctx, 0, 0, PLATE_HALF_W, PLATE_HALF_H);
+    wctx.fillStyle = '#0c171e';
+    wctx.fill();
+    wctx.strokeStyle = `rgba(125,170,195,.42)`;
+    wctx.lineWidth = 1.6;
+    wctx.stroke();
+    // 圈层色只留一丝：未知地块不泄露任何内容
+    diamondPath(wctx, 0, 0, PLATE_HALF_W - 10, PLATE_HALF_H - 5);
+    wctx.strokeStyle = `${ring.color}33`;
+    wctx.lineWidth = 1;
+    wctx.stroke();
+  }
+  wctx.restore();
+}
 
-  roundRect(wctx, -S / 2, -S / 2, S, S, 14);
-  wctx.fillStyle = known ? (t.cleared ? '#101c25' : ring.color) : '#0c171d';
-  wctx.fill();
-  wctx.strokeStyle = known
-    ? (t.cleared ? 'rgba(120,160,180,.32)' : NODE_COLOR[t.kind] + 'cc')
-    : 'rgba(125,165,190,.34)';
-  wctx.lineWidth = known && (t.kind === 'extract' || t.kind === 'gate') ? 2.6 : 1.8;
-  wctx.stroke();
-
-  // 内描边：让地块有厚度
-  roundRect(wctx, -S / 2 + 5, -S / 2 + 5, S - 10, S - 10, 10);
-  wctx.strokeStyle = 'rgba(255,255,255,.035)';
-  wctx.lineWidth = 1;
-  wctx.stroke();
-
+/** 地块上的文字 / 角标层：画在美术之上，保证信息不被遮挡 */
+function drawTileUI(t: BoardTile, isCur: boolean): void {
+  if (!tileKnown(t)) return;
+  const px = sx(t.x, t.y), py = sy(t.x, t.y);
+  wctx.save();
+  wctx.translate(px, py);
+  wctx.scale(view.scale, view.scale);
   wctx.textAlign = 'center'; wctx.textBaseline = 'middle';
 
-  if (known) {
-    // 进去过：显示全部内容。图标与标签都按 UI 亮度绘制，不再因已清除而压暗
-    wctx.fillStyle = NODE_ICON_COLOR[t.kind];
-    wctx.font = `bold ${t.kind === 'gate' ? 64 : 58}px "Segoe UI", sans-serif`;
-    wctx.fillText(NODE_ICON[t.kind], 0, -18);
+  const from = G.run.active && G.run.board.length ? curTile() : null;
+  const isNeighbor = !!from && !isCur && from.links.includes(t.id) && !linkBlocked(from.id, t.id);
 
-    wctx.fillStyle = SCENE_TEXT;
-    wctx.font = '600 15px "Segoe UI", sans-serif';
-    wctx.fillText(NODE_LABEL[t.kind], 0, 46);
+  if (t.explored) {
+    // 类别胶囊：贴在台面前沿，不遮住主体景物
+    const label = `${NODE_ICON[t.kind]} ${NODE_LABEL[t.kind]}`;
+    wctx.font = '600 12px "Segoe UI", sans-serif';
+    const cw = Math.max(56, wctx.measureText(label).width + 18), ch = 20;
+    const cy = PLATE_HALF_H + ch / 2 + 7;
+    roundRect(wctx, -cw / 2, cy - ch / 2, cw, ch, 10);
+    wctx.fillStyle = 'rgba(6,13,18,.9)';
+    wctx.fill();
+    wctx.strokeStyle = `${NODE_COLOR[t.kind]}aa`;
+    wctx.lineWidth = 1.2;
+    wctx.stroke();
+    wctx.fillStyle = NODE_ICON_COLOR[t.kind];
+    wctx.fillText(label, 0, cy + 1);
 
     const lootDots = Math.min(6, t.loot.reduce((s, l) => s + Math.max(1, l.count), 0));
     if (lootDots) {
       for (let i = 0; i < lootDots; i++) {
         wctx.beginPath();
-        wctx.arc((i - (lootDots - 1) / 2) * 16, 74, 4.6, 0, Math.PI * 2);
-        wctx.fillStyle = 'rgba(240,181,96,.9)';
+        wctx.arc((i - (lootDots - 1) / 2) * 12, cy + 18, 3.4, 0, Math.PI * 2);
+        wctx.fillStyle = 'rgba(240,181,96,.92)';
         wctx.fill();
       }
     }
@@ -414,52 +646,52 @@ function drawTile(t: BoardTile, isCur: boolean): void {
       const next = t.loot[0].need;
       const pct = Math.min(1, t.searchProgress / next);
       wctx.beginPath();
-      wctx.arc(0, 0, S * 0.58, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+      wctx.arc(0, 0, PLATE_HALF_W * 0.84, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
       wctx.strokeStyle = '#f0b560';
-      wctx.lineWidth = 3;
+      wctx.lineWidth = 2.6;
       wctx.stroke();
     }
 
     if (t.bypassed) {
       wctx.fillStyle = SCENE_TEXT;
-      wctx.font = '600 13px "Segoe UI", sans-serif';
-      wctx.fillText('已绕开', 0, -S / 2 + 20);
+      wctx.font = '600 11px "Segoe UI", sans-serif';
+      wctx.fillText('已绕开', 0, -PLATE_HALF_H - 8);
     }
   } else {
     // 已观察但没探索：只画「未知」，绝不泄露类型 / 战利品 / 事件
     const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 900 + t.id * 0.6);
-    wctx.strokeStyle = `rgba(125,170,195,${0.07 + pulse * 0.06})`;
-    wctx.lineWidth = 2;
+    wctx.strokeStyle = `rgba(125,170,195,${0.1 + pulse * 0.08})`;
+    wctx.lineWidth = 1.6;
     for (let i = 0; i < 3; i++) {
-      wctx.beginPath();
-      wctx.ellipse(0, -26 + i * 26, S * 0.3 - i * 12, 12, 0, 0, Math.PI * 2);
+      diamondPath(wctx, 0, 0, PLATE_HALF_W * (0.5 - i * 0.12), PLATE_HALF_H * (0.5 - i * 0.12));
       wctx.stroke();
     }
     wctx.fillStyle = SCENE_TEXT;
-    wctx.font = 'bold 64px "Segoe UI", sans-serif';
-    wctx.fillText('?', 0, -14);
-    wctx.font = '600 14px "Segoe UI", sans-serif';
-    wctx.fillText('未 知', 0, 46);
+    wctx.font = 'bold 52px "Segoe UI", sans-serif';
+    wctx.fillText('?', 0, -2);
+    wctx.font = '600 13px "Segoe UI", sans-serif';
+    wctx.fillText('未 知', 0, 34);
   }
 
-  // 移动前就能看到：每个可走的相邻格要花几点移动力（回头走已探索格也要 1 点）
+  // 移动前就能看到：每个可走的相邻格要花几点移动力
   if (isNeighbor) {
     const cost = entryCost(t);
-    const bw = 68, bh = 25;
-    roundRect(wctx, -bw / 2, -S / 2 - bh / 2, bw, bh, 11);
+    const bw = 66, bh = 24;
+    const by = -PLATE_HALF_H - bh / 2 - 6;
+    roundRect(wctx, -bw / 2, by - bh / 2, bw, bh, 11);
     wctx.fillStyle = 'rgba(6,13,18,.96)';
     wctx.fill();
     wctx.strokeStyle = t.moveProgress > 0 ? 'rgba(87,217,200,.8)' : 'rgba(120,160,185,.55)';
-    wctx.lineWidth = 1.4;
+    wctx.lineWidth = 1.3;
     wctx.stroke();
     wctx.fillStyle = t.moveProgress > 0 ? '#57d9c8' : SCENE_TEXT;
-    wctx.font = 'bold 15px "Segoe UI", sans-serif';
-    wctx.fillText(`移 ${cost}`, 0, -S / 2 + 1);
+    wctx.font = 'bold 14px "Segoe UI", sans-serif';
+    wctx.fillText(`移 ${cost}`, 0, by + 1);
   }
 
   if (isCur) {
     const pulse = 0.55 + 0.25 * Math.sin(performance.now() / 420);
-    roundRect(wctx, -S / 2 - 6, -S / 2 - 6, S + 12, S + 12, 17);
+    diamondPath(wctx, 0, 0, PLATE_HALF_W + 7, PLATE_HALF_H + 4);
     wctx.strokeStyle = `rgba(87,217,200,${pulse})`;
     wctx.lineWidth = 2;
     wctx.stroke();
@@ -467,16 +699,22 @@ function drawTile(t: BoardTile, isCur: boolean): void {
   wctx.restore();
 }
 
+/** 画面坐标里两个格子中心之间，取 t（0..1）处的点 */
+function lerpScreen(a: { x: number; y: number }, b: { x: number; y: number }, t: number): { x: number; y: number } {
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+}
+
 function drawMoveArrows(): void {
   const r = G.run;
   if (r.pendingMp <= 0) return;
   const from = curTile();
-  const opts = moveOptions();
-  const reach = BOARD.tileSize * 0.82;
-  opts.forEach((o, i) => {
+  const p0 = { x: sx(from.x, from.y), y: sy(from.x, from.y) };
+
+  moveOptions().forEach((o, i) => {
     const to = r.board[o.id];
-    const px = sx(from.x + Math.cos(o.angle) * reach);
-    const py = sy(from.y + Math.sin(o.angle) * reach);
+    const p1 = { x: sx(to.x, to.y), y: sy(to.x, to.y) };
+    const tail = lerpScreen(p0, p1, 0.2);
+    const head = lerpScreen(p0, p1, 0.78);
     const ok = r.pendingMp >= o.cost;
     const color = ok ? '#57d9c8' : '#ff7a72';
 
@@ -484,30 +722,28 @@ function drawMoveArrows(): void {
     wctx.strokeStyle = color;
     wctx.lineWidth = 3;
     wctx.beginPath();
-    wctx.moveTo(sx(from.x) + Math.cos(o.angle) * 56, sy(from.y) + Math.sin(o.angle) * 56);
-    wctx.lineTo(px, py);
+    wctx.moveTo(tail.x, tail.y);
+    wctx.lineTo(head.x, head.y);
     wctx.stroke();
 
     wctx.beginPath();
-    wctx.arc(px, py, 22, 0, Math.PI * 2);
+    wctx.arc(head.x, head.y, 21, 0, Math.PI * 2);
     wctx.fillStyle = 'rgba(6,14,19,.94)';
     wctx.fill();
     wctx.stroke();
     wctx.fillStyle = color;
-    wctx.font = 'bold 18px "Segoe UI", sans-serif';
+    wctx.font = 'bold 17px "Segoe UI", sans-serif';
     wctx.textAlign = 'center'; wctx.textBaseline = 'middle';
-    wctx.fillText(String(o.cost), px, py + 1);
+    wctx.fillText(String(o.cost), head.x, head.y + 1);
 
     wctx.font = '12px "Segoe UI", sans-serif';
     wctx.fillStyle = SCENE_TEXT;
-    wctx.fillText(`${i + 1}`, px + 20, py - 20);
+    wctx.fillText(`${i + 1}`, head.x + 20, head.y - 20);
 
-    wctx.globalAlpha = 0.35;
+    wctx.globalAlpha = 0.32;
     wctx.strokeStyle = color;
     wctx.lineWidth = 2;
-    roundRect(wctx, sx(to.x) - BOARD.tileSize * view.scale / 2 - 4,
-      sy(to.y) - BOARD.tileSize * view.scale / 2 - 4,
-      BOARD.tileSize * view.scale + 8, BOARD.tileSize * view.scale + 8, 14);
+    diamondPath(wctx, p1.x, p1.y, PLATE_HALF_W * view.scale + 4, PLATE_HALF_H * view.scale + 4);
     wctx.stroke();
     wctx.restore();
   });
@@ -516,41 +752,47 @@ function drawMoveArrows(): void {
   // 会弹出门配置里的提示；不给这个标记，玩家根本不知道自己被什么挡了。
   blockedOptions().forEach((o, i) => {
     const color = o.door.kind === 'secret' ? '#a98bd6' : '#d9a45e';
-    const px = sx(from.x + Math.cos(o.angle) * reach);
-    const py = sy(from.y + Math.sin(o.angle) * reach);
+    const to = r.board[o.id];
+    const p1 = { x: sx(to.x, to.y), y: sy(to.x, to.y) };
+    const tail = lerpScreen(p0, p1, 0.2);
+    const head = lerpScreen(p0, p1, 0.78);
     wctx.save();
     wctx.strokeStyle = color;
     wctx.lineWidth = 2;
     wctx.setLineDash([5, 5]);
     wctx.globalAlpha = 0.85;
     wctx.beginPath();
-    wctx.moveTo(sx(from.x) + Math.cos(o.angle) * 56, sy(from.y) + Math.sin(o.angle) * 56);
-    wctx.lineTo(px, py);
+    wctx.moveTo(tail.x, tail.y);
+    wctx.lineTo(head.x, head.y);
     wctx.stroke();
     wctx.setLineDash([]);
     wctx.beginPath();
-    wctx.arc(px, py, 22, 0, Math.PI * 2);
+    wctx.arc(head.x, head.y, 21, 0, Math.PI * 2);
     wctx.fillStyle = 'rgba(6,14,19,.94)';
     wctx.fill();
     wctx.stroke();
     wctx.fillStyle = color;
     wctx.font = 'bold 15px "Segoe UI", sans-serif';
     wctx.textAlign = 'center'; wctx.textBaseline = 'middle';
-    wctx.fillText('门', px, py + 1);
+    wctx.fillText('门', head.x, head.y + 1);
     wctx.font = '12px "Segoe UI", sans-serif';
     wctx.fillStyle = SCENE_TEXT;
-    wctx.fillText(String(opts.length + i + 1), px + 20, py - 20);
+    wctx.fillText(String(moveOptions().length + i + 1), head.x + 20, head.y - 20);
     // 目标格也框一圈：正南方向的圆标记可能被骰子托盘盖住，框还能露出来
-    const to = r.board[o.id];
     wctx.globalAlpha = 0.6;
     wctx.setLineDash([6, 6]);
     wctx.lineWidth = 2;
-    roundRect(wctx, sx(to.x) - BOARD.tileSize * view.scale / 2 - 4,
-      sy(to.y) - BOARD.tileSize * view.scale / 2 - 4,
-      BOARD.tileSize * view.scale + 8, BOARD.tileSize * view.scale + 8, 14);
+    diamondPath(wctx, p1.x, p1.y, PLATE_HALF_W * view.scale + 4, PLATE_HALF_H * view.scale + 4);
     wctx.stroke();
     wctx.restore();
   });
+}
+
+/** 把世界坐标平滑插值到的位置换算成「深度」，用于把角色插进正确的绘制顺序 */
+function animDepth(): number {
+  const col = Math.round((anim.x - BOARD.originX) / BOARD.colGap);
+  const row = Math.round((anim.y - BOARD.originY) / BOARD.rowGap);
+  return col + row;
 }
 
 export function renderWorld(): void {
@@ -565,32 +807,47 @@ export function renderWorld(): void {
   drawBackdrop();
   const r = G.run;
   if (!r.active || !r.board.length) return;
+  ensureArt();
 
   // 相机跟随（自由观察时暂停跟随）
   const target = curTile();
   if (!view.free) {
-    view.camX += (target.x - view.camX) * 0.14;
-    view.camY += (target.y - view.camY) * 0.14;
+    view.camX += (projX(target.x, target.y) - view.camX) * 0.14;
+    view.camY += (projY(target.x, target.y) - view.camY) * 0.14;
   }
   clampCamera();
 
-  drawLinks();
-  for (const t of r.board) {
-    const px = sx(t.x), py = sy(t.y);
-    const half = BOARD.tileSize * view.scale;
-    if (px < -half || py < -half || px > cssW + half || py > cssH + half) continue;
-    drawTile(t, t.id === r.cur);
-  }
-  // 门画在连线中点，压在地块之上便于点击；未探索的撤离点不再单独标轮廓（不泄露位置）
-  drawDoors();
-
-  // 玩家（平滑跟随）
+  // 角色平滑跟随
   if (!anim.ready) { anim.x = target.x; anim.y = target.y; anim.ready = true; }
   anim.x += (target.x - anim.x) * 0.2;
   anim.y += (target.y - anim.y) * 0.2;
-  // 人物明显比地块小：给后续美术留出整块画布
-  drawCharacter(wctx, sx(anim.x), sy(anim.y), BOARD.tileSize * 0.3 * view.scale,
-    equippedColors(), affixColors());
+  const pDepth = animDepth();
+
+  // 画家算法：col+row 越大越靠近镜头，后画；角色插到它所在深度
+  const sorted = [...r.board].sort((a, b) => (a.col + a.row) - (b.col + b.row) || a.id - b.id);
+  let playerDrawn = false;
+  for (const t of sorted) {
+    const px = sx(t.x, t.y), py = sy(t.x, t.y);
+    const pad = ART_W * view.scale;
+    if (px < -pad || py < -pad || px > cssW + pad || py > cssH + pad) continue;
+    if (!playerDrawn && t.col + t.row > pDepth) { drawPlayer(); playerDrawn = true; }
+    drawTileArt(t);
+  }
+  if (!playerDrawn) drawPlayer();
+
+  // 连线压在地块之上（从台面边缘连到台面边缘），保证玩家看得出哪两块地相通
+  drawLinks();
+
+  // 门画在连线中点，压在地块之上便于点击；未探索的撤离点不再单独标轮廓（不泄露位置）
+  drawDoors();
+
+  // 文字 / 角标层最后画，避免被近处地块的景物盖住
+  for (const t of sorted) {
+    const px = sx(t.x, t.y), py = sy(t.x, t.y);
+    const pad = ART_W * view.scale;
+    if (px < -pad || py < -pad || px > cssW + pad || py > cssH + pad) continue;
+    drawTileUI(t, t.id === r.cur);
+  }
 
   drawMoveArrows();
 }
@@ -610,14 +867,15 @@ export function renderMinimap(): void {
     return;
   }
 
-  const b = boardBounds();
+  // 小地图用同一套等距投影：图上的方位与画布一致
+  const b = projectedBounds();
   const bw = b.maxX - b.minX, bh = b.maxY - b.minY;
   const s = Math.min((miniW - 12) / bw, (miniH - 12) / bh);
   const ox = (miniW - bw * s) / 2 - b.minX * s;
   const oy = (miniH - bh * s) / 2 - b.minY * s;
   miniTransform = { s, ox, oy };
-  const mx = (x: number) => x * s + ox;
-  const my = (y: number) => y * s + oy;
+  const mx = (wx: number, wy: number) => projX(wx, wy) * s + ox;
+  const my = (wx: number, wy: number) => projY(wx, wy) * s + oy;
 
   // 小地图只展示已探索过的地块：未探索的点与通往它的连线一概不画
   for (const t of r.board) {
@@ -630,8 +888,8 @@ export function renderMinimap(): void {
       mctx.strokeStyle = d && !d.opened ? 'rgba(217,164,94,.7)' : 'rgba(120,200,200,.35)';
       mctx.lineWidth = 1;
       mctx.beginPath();
-      mctx.moveTo(mx(t.x), my(t.y));
-      mctx.lineTo(mx(o.x), my(o.y));
+      mctx.moveTo(mx(t.x, t.y), my(t.x, t.y));
+      mctx.lineTo(mx(o.x, o.y), my(o.x, o.y));
       mctx.stroke();
     }
   }
@@ -639,17 +897,17 @@ export function renderMinimap(): void {
   for (const t of r.board) {
     if (!t.explored) continue;
     mctx.beginPath();
-    mctx.arc(mx(t.x), my(t.y), t.kind === 'gate' ? 3.6 : 2.6, 0, Math.PI * 2);
+    mctx.arc(mx(t.x, t.y), my(t.x, t.y), t.kind === 'gate' ? 3.6 : 2.6, 0, Math.PI * 2);
     mctx.fillStyle = NODE_COLOR[t.kind];
     mctx.fill();
   }
 
-  // 相机视口框
+  // 相机视口框（camX/camY 是投影坐标，直接对齐）
   const vw = cssW / view.scale * s, vh = cssH / view.scale * s;
   mctx.strokeStyle = 'rgba(87,217,200,.7)';
   mctx.lineWidth = 1;
   mctx.setLineDash([3, 3]);
-  mctx.strokeRect(mx(view.camX) - vw / 2, my(view.camY) - vh / 2, vw, vh);
+  mctx.strokeRect(view.camX * s + ox - vw / 2, view.camY * s + oy - vh / 2, vw, vh);
   mctx.setLineDash([]);
 
   const cur = curTile();
@@ -657,7 +915,7 @@ export function renderMinimap(): void {
   mctx.shadowColor = '#57d9c8';
   mctx.shadowBlur = 7;
   mctx.beginPath();
-  mctx.arc(mx(cur.x), my(cur.y), 3.4, 0, Math.PI * 2);
+  mctx.arc(mx(cur.x, cur.y), my(cur.x, cur.y), 3.4, 0, Math.PI * 2);
   mctx.fill();
   mctx.shadowBlur = 0;
 }
@@ -673,7 +931,23 @@ export function renderPaperdoll(): void {
   if (c.width !== px || c.height !== px) { c.width = px; c.height = px; }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, 96, 96);
-  drawCharacter(ctx, 48, 48, 62, equippedColors(), affixColors());
+
+  if (heroReady()) {
+    const img = heroImg!;
+    for (const [i, color] of affixColors().entries()) {
+      ctx.beginPath();
+      ctx.arc(48, 52, 40 + i * 4, 0, Math.PI * 2);
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.28 / (1 + i * 0.6);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    const h = 84, w = h * (img.width / img.height);
+    ctx.drawImage(img, 48 - w / 2, 90 - h, w, h);
+  } else {
+    drawCharacter(ctx, 48, 48, 62, equippedColors(), affixColors());
+  }
 }
 
 export function renderAll(): void {
@@ -715,11 +989,11 @@ export function pickMoveTarget(clientX: number, clientY: number): number | null 
   const from = curTile();
   const opts: { id: number; angle: number }[] = [...moveOptions(), ...blockedOptions()];
   let best: number | null = null;
-  let bestD = BOARD.tileSize * 0.62;
+  let bestD = BOARD.colGap * 0.55;
   for (const o of opts) {
     const to = G.run.board[o.id];
-    const arrowX = from.x + Math.cos(o.angle) * BOARD.tileSize * 0.82;
-    const arrowY = from.y + Math.sin(o.angle) * BOARD.tileSize * 0.82;
+    const arrowX = from.x + (to.x - from.x) * 0.78;
+    const arrowY = from.y + (to.y - from.y) * 0.78;
     const d = Math.min(
       Math.hypot(p.x - to.x, p.y - to.y),
       Math.hypot(p.x - arrowX, p.y - arrowY),
@@ -729,14 +1003,17 @@ export function pickMoveTarget(clientX: number, clientY: number): number | null 
   return best;
 }
 
-/** 按方向键选路：找角度最接近的相邻格 */
+/** 按方向键选路：在**投影后**的屏幕上找方向最接近的相邻格（等距下 ↑ 是屏幕右上） */
 export function pickMoveByDir(dx: number, dy: number): number | null {
   const opts: { id: number; angle: number }[] = [...moveOptions(), ...blockedOptions()];
   if (!opts.length) return null;
+  const from = curTile();
   const want = Math.atan2(dy, dx);
   let best = opts[0].id, bestD = Infinity;
   for (const o of opts) {
-    let d = Math.abs(o.angle - want);
+    const to = G.run.board[o.id];
+    const a = Math.atan2(projY(to.x, to.y) - projY(from.x, from.y), projX(to.x, to.y) - projX(from.x, from.y));
+    let d = Math.abs(a - want);
     if (d > Math.PI) d = Math.PI * 2 - d;
     if (d < bestD) { bestD = d; best = o.id; }
   }

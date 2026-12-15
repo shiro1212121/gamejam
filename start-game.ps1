@@ -1,7 +1,7 @@
 # One-click launcher for SouShenBang (search / fight / extract prototype).
 # Logic: reuse an already-running game server; otherwise start one on port 5173.
 
-param([switch]$NoBrowser)
+param([switch]$NoBrowser, [switch]$Editor)
 
 $ErrorActionPreference = 'SilentlyContinue'
 $ProgressPreference   = 'SilentlyContinue'   # keep Invoke-WebRequest progress off the console
@@ -12,6 +12,7 @@ $viteJs     = Join-Path $projectDir 'node_modules\vite\bin\vite.js'
 $startPort  = 5173
 $endPort    = 5180          # scan range, so leftover drifted instances are reused too
 $marker     = 'btn-move'    # ASCII string unique to this game's index.html
+$openPath   = if ($Editor) { 'editor/index.html' } else { '' }   # -Editor opens the config studio
 
 # ---------- node discovery (portable: no machine-specific user path) ----------
 function Find-NodeExe {
@@ -92,9 +93,9 @@ for ($p = $startPort; $p -le $endPort; $p++) {
 }
 
 if ($runningPort) {
-    $url = "http://127.0.0.1:$runningPort/"
-    Write-Host "[OK] Game server already running at $url"
-    Write-Host "[OK] Reusing it (no new server started)."
+    $url = "http://127.0.0.1:$runningPort/$openPath"
+    Write-Host "[OK] Game server already running at http://127.0.0.1:$runningPort/"
+    Write-Host "[OK] Reusing it (no new server started). Opening $url"
     Open-Browser $url
     exit 0
 }
@@ -141,8 +142,9 @@ for ($i = 0; $i -lt 40; $i++) {
 }
 
 if ($ready) {
-    $url = "http://127.0.0.1:$startPort/"
-    Write-Host "[OK] Server ready at $url (pid $($proc.Id))"
+    $url = "http://127.0.0.1:$startPort/$openPath"
+    Write-Host "[OK] Server ready at http://127.0.0.1:$startPort/ (pid $($proc.Id))"
+    Write-Host "[OK] Opening $url"
     Open-Browser $url
     exit 0
 } else {

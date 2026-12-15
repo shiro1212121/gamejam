@@ -186,6 +186,14 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
   if (!c.maps?.length) err('地图', '至少要有一张地图');
   if (c.meta?.activeMapId && !mapIds.has(c.meta.activeMapId)) err('地图', `activeMapId 指向不存在的地图 ${c.meta.activeMapId}`);
   for (const m of c.maps || []) validateMap(m, c, { err, warn, itemIds, enemyIds, ghostIds, eventIds, poolIds, ringCount });
+
+  // ---- 美术路径（只校验格式，不校验文件是否存在：编辑器里可能先填后放图）
+  const heroArt = c.layout?.board?.heroArt;
+  if (heroArt !== undefined && !(typeof heroArt === 'string' && /^art\/[a-z0-9/_-]+\.png$/.test(heroArt)))
+    err('布局', `玩家立绘路径非法：${heroArt}`);
+  const sceneArt = c.layout?.board?.sceneArt;
+  if (sceneArt !== undefined && !(typeof sceneArt === 'string' && /^art\/[a-z0-9/_-]+\.(png|webp)$/.test(sceneArt)))
+    err('布局', `场景底图路径非法：${sceneArt}`);
   return out;
 }
 
@@ -226,6 +234,8 @@ function validateMap(
     // 内部名称 / 备注只是编辑器元数据，允许缺省，但导入的 JSON 里类型要干净
     if (t.name !== undefined && typeof t.name !== 'string') err(scope, `${t.id} 的内部名称必须是文本`);
     if (t.note !== undefined && typeof t.note !== 'string') err(scope, `${t.id} 的备注必须是文本`);
+    if (t.art !== undefined && !(typeof t.art === 'string' && /^art\/tiles\/[a-z0-9_-]+\.png$/.test(t.art)))
+      err(scope, `${t.id} 的地块美术路径非法：${t.art}`);
     for (const id of t.links || []) {
       if (!byId.has(id)) err(scope, `${t.id} 连向不存在的格子 ${id}`);
       else if (!byId.get(id)!.links.includes(t.id)) err(scope, `${t.id} → ${id} 的连线不是双向的`);

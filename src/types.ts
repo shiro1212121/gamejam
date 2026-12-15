@@ -226,6 +226,8 @@ export interface BoardTile {
   pocket: boolean;
   /** 按 kind 指向 enemy / ghost / boss / event 的配置 id */
   refId?: string;
+  /** 地块美术图片路径（public 下）；缺省按 kind 兜底 */
+  art?: string;
   /** 战胜后的固定奖励道具 id（覆盖敌人 / 心魔的默认奖励） */
   rewards?: string[];
 }
