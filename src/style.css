@@ -790,6 +790,19 @@ button:disabled { cursor: not-allowed; opacity: .4; }
 /* d6 骰子在各处的通用小调整 */
 .dt-die svg .dice-symbol, .die svg .dice-symbol { font-family: "Segoe UI Symbol", "Segoe UI", sans-serif; }
 
+/* 美术资源图标（道具 / 敌人 / 心魔）：跟随所在位置的字号缩放，没有图片时仍用原字形 */
+.art-icon {
+  display: inline-block;
+  width: 1.4em; height: 1.4em;
+  object-fit: contain;
+  vertical-align: -0.35em;
+  pointer-events: none;
+  user-select: none;
+}
+.lt-icon .art-icon, .bi-icon .art-icon, .itemchip .ic .art-icon { width: 1em; height: 1em; vertical-align: middle; }
+.d3-sym .d3-art { display: block; width: 1.2em; height: 1.2em; object-fit: contain; }
+.roll-die.d6-miss .d3-face.front .d3-sym .d3-art { opacity: .72; filter: grayscale(.45); }
+
 @media (max-width: 760px) {
   .bag-layout { grid-template-columns: minmax(0, 1fr); }
   .move-orb { width: 96px; height: 96px; left: 32px; bottom: 12px; }

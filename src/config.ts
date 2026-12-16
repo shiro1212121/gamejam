@@ -65,6 +65,19 @@ export const FACE_ICON: Record<FaceKind | 'blank', string> = {
   attack: '⚔', defense: '⛨', move: '➜', search: '⌕',
   heal: '✚', crit: '✦', energy: '◇', blank: '·',
 };
+/** 骰面美术：语义图标 → public 下的图片路径（编辑器「资源」页配置，缺省用上面的符号） */
+export const DICE_FACE_ART: Partial<Record<FaceKind, string>> = CONFIG.assets?.diceFaces || {};
+/** 把配置里的美术路径转成运行时 URL */
+export function assetUrl(path: string): string {
+  return `${import.meta.env.BASE_URL}${path}`;
+}
+/** 由显示符号反查语义图标（3D 骰子逐面刷新时拿到的是符号） */
+export function faceKindOfGlyph(glyph: string): FaceKind | null {
+  for (const [k, g] of Object.entries(FACE_ICON)) {
+    if (k !== 'blank' && g === glyph) return k as FaceKind;
+  }
+  return null;
+}
 
 // ---------------------------------------------------------------- 圈层 / 布局 / 背包
 export const RINGS: RingDef[] = CONFIG.rings;

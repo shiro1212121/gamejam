@@ -157,7 +157,7 @@ function canAct(): boolean {
 /**
  * 严格两步，不再有一步到位：
  *   ① 点左下角大圆形「移动」按钮 → 播放掷骰动画 → 定格后得到「已投出 N 点移动力」
- *   ② 玩家再选一个方向（点箭头 / 点格子 / 数字键 / 方向键）才真正移动
+ *   ② 玩家再选一个方向（直接点地块 / 数字键 / 方向键；可走方向的连线会变蓝流动）才真正移动
  * 单路也不自动走 —— 「再决定往哪个地块移动」这一步必须存在。
  */
 function doMoveRoll(): void {
@@ -174,7 +174,7 @@ function doMoveRoll(): void {
       if (!r.active) return;
       r.pendingMp = total;
       r.lastRoll = { type: 'move', dice: views, total, note };
-      addLog(`投移动骰：${icons} 个 ➜ → 移动力 ${total}。现在选一个方向。`);
+      addLog(`投移动骰：${icons} 个 ➜ → 移动力 ${total}。点相连的地块移动。`);
       if (checkStarveDeath(spendMana(BASE.manaCostMove))) { UI.refresh(); return; }
       // 被门挡住的方向仍然可以选（选中会弹门提示），所以只有「连被挡方向都没有」才算无路可走
       if (moveOptions().length === 0 && blockedOptions().length === 0) {

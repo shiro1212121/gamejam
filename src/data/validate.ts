@@ -20,6 +20,9 @@ const TECH_EFFECTS = ['damage', 'shield'];
 const UPGRADE_KEYS = ['affix', 'bag', 'vault', 'rare', 'technique'];
 /** id 里这些字符会破坏编辑器绑定路径 / 连线键 / data 属性；中文是允许的 */
 const RISKY_ID = /[.\s|>"'<]/;
+/** 美术资源路径：public 下的 art/**.png|webp|jpg|jpeg|gif */
+const ART_PATH_RE = /^art\/[a-z0-9/_-]+\.(png|webp|jpe?g|gif)$/;
+const isArtPath = (p: unknown): p is string => typeof p === 'string' && ART_PATH_RE.test(p);
 
 /** 配置校验：编辑器实时显示问题，运行时用来拒绝坏草稿 */
 export function validateConfig(c: GameConfig): ConfigIssue[] {
@@ -189,11 +192,32 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
 
   // ---- 美术路径（只校验格式，不校验文件是否存在：编辑器里可能先填后放图）
   const heroArt = c.layout?.board?.heroArt;
-  if (heroArt !== undefined && !(typeof heroArt === 'string' && /^art\/[a-z0-9/_-]+\.png$/.test(heroArt)))
+  if (heroArt !== undefined && !isArtPath(heroArt))
     err('布局', `玩家立绘路径非法：${heroArt}`);
   const sceneArt = c.layout?.board?.sceneArt;
-  if (sceneArt !== undefined && !(typeof sceneArt === 'string' && /^art\/[a-z0-9/_-]+\.(png|webp)$/.test(sceneArt)))
+  if (sceneArt !== undefined && !isArtPath(sceneArt))
     err('布局', `场景底图路径非法：${sceneArt}`);
+  const iconFields: [string, string, any][] = [
+    ...(c.items || []).map(it => ['道具', it.id, it] as [string, string, any]),
+    ...(c.enemies || []).map(e => ['敌人', e.id, e] as [string, string, any]),
+    ...(c.ghosts || []).map(g => ['心魔', g.id, g] as [string, string, any]),
+  ];
+  for (const [scope, id, def] of iconFields) {
+    const icon = def?.icon;
+    if (typeof icon === 'string' && icon.startsWith('art/') && !isArtPath(icon))
+      err(scope, `${id} 的图标路径非法：${icon}`);
+  }
+  const diceFaces = c.assets?.diceFaces;
+  if (diceFaces !== undefined) {
+    if (!diceFaces || typeof diceFaces !== 'object' || Array.isArray(diceFaces)) {
+      err('美术资源', 'assets.diceFaces 必须是对象');
+    } else {
+      for (const [kind, p] of Object.entries(diceFaces)) {
+        if (!FACE_KINDS.includes(kind)) err('美术资源', `骰面美术引用了非法骰面类型 ${kind}`);
+        if (p !== undefined && p !== '' && !isArtPath(p)) err('美术资源', `骰面 ${kind} 的美术路径非法：${p}`);
+      }
+    }
+  }
   return out;
 }
 
@@ -234,7 +258,7 @@ function validateMap(
     // 内部名称 / 备注只是编辑器元数据，允许缺省，但导入的 JSON 里类型要干净
     if (t.name !== undefined && typeof t.name !== 'string') err(scope, `${t.id} 的内部名称必须是文本`);
     if (t.note !== undefined && typeof t.note !== 'string') err(scope, `${t.id} 的备注必须是文本`);
-    if (t.art !== undefined && !(typeof t.art === 'string' && /^art\/tiles\/[a-z0-9_-]+\.png$/.test(t.art)))
+    if (t.art !== undefined && !isArtPath(t.art))
       err(scope, `${t.id} 的地块美术路径非法：${t.art}`);
     for (const id of t.links || []) {
       if (!byId.has(id)) err(scope, `${t.id} 连向不存在的格子 ${id}`);

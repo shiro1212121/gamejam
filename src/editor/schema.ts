@@ -1,7 +1,7 @@
 import type { GameConfig } from '../data/types';
 
 export type FieldType =
-  'text' | 'number' | 'select' | 'bool' | 'idlist' | 'dicelist' | 'faces' |
+  'text' | 'number' | 'select' | 'bool' | 'idlist' | 'dicelist' | 'faces' | 'icon' |
   'diceFaces' | 'condition' | 'effects' | 'stats' | 'options' | 'poolEntries' | 'color';
 export interface FieldDef {
   key: string;
@@ -49,7 +49,7 @@ export const SECTIONS: SectionDef[] = [
     fields: [
       { key: 'id', label: 'id', type: 'text' },
       { key: 'name', label: '名称', type: 'text' },
-      { key: 'icon', label: '图标', type: 'text' },
+      { key: 'icon', label: '图标', type: 'icon' },
       { key: 'kind', label: '类型', type: 'select', options: ['equipment', 'material', 'consumable'] },
       { key: 'rarity', label: '稀有度', type: 'select', options: ['common', 'rare', 'epic'] },
       { key: 'slot', label: '槽位', type: 'select', options: ['', 'weapon', 'armor', 'head', 'trinket'] },
@@ -121,7 +121,7 @@ export const SECTIONS: SectionDef[] = [
     fields: [
       { key: 'id', label: 'id', type: 'text' },
       { key: 'name', label: '名称', type: 'text' },
-      { key: 'icon', label: '图标', type: 'text' },
+      { key: 'icon', label: '图标', type: 'icon' },
       { key: 'hp', label: '生命', type: 'number' },
       { key: 'attack', label: '基础攻击', type: 'number' },
       { key: 'tier', label: '等级', type: 'number' },
@@ -137,7 +137,7 @@ export const SECTIONS: SectionDef[] = [
     fields: [
       { key: 'id', label: 'id', type: 'text' },
       { key: 'name', label: '名称', type: 'text' },
-      { key: 'icon', label: '图标', type: 'text' },
+      { key: 'icon', label: '图标', type: 'icon' },
       { key: 'tier', label: '等级', type: 'number' },
       { key: 'hpBase', label: '生命基数', type: 'number' },
       { key: 'hpPerPower', label: '生命/强度', type: 'number', step: 0.01 },

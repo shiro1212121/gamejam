@@ -4,8 +4,8 @@
 > 很多看起来很怪的写法，都是被玩家体验反复推翻后定下来的，第 7 节逐条写了原因。
 
 - 工程路径：`C:\project\gamejam`（从 `https://github.com/shiro1212121/gamejam` 克隆）
-- 文档对应版本：`SPEC_VERSION = 0.17.2-scene-sky`
-- 最后核对：2026-12-15
+- 文档对应版本：`SPEC_VERSION = 0.18.1-click-move-links`
+- 最后核对：2026-12-16
 - 本文中的行号仅作**定位参考**，版本演进后会漂移；**以函数名 / 选择器名为准**。
 
 ---
@@ -148,23 +148,25 @@ flowchart TD
 | **`src/data/game.json`** | 2962 | **唯一**数值 / 内容表 / 固定地图事实来源 | `balance` `layout` `rings` `dice` `diceColors` `diceDefs` `items` `affixes` `techniques` `quiz` `enemies` `ghosts` `events` `maps` `lootPools` |
 | `src/data/types.ts` | 137 | 配置态类型 | `GameConfig` `MapDef` `MapTileDef` `GhostDef` `UpgradeDefData` |
 | `src/data/load.ts` | 172 | 加载 / 旧草稿结构归一化 / 导入导出 | `CONFIG` `CONFIG_SOURCE` `defaultConfig()` `parseConfig()` `readDraft()` `saveDraft()` `exportConfig()` `activeMap()` |
-| `src/data/validate.ts` | 296 | 唯一的不变量校验实现（编辑器与运行时共用） | `validateConfig()` `ConfigIssue` |
-| `src/editor/*.ts` | 2121 | 可视化配置台（外壳 / 状态 / 字段 / 表格 / 地图 / 全局 / 搜索 / CSS） | `store.ts` `schema.ts` `fields.ts` `tables.ts` `mapview.ts` `global.ts` `search.ts` `main.ts` `editor.css` |
+| `src/data/validate.ts` | 327 | 唯一的不变量校验实现（编辑器与运行时共用），含 `art/` 路径与 `assets.diceFaces` 校验 | `validateConfig()` `ConfigIssue` `ART_PATH_RE` |
+| `vite.config.ts` | 210 | Vite 构建 + dev server 中间件 `/__assets/list·upload·rename·delete`（批量导入写 `public/art/**`，`watch.ignored` 屏蔽 art 热重载） | `assetApiPlugin()` |
+| `src/editor/*.ts` | 3011 | 可视化配置台（外壳 / 状态 / 字段 / 表格 / 地图 / 全局 / 资源库 / 搜索 / CSS） | `store.ts` `schema.ts` `fields.ts` `tables.ts` `mapview.ts` `global.ts` `assets.ts` `search.ts` `main.ts` `editor.css` |
 | `src/types.ts` | 346 | **全部**运行时类型定义，无逻辑 | `BoardTile` `BoardLootItem` `LootPoolDef/Entry` `TileLootRoll` `RunState` `SaveData` `DiceDef/DiceFace` `DiceColorDef` `TechniqueDef/Condition/FormulaTerm` `CombatState` |
 | `src/config.ts` | 126 | 把 `game.json` 装配成常量名 + 派生函数 | `CONFIG` `ITEMS` `LOOT_POOLS/LOOT_POOL_MAP` `DICE_DEFS/DICE_MAP` `DICE_COLORS` `TECHNIQUES` `BASE` `BOARD` `BARE_DICE` `UPGRADE_DEFS` `diceByIds()` |
 | `src/technique.ts` | 125 | **心法求值纯逻辑**（编辑器预览 + 战斗结算共用） | `rollContext()` `checkCondition()` `evalFormula()` `resolveTechniques()` `conditionLabel()` `formulaLabel()` |
 | `src/loot.ts` | 58 | **搜集掉落预掷纯逻辑**（进图时为每个格子算本局产出） | `weightedPick()` `rollTileLoot()` |
-| `src/spec.ts` | 264 | `GAME_SPEC` 规格文本 + `SPEC_VERSION` | 营地弹窗「规格」按钮读它；**是模板字符串** |
+| `src/spec.ts` | 278 | `GAME_SPEC` 规格文本 + `SPEC_VERSION` | 营地弹窗「规格」按钮读它；**是模板字符串** |
 | `src/state.ts` | 349 | 存档、`G`、派生属性、网格背包算法 | `G` `loadSave()` `saveGame()` `bonuses()` `activeTechniques()` `techniqueSlots()` `placeInBag()` |
 | `src/board.ts` | 352 | 固定地图装配、移动判定、骰池与投掷 | `instantiateBoard()` `curTile()` `observeAround()` `moveOptions()` `blockedOptions()` `equippedDice()` `dicePool()` `combatDicePool()` `rollIconDice()` |
 | `src/combat.ts` | 173 | 战斗状态构造与回合结算（敌我双方掷骰 + 心法触发） | `startCombat()` `rollTurn()` `combatPowerHint()` |
-| `src/render.ts` | 964 | Canvas 世界（**2:1 等距投影**）、地块 / 角色美术、相机、小地图、纸娃娃、命中测试 | `view` `projX()` `projY()` `screenToWorld()` `projectedBounds()` `drawTileArt()` `drawPlayer()` `isPlayerOffscreen()` `focusPlayer()` `drawMoveArrows()` `renderAll()` `pickDoor()` |
+| `src/render.ts` | 1032 | Canvas 世界（**2:1 等距投影**）、地块 / 角色美术、相机、小地图、纸娃娃、命中测试 | `view` `projX()` `projY()` `screenToWorld()` `projectedBounds()` `drawTileArt()` `drawPlayer()` `isPlayerOffscreen()` `focusPlayer()` `drawLinks()` `drawBlockedArrows()` `renderAll()` `pickDoor()` |
 | `public/art/tiles/*.png` | 10 张 | 512×512 透明地块美术（taoyuan / guanghan / leijie / cangjing / kunlun / xianshi / longgong / guanxing / huangquan / xiaoleiyin），台面宽统一 88%、锚点 (0.5, 0.55) | `art/tiles/<名>.png`，由 `game.json` 各地块 `art` 引用 |
 | `public/art/character/player.png` | 1 张 | 370×512 透明玩家立绘（脚底贴下沿） | `layout.board.heroArt` 引用 |
 | `public/art/sky.webp` | 1 张 | 1672×941 场景底图（云端仙山）；渲染时 cover 铺满 + 压暗 / 暗角 | `layout.board.sceneArt` 引用 |
-| `src/ui.ts` | 988 | HUD、血管、弹窗、背包、心法装配、静态骰子、3D 掷骰动画 | `UIActions` `initUI()` `refresh()` `diceSVG()` `showDoorMessage()` `showBag()` `showBase()` `showCombat()` `techniquePanel()` |
+| `public/art/icons\|dice\|scenes/` | 按需创建 | 编辑器「资源」页导入的道具图标 / 骰面 / 背景底图；`art/character/` 与 `art/tiles/` 一并纳入资源库管理 | `assets.diceFaces` 及各条目的 `icon` / `art` 引用 |
+| `src/ui.ts` | 1007 | HUD、血管、弹窗、背包、心法装配、静态骰子、3D 掷骰动画 | `UIActions` `initUI()` `refresh()` `diceSVG()` `showDoorMessage()` `showBag()` `showBase()` `showCombat()` `techniquePanel()` |
 | `src/style.css` | 820 | 全部样式 | 分区注释见下表 |
-| `src/main.ts` | 836 | 流程编排、输入、结算、`UIActions` 实现、调试句柄 | `doMoveRoll()` `stepTo()` `onEnter()` `onTechniqueClick()` `finishRun()` `actions` `boot()` |
+| `src/main.ts` | 867 | 流程编排、输入、结算、`UIActions` 实现、调试句柄 | `doMoveRoll()` `stepTo()` `onEnter()` `onTechniqueClick()` `finishRun()` `actions` `boot()` |
 
 ### 4.1 `style.css` 分区索引（按注释标题定位）
 
@@ -252,7 +254,7 @@ flowchart TD
   - **通行提示**（v0.11）：`DoorDef.message` 多行文本 → 装配进 `BoardDoor.message`。
     `board.ts: blockedOptions()` 列出「看得见且未开启」的门方向（暗门未显现的不列，避免泄露），
     `render.ts` 画琥珀 / 紫虚线箭头 + 「门」圆标 + 目标格虚线框，`pickMoveTarget()` /
-    `pickMoveByDir()` 与骰子托盘都把它们并入候选；`stepTo()` 拦下后调 `ui.ts: showDoorMessage()`
+    `pickMoveByDir()` 都把它们并入候选（移动骰不再有结果托盘）；`stepTo()` 拦下后调 `ui.ts: showDoorMessage()`
     弹出配置文案、开启消耗，材料够还能用 `door-open` 直接在弹窗里开门。
     `message` 留空 → 只 `toast` 一条短提示。投骰后只有门方向可选时 `pendingMp` 不会被清零。
 
@@ -328,7 +330,9 @@ flowchart LR
 
 1. `doMoveRoll()` → `rollResource('move')` → `UI.playDiceRoll({...})`。
    **动画结束后**（`onDone` 回调）才写 `r.pendingMp`、扣灵力、写日志、`UI.refresh()`。
-2. 玩家再选方向：`pickMoveTarget(clientX, clientY)` / `pickMoveByDir()` / 数字键 `1-9`
+   移动骰不弹底部结果托盘（`renderDice()` 对 move 直接隐藏），点数看左上提示；
+   世界里 `drawLinks()` 把当前格相连的可走连线画成蓝色流动虚线 + 呼吸辉光；其余连线默认灰色。
+2. 玩家直接点地块选方向：`pickMoveTarget(clientX, clientY)` / `pickMoveByDir()` / 数字键 `1-9`
    → `stepTo(id)` → 检查 `entryCost()` → 成功则 `visited = true`、`revealAround()`、`onEnter()`。
 
 **没有单路自动移动，没有方向键一步到位。** 移动力不足时，已投出的点数**留在那一格**
@@ -613,6 +617,15 @@ flowchart LR
 6. 「清除游戏存档」清的是**另一套** key `mistfall-save-v1`（玩家进度：探索 / 背包 / 开门 / 心法养成），
    与配置草稿互不影响；共用常量在 `data/keys.ts`。二次确认后 `localStorage.removeItem(SAVE_KEY)`，
    重新打开游戏页即从零开始。游戏页若已开着，需关掉重开（否则内存里的存档会被再写回）。
+7. 「资源」页管理 `public/art/**`：`icons→art/icons`、`dice→art/dice`、`tiles→art/tiles`、
+   `scenes→art/scenes`、`heroes→art/character`；支持拖拽 / 多选批量导入（png / webp / jpg / gif，
+   单文件 ≤30 MB、单批 ≤200 MB，文件名清洗成小写 `[a-z0-9_-]` 并自动重名加 `-2`），
+   可重命名（自动同步配置中对旧路径的引用）与删除（提示引用数与回退效果）。
+   该写入能力依赖 Vite dev server 的 `/__assets/*` 中间件——请用「启动编辑器.bat」或 `npm run dev` 打开；
+   构建后的静态 `dist/editor/` 只读，资源页会显示提示条。
+   绑定位置：道具 / 敌人 / 心魔的图标列（`icon` 可填字形或 `art/` 图片）、资源页的骰面美术映射
+   （`assets.diceFaces`，按语义类型 attack/defense/move/search/heal/crit/energy）、地图页选中格子的
+   「地块样式」（`tile.art`）、全局页的「角色小人」`layout.board.heroArt` 与「背景底图」`layout.board.sceneArt`。
 
 ---
 
@@ -771,7 +784,7 @@ bat 只是包装：`chcp 65001` → `cd /d %~dp0` → `powershell -NoProfile -Ex
 | 真实异步 PVP | **没有后端**。用配置化的「心魔」代替：`GhostDef` 的强度匹配系数 + 硬上限 + 固定构筑，玩家仍需针对它做决策 | 快照上传 / 匹配换成 Supabase 或 Cloudflare Workers |
 | `道具.xlsx` | 仓库里有这个文件，**未接入**，只是原始策划资料（内容已迁入 `game.json: items`） | 需要时作为配置台导入的数据源 |
 | 配置台 | 纯前端独立页，草稿存 `localStorage`，导出靠下载 / File System Access | 若要做多人协作配置，再考虑后端 |
-| 美术 / 音效 | 地块与玩家立绘已换成 `public/art/` 的图片美术（其余敌人 / 事件 / 道具图标仍是 emoji），无音效；原始素材在 `美术资源/`（未入库依赖） | 后续可按同样方式给敌人 / 道具补图；角色仍只有一张基础立绘，装备分层仅程序角色有 |
+| 美术 / 音效 | 地块、玩家立绘、场景底图已是 `public/art/` 图片美术；道具 / 敌人 / 心魔图标支持字形或 `art/` 图片，骰面支持按语义类型映射美术图（未配时退回 emoji / 字形）；无音效；原始素材在 `美术资源/`（未入库依赖） | 美术资源统一在编辑器「资源」页导入管理；角色仍只有一张基础立绘，装备分层仅程序角色有 |
 | 移动端 | 只在 `@media (max-width: 760px)` 保证不溢出 / 不重叠，**未专门适配触屏** | 真机适配、指针事件与手势 |
 | 平衡 | 数值集中在 `game.json`，只做了一轮手感下调 | 按固定关卡逐层编排 + 实机多局调参（节奏视图已移除） |
 | 存档 | `localStorage`，无云同步、无账号 | 同上，随后端一起做 |
@@ -815,6 +828,8 @@ bat 只是包装：`chcp 65001` → `cd /d %~dp0` → `powershell -NoProfile -Ex
 | `0.17.1-tile-spacing-links` | 地块不再贴靠：等距步长 `ISO_X = ART_W × 0.72`（`screenToWorld` 反解同步）；连线改画在地块美术之上、从台面菱形边缘连到边缘并带端点圆点（颜色 / 门态不变）；导出统一台面宽度为图片宽 88%、台面中心锚点 (0.5,0.55)，消除各地块高低 / 大小不一；`PLATE_HALF_W = ART_W × 0.88 / 2` | 「地块高度不一致、靠在一起；需要通过连线让玩家知道能通向哪里」 |
 | `0.17.2-scene-sky` | `美术资源/gpt生成素材/sky.webp` 复制为 `public/art/sky.webp` 作场景底图；新增 `layout.board.sceneArt`（校验允许 png / webp）；`drawBackdrop()` 按 cover 居中铺满底图并叠压暗（rgba(4,8,12,.58)）+ 径向暗角，保持地块与文字对比度，未配图退回纯色暗底 | 「把 sky.webp 作为场景底图」 |
 | `0.17.3-launcher-autoclose` | `启动游戏.bat` / `启动编辑器.bat` 去掉无条件 `pause`：成功打开网页后批处理直接结束、cmd 窗口自动关闭；只在 `start-game.ps1` 返回非 0 时由 `if errorlevel 1` 进入暂停并提示错误。纯开发体验工具，不改游戏行为 | 「启动器在网页打开之后让 cmd 窗口自动关闭」 |
+| `0.18.0-asset-library` | **编辑器资源管理**：新增「资源」页（`src/editor/assets.ts`）与 Vite dev 中间件 `/__assets/list·upload·rename·delete`（写 `public/art/{icons,dice,tiles,scenes,character}`，批量导入 / 重命名同步引用 / 删除提示引用）；`GameConfig.assets.diceFaces` 按语义类型映射骰面图，`icon` 支持 `art/` 路径（`ui.ts: iconHtml / symbolHtml / diceSVG` 渲染图片，静态骰与 3D 骰面同步换图）；地图页加「地块样式」、全局页加「角色小人 / 背景底图」下拉；道具 / 敌人 / 心魔图标列改资源选择器；`validate.ts` 统一 `ART_PATH_RE` 校验 | 「在编辑器里面加一个资源管理功能，可以从本地批量导入美术资源，在美术资源库里进行管理，道具的图标、骰子的骰面、地块的样式、背景的底图、角色小人，这些美术资源都需要管理」 |
+| `0.18.1-click-move-links` | **移动交互简化 + 连线状态色**：去掉投移动骰后的底部结果托盘（`renderDice()` 对 move 直接隐藏，搜索骰托盘保留），改为直接点相连地块移动；`drawLinks()` 默认连线改灰色，投出移动力后（`pendingMp>0`）与当前格相连的可走连线变蓝并叠加缓慢流动的渐变流光（白色核心最亮、向两侧逐渐减弱回深蓝，约 3.9 秒一轮，从当前格流向目标格；明暗只由位置决定、不再随时间呼吸），移动结束恢复灰色；删除可走方向的箭头 / 数字圆标（`drawMoveArrows()` → `drawBlockedArrows()` 仅保留未开启门的虚线箭头提示） | 「投掷移动骰后把这个弹窗去掉，改成直接点击地块移动，地块之间的连线默认为灰色，投掷移动骰后，与当前地块相连的连线变为蓝色且有流动和呼吸效果，指示这是当前可以移动的方向」；后续微调「流动效果太硬，两个颜色做成渐变过渡、流动速度慢一些」 |
 
 **规律**：几乎每次大改都是「玩家感受」层面的反馈，而不是功能缺失。
 新增功能前先回到 `GAME_SPEC` 的「高层目标」两句话问一遍。

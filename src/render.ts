@@ -41,6 +41,10 @@ const NODE_ICON_COLOR: Record<TileKind, string> = {
   event: '#a3efe4', gate: '#ffc2a1', extract: '#bdf5b8',
 };
 const DOOR_COLOR: Record<DoorKind, string> = { normal: '#d9a45e', secret: '#a98bd6' };
+// 连线描边：对应内线颜色加深 60%（蓝 / 灰 / 门色）
+const LINK_EDGE_BLUE = 'rgb(48,76,102)';
+const LINK_EDGE_GRAY = 'rgb(60,64,69)';
+const DOOR_EDGE: Record<DoorKind, string> = { normal: '#574226', secret: '#443856' };
 
 // ---------------------------------------------------------------- 等距美术
 /** 地块美术是 2:1 菱形台面的立体小景：方形图片、台面中心在 (0.5, 0.55)，
@@ -455,6 +459,8 @@ function diamondEdge(dx: number, dy: number): number {
 /** 连线画在地块之上、从台面边缘到台面边缘：玩家一眼能看出哪两块地相通 */
 function drawLinks(): void {
   const r = G.run;
+  const cur = r.active && r.pendingMp > 0 ? r.cur : -1;
+  const now = performance.now();
   for (const t of r.board) {
     for (const id of t.links) {
       if (id <= t.id) continue;
@@ -473,20 +479,65 @@ function drawLinks(): void {
       const ax = px + ux * r0, ay = py + uy * r0;
       const bx = qx - ux * r1, by = qy - uy * r1;
       const d = doorForLink(t.id, id);
+      const blocked = !!d && !d.opened;
+      // 投出移动力后：与当前格相连、可走的连线变蓝（流动流光），指示当前可移动方向
+      const activeLink = cur >= 0 && !blocked && (t.id === cur || id === cur);
       wctx.save();
       wctx.lineCap = 'round';
-      wctx.strokeStyle = 'rgba(4,10,14,.88)';
-      wctx.lineWidth = 9 * view.scale;
+      // 描边用同色系加深 30% 的颜色，不再用黑色
+      wctx.strokeStyle = activeLink ? LINK_EDGE_BLUE : blocked ? DOOR_EDGE[d.kind] : LINK_EDGE_GRAY;
+      wctx.lineWidth = 5 * view.scale;
       wctx.beginPath(); wctx.moveTo(ax, ay); wctx.lineTo(bx, by); wctx.stroke();
-      wctx.strokeStyle = d && !d.opened ? `${DOOR_COLOR[d.kind]}cc` : 'rgba(120,205,200,.78)';
-      wctx.lineWidth = 2.2 * view.scale;
-      wctx.beginPath(); wctx.moveTo(ax, ay); wctx.lineTo(bx, by); wctx.stroke();
-      // 两端各点一个小圆点，明确「这条线连到这两块地」
-      wctx.fillStyle = wctx.strokeStyle;
-      for (const [ex, ey] of [[ax, ay], [bx, by]]) {
-        wctx.beginPath();
-        wctx.arc(ex, ey, 3 * view.scale, 0, Math.PI * 2);
-        wctx.fill();
+      if (activeLink) {
+        // 流动方向一律从当前格指向目标格
+        const [sx0, sy0, ex0, ey0] = t.id === cur ? [ax, ay, bx, by] : [bx, by, ax, ay];
+        // 静态底光：不再随时间明暗呼吸，明暗只由流光的位置决定
+        wctx.save();
+        wctx.shadowColor = 'rgba(74,163,255,.55)';
+        wctx.shadowBlur = 10 * view.scale;
+        wctx.strokeStyle = 'rgba(74,163,255,.38)';
+        wctx.lineWidth = 5.5 * view.scale;
+        wctx.beginPath(); wctx.moveTo(sx0, sy0); wctx.lineTo(ex0, ey0); wctx.stroke();
+        wctx.restore();
+        wctx.strokeStyle = 'rgba(120,190,255,.68)';
+        wctx.lineWidth = 3 * view.scale;
+        wctx.beginPath(); wctx.moveTo(sx0, sy0); wctx.lineTo(ex0, ey0); wctx.stroke();
+        // 流动亮带：白色核心最亮，向两侧平滑减弱回深蓝；约 3.9 秒流完一轮
+        const flow = wctx.createLinearGradient(sx0, sy0, ex0, ey0);
+        const phase = ((now / 3900) + t.id * 0.13) % 1;
+        const steps = 28;
+        for (let i = 0; i <= steps; i++) {
+          const u = i / steps;
+          const wave = 0.5 + 0.5 * Math.sin((u - phase) * Math.PI * 2);
+          const k = Math.pow(wave, 1.8);   // 峰值收窄：只有白芯最亮，两侧渐弱
+          const rC = Math.round(74 + (255 - 74) * k);
+          const gC = Math.round(163 + (255 - 163) * k);
+          const bC = 255;
+          flow.addColorStop(u, `rgba(${rC},${gC},${bC},${0.08 + 0.84 * k})`);
+        }
+        wctx.save();
+        wctx.strokeStyle = flow;
+        wctx.lineWidth = 2.4 * view.scale;
+        wctx.beginPath(); wctx.moveTo(sx0, sy0); wctx.lineTo(ex0, ey0); wctx.stroke();
+        wctx.restore();
+        wctx.fillStyle = 'rgba(120,190,255,.78)';
+        for (const [ex, ey] of [[sx0, sy0], [ex0, ey0]]) {
+          wctx.beginPath();
+          wctx.arc(ex, ey, 3.4 * view.scale, 0, Math.PI * 2);
+          wctx.fill();
+        }
+      } else {
+        // 默认灰色；未开启的门保持金 / 紫色
+        wctx.strokeStyle = blocked ? `${DOOR_COLOR[d.kind]}cc` : 'rgba(150,160,172,.55)';
+        wctx.lineWidth = 2.2 * view.scale;
+        wctx.beginPath(); wctx.moveTo(ax, ay); wctx.lineTo(bx, by); wctx.stroke();
+        // 两端各点一个小圆点，明确「这条线连到这两块地」
+        wctx.fillStyle = blocked ? wctx.strokeStyle : 'rgba(150,160,172,.55)';
+        for (const [ex, ey] of [[ax, ay], [bx, by]]) {
+          wctx.beginPath();
+          wctx.arc(ex, ey, 3 * view.scale, 0, Math.PI * 2);
+          wctx.fill();
+        }
       }
       wctx.restore();
     }
@@ -704,50 +755,13 @@ function lerpScreen(a: { x: number; y: number }, b: { x: number; y: number }, t:
   return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
 }
 
-function drawMoveArrows(): void {
+function drawBlockedArrows(): void {
   const r = G.run;
   if (r.pendingMp <= 0) return;
   const from = curTile();
   const p0 = { x: sx(from.x, from.y), y: sy(from.x, from.y) };
 
-  moveOptions().forEach((o, i) => {
-    const to = r.board[o.id];
-    const p1 = { x: sx(to.x, to.y), y: sy(to.x, to.y) };
-    const tail = lerpScreen(p0, p1, 0.2);
-    const head = lerpScreen(p0, p1, 0.78);
-    const ok = r.pendingMp >= o.cost;
-    const color = ok ? '#57d9c8' : '#ff7a72';
-
-    wctx.save();
-    wctx.strokeStyle = color;
-    wctx.lineWidth = 3;
-    wctx.beginPath();
-    wctx.moveTo(tail.x, tail.y);
-    wctx.lineTo(head.x, head.y);
-    wctx.stroke();
-
-    wctx.beginPath();
-    wctx.arc(head.x, head.y, 21, 0, Math.PI * 2);
-    wctx.fillStyle = 'rgba(6,14,19,.94)';
-    wctx.fill();
-    wctx.stroke();
-    wctx.fillStyle = color;
-    wctx.font = 'bold 17px "Segoe UI", sans-serif';
-    wctx.textAlign = 'center'; wctx.textBaseline = 'middle';
-    wctx.fillText(String(o.cost), head.x, head.y + 1);
-
-    wctx.font = '12px "Segoe UI", sans-serif';
-    wctx.fillStyle = SCENE_TEXT;
-    wctx.fillText(`${i + 1}`, head.x + 20, head.y - 20);
-
-    wctx.globalAlpha = 0.32;
-    wctx.strokeStyle = color;
-    wctx.lineWidth = 2;
-    diamondPath(wctx, p1.x, p1.y, PLATE_HALF_W * view.scale + 4, PLATE_HALF_H * view.scale + 4);
-    wctx.stroke();
-    wctx.restore();
-  });
-
+  // 可走方向由 drawLinks() 的蓝色流动连线指示；这里只画被门挡住的方向。
   // 被门挡住的方向也画出来（琥珀 / 紫虚线 + 门字），玩家点它才算「尝试通过」，
   // 会弹出门配置里的提示；不给这个标记，玩家根本不知道自己被什么挡了。
   blockedOptions().forEach((o, i) => {
@@ -849,7 +863,7 @@ export function renderWorld(): void {
     drawTileUI(t, t.id === r.cur);
   }
 
-  drawMoveArrows();
+  drawBlockedArrows();
 }
 
 // ---------------------------------------------------------------- 小地图（全图概览）
@@ -982,7 +996,7 @@ export function pickDoor(clientX: number, clientY: number): string | null {
   return best;
 }
 
-/** 点击位置落在哪个可移动的相邻格上（箭头或格子本身） */
+/** 点击位置落在哪个可移动的相邻格上（格子本身或连线方向） */
 export function pickMoveTarget(clientX: number, clientY: number): number | null {
   if (!G.run.active || G.run.pendingMp <= 0) return null;
   const p = screenToWorld(clientX, clientY);

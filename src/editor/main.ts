@@ -17,11 +17,15 @@ import { validateConfig } from '../data/validate';
 import { saveDraft } from '../data/load';
 import { SAVE_KEY } from '../data/keys';
 import { initSearch } from './search';
+import {
+  renderAssets, bindAssetsPage, handleAssetsClick, initAssets, setAssetToast, assetCount,
+} from './assets';
 
 const $ = (id: string) => document.getElementById(id)!;
 const NAV = [
   { key: 'map', label: '地图', group: '关卡' },
   ...SECTIONS.map(s => ({ key: s.key, label: s.label, group: '内容' })),
+  { key: 'assets', label: '资源', group: '系统' },
   { key: 'global', label: '全局', group: '系统' },
 ];
 
@@ -29,6 +33,7 @@ function currentConfig(): string {
   const p = state.page;
   if (p === 'map') return renderMapPage();
   if (p === 'global') return renderGlobal();
+  if (p === 'assets') return renderAssets();
   return renderTable(p);
 }
 
@@ -102,7 +107,8 @@ function render(): void {
   $('ed-nav').innerHTML = NAV.map((n, i) => {
     const sep = i === 0 || NAV[i - 1].group !== n.group ? `<div class="ed-nav-sep">${n.group}</div>` : '';
     const badge = n.key === 'map' ? state.config.maps.reduce((s, m) => s + m.tiles.length, 0)
-      : (state.config as any)[n.key]?.length ?? '';
+      : n.key === 'assets' ? (assetCount() || '')
+        : (state.config as any)[n.key]?.length ?? '';
     return `${sep}<div class="ed-nav-item ${state.page === n.key ? 'on' : ''}" data-page="${n.key}">
       ${n.label}<span class="badge">${badge}</span></div>`;
   }).join('');
@@ -121,6 +127,7 @@ function render(): void {
     box.addEventListener('scroll', () => onCanvasScroll(box.scrollLeft, box.scrollTop));
     applyCanvasZoom();
   }
+  if (state.page === 'assets') bindAssetsPage();
   // 全局搜索跳转后，把命中的那一行滚到视野中间并高亮
   if (state.focusPage === state.page && state.focusId) {
     const row = ($('ed-main').querySelector('.ed-row-focus')
@@ -257,6 +264,7 @@ main.addEventListener('click', e => {
     if (act === 'zoom-out') { zoomCanvas(1 / 1.2); return; }
     if (act === 'zoom-fit') { applyCanvasZoom(true); return; }
     if (act === 'zoom-all') { fitCanvasAll(); return; }
+    if (state.page === 'assets' && handleAssetsClick(act, el.dataset)) return;
     if (handleMapClick(act, el.dataset)) return;
     if (state.page === 'global' && handleGlobalClick(act, el.dataset)) return;
     if (SECTIONS.some(s => s.key === state.page) && handleTableClick(act, el.dataset, state.page)) return;
@@ -385,4 +393,6 @@ main.addEventListener('wheel', e => {
 window.addEventListener('resize', () => { if (state.page === 'map') applyCanvasZoom(); });
 
 initSearch();
+initAssets();
+setAssetToast(toast);
 render();

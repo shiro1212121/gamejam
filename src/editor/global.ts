@@ -1,6 +1,7 @@
 import { state, touch } from './store';
 import { FACE_KINDS, FACE_LABEL, affixOptions, colorOptions, colorLabels } from './schema';
 import { esc, inputHtml, selectHtml } from './fields';
+import { assetSelectHtml, assetPreviewHtml } from './assets';
 
 const BALANCE_LABEL: Record<string, string> = {
   maxHp: '最大生命', manaMax: '初始灵力', manaCostMove: '移动耗灵力', manaCostSearch: '搜集耗灵力',
@@ -74,6 +75,12 @@ export function renderGlobal(): string {
         ${kvCard('布局 · 背包', 'global.layout.bag', c.layout.bag, LAYOUT_LABEL)}
       </div>
     </div>
+    <div class="ed-card" data-global-id="heroArt"><h3>美术资源</h3>
+      <label class="ed-f"><span>角色小人</span>${assetSelectHtml('global.layout.board.heroArt', c.layout.board.heroArt, 'heroes', '（无 · 程序化小人）')}</label>
+      ${c.layout.board.heroArt ? `<div class="ed-art-preview-row">${assetPreviewHtml(c.layout.board.heroArt)}</div>` : ''}
+      <label class="ed-f" style="margin-top:8px"><span>背景底图</span>${assetSelectHtml('global.layout.board.sceneArt', c.layout.board.sceneArt, 'scenes', '（无 · 暗色底）')}</label>
+      ${c.layout.board.sceneArt ? `<div class="ed-art-preview-row">${assetPreviewHtml(c.layout.board.sceneArt, 'ed-art-preview wide')}</div>` : ''}
+      <div class="ed-hint" style="margin-top:8px">地块样式在「地图」页选中格子后设置；道具图标在「道具」页的图标列选择；骰面图在「资源」页映射。更多资源在「资源」页批量导入。</div></div>
     <div class="ed-card" data-global-id="initialStash"><h3>初始装备</h3>
       ${inputHtml('global.balance.initialStash', c.balance.initialStash, 'idlist', 'style="width:100%"')}
       <div class="ed-hint" style="margin-top:6px">道具 id，逗号分隔。答题结束后发给玩家。</div></div>

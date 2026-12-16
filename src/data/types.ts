@@ -1,5 +1,5 @@
 import type {
-  AffixDef, DiceColorDef, DiceDef, DoorCost, DoorKind, EnemyDef, EventDef, ItemDef,
+  AffixDef, DiceColorDef, DiceDef, DoorCost, DoorKind, EnemyDef, EventDef, FaceKind, ItemDef,
   LootPoolDef, Rarity, RingDef, TechniqueDef, TileKind, TileLootRoll,
 } from '../types';
 
@@ -151,6 +151,13 @@ export interface GameConfig {
   ghosts: GhostDef[];
   events: EventDef[];
   maps: MapDef[];
+  /**
+   * 美术资源映射：骰面按语义图标（attack/defense/…）指向 public 下的图片路径。
+   * 骰面的语义 kind 仍写在 dice faces 的 icon 字段里（战斗逻辑依赖它），这里只换显示图。
+   */
+  assets?: {
+    diceFaces?: Partial<Record<FaceKind, string>>;
+  };
 }
 
 export { type Rarity };

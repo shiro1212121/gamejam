@@ -3,6 +3,7 @@ import {
   TILE_KINDS, KIND_LABEL, KIND_COLOR, refOptions, itemOptions, poolOptions, poolLabels,
 } from './schema';
 import { esc, inputHtml, selectHtml, textareaHtml } from './fields';
+import { assetSelectHtml, assetPreviewHtml } from './assets';
 import type { DoorDef, MapTileDef } from '../data/types';
 
 const CW = 118, CH = 84, PX = 48, PY = 42, NW = 100, NH = 60;
@@ -395,6 +396,8 @@ export function renderProps(): string {
     <label class="ed-f"><span>行 row</span>${inputHtml('tile.row', t.row, 'number')}</label>
     <label class="ed-f"><span>圈层 ring</span>${inputHtml('tile.ring', t.ring, 'number')}</label>
     <label class="ed-f"><span>类型 kind</span>${selectHtml('tile.kind', t.kind, TILE_KINDS, 'text', KIND_LABEL)}</label>
+    <label class="ed-f"><span>地块样式</span>${assetSelectHtml('tile.art', t.art, 'tiles', '（无 · 用默认样式）')}</label>
+    ${t.art ? `<div class="ed-art-preview-row">${assetPreviewHtml(t.art, 'ed-art-preview tile')}</div>` : ''}
     <label class="ed-f"><span>移动消耗</span>${inputHtml('tile.moveCost', t.moveCost, 'number')}</label>
     <label class="ed-f" title="仅编辑器标记：把只有一个相邻格的端点画成紫色虚线，不影响通行（所有连线都双向可走）"><span>支线端点</span>${inputHtml('tile.pocket', t.pocket, 'bool')}</label>
     ${refs.length ? `<label class="ed-f"><span>引用 refId</span>${selectHtml('tile.refId', t.refId || '', [''].concat(refs), 'optional')}</label>` : ''}

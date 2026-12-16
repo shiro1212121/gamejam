@@ -1,7 +1,7 @@
 import {
   AFFIX_MAP, BASE, DICE_MAP, DICE_TYPE_LABEL, EQUIP_SLOTS, EVENTS, EVENT_MAP,
-  FACE_ICON, FACE_LABEL, ITEM_MAP, QUIZ, RINGS, SLOT_LABEL, TECHNIQUES, TECHNIQUE_MAP,
-  UPGRADE_DEFS, itemSize,
+  DICE_FACE_ART, FACE_ICON, FACE_LABEL, ITEM_MAP, QUIZ, RINGS, SLOT_LABEL, TECHNIQUES, TECHNIQUE_MAP,
+  UPGRADE_DEFS, assetUrl, faceKindOfGlyph, itemSize,
 } from './config';
 import { conditionLabel, effectLabel } from './technique';
 import { GAME_SPEC, SPEC_VERSION } from './spec';
@@ -10,8 +10,8 @@ import {
   canFitItem, defOf, hasDoorCost, playerPower, rareShare, techniqueSlots, upgradeCapReached, vaultSlots,
 } from './state';
 import {
-  adjacentDoors, blockedOptions, combatDicePool, curTile, dicePool, doorCostLabel, entryCost,
-  moveOptions, pendingDiscoverDoor, ringName,
+  adjacentDoors, combatDicePool, curTile, dicePool, doorCostLabel, entryCost,
+  pendingDiscoverDoor, ringName,
 } from './board';
 import { isPlayerOffscreen, renderAll, renderPaperdoll } from './render';
 import type {
@@ -59,6 +59,13 @@ let tipEl: HTMLDivElement | null = null;
 
 const $ = (id: string) => document.getElementById(id)!;
 const esc = (s: string) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/** 图标字段：art/... 渲染成图片，其余按原来的字形符号输出 */
+function iconHtml(icon: string): string {
+  if (icon && icon.startsWith('art/')) {
+    return `<img class="art-icon" src="${esc(assetUrl(icon))}" alt="" draggable="false">`;
+  }
+  return esc(icon || '');
+}
 
 export function setSelectedRing(r: number): void { selectedRing = r; }
 export function getSelectedRing(): number { return selectedRing; }
@@ -252,9 +259,25 @@ export function diceSVG(icon: string, dim = false): string {
     <polyline points="16,30 32,14 88,14" fill="none" stroke="rgba(255,235,180,.34)" stroke-width="1.2"/>
     <text x="52" y="22" text-anchor="middle" dominant-baseline="central" font-size="9" fill="${edge}" fill-opacity=".8">◈</text>
     <text x="80" y="50" text-anchor="middle" dominant-baseline="central" font-size="9" fill="${edge}" fill-opacity=".7">⌁</text>
-    <text class="dice-symbol" x="44" y="58" text-anchor="middle" dominant-baseline="central"
-      font-size="30" font-weight="700" fill="url(#gd${id})" stroke="rgba(0,0,0,.6)" stroke-width=".9" paint-order="stroke">${icon}</text>
+    ${(() => {
+      const kind = faceKindOfGlyph(icon);
+      const art = kind ? DICE_FACE_ART[kind] : undefined;
+      if (art) {
+        return `<image href="${esc(assetUrl(art))}" x="24" y="38" width="40" height="40"
+          preserveAspectRatio="xMidYMid meet" opacity="${dim ? '.55' : '1'}"/>`;
+      }
+      return `<text class="dice-symbol" x="44" y="58" text-anchor="middle" dominant-baseline="central"
+        font-size="30" font-weight="700" fill="url(#gd${id})" stroke="rgba(0,0,0,.6)" stroke-width=".9" paint-order="stroke">${icon}</text>`;
+    })()}
   </svg>`;
+}
+
+/** 3D 骰子某一面的内容：配置了骰面美术就用图片，否则用符号 */
+function symbolHtml(sym: string): string {
+  const kind = faceKindOfGlyph(sym);
+  const art = kind ? DICE_FACE_ART[kind] : undefined;
+  if (art) return `<img class="d3-art" src="${esc(assetUrl(art))}" alt="" draggable="false">`;
+  return esc(sym);
 }
 
 // ---------------------------------------------------------------- 掷骰动画（CSS 3D 六面骰）
@@ -300,7 +323,7 @@ function sixFaces(v?: RollDieView): string[] {
  *  翻滚期间正面留空、其余面显示随机符号；停稳后正面才「漏出」结果图标。 */
 function d6CubeHTML(delayMs: number, rand: () => string): string {
   return `<div class="d3-scene"><div class="d3-cube" style="animation-delay:${delayMs}ms">${
-    D6_FACES.map((c, i) => `<div class="d3-face ${c}"><span class="d3-sym">${i === 0 ? '' : rand()}</span></div>`).join('')
+    D6_FACES.map((c, i) => `<div class="d3-face ${c}"><span class="d3-sym">${i === 0 ? '' : symbolHtml(rand())}</span></div>`).join('')
   }</div></div>`;
 }
 
@@ -324,7 +347,7 @@ function revealDie(i: number): void {
   }
   el.querySelectorAll<HTMLElement>('.d3-sym').forEach((s, j) => {
     const sym = faces[j] || '·';
-    s.textContent = sym;
+    s.innerHTML = symbolHtml(sym);
     s.parentElement?.classList.toggle('d3-blank', sym === '·');
   });
   el.classList.remove('rolling');
@@ -417,7 +440,7 @@ export function playDiceRoll(o: DiceRollAnim): void {
   let gap = 55;
   const flick = (): void => {
     host.querySelectorAll<HTMLElement>('.roll-die.rolling').forEach(el => {
-      el.querySelectorAll<HTMLElement>('.d3-face:not(.front) .d3-sym').forEach(s => { s.textContent = rand(); });
+      el.querySelectorAll<HTMLElement>('.d3-face:not(.front) .d3-sym').forEach(s => { s.innerHTML = symbolHtml(rand()); });
     });
     gap = Math.min(280, gap * 1.2);
     rollTimers.push(window.setTimeout(flick, gap));
@@ -444,7 +467,7 @@ export function showLootTips(defIds: string[]): void {
     const sub = d.kind === 'consumable'
       ? '已使用 · 回复灵力'
       : `占 ${sz.w}×${sz.h} 格 · 已放入背包`;
-    el.innerHTML = `<span class="lt-icon">${d.icon}</span><span class="lt-txt">获得了 <b>${esc(d.name)}</b><small>${sub}</small></span>`;
+    el.innerHTML = `<span class="lt-icon">${iconHtml(d.icon)}</span><span class="lt-txt">获得了 <b>${esc(d.name)}</b><small>${sub}</small></span>`;
     host.appendChild(el);
     window.setTimeout(() => {
       el.classList.add('out');
@@ -506,10 +529,10 @@ export function renderHUD(): void {
     ? (rolling
       ? '骰子还在翻滚…'
       : pending
-        ? `已投出 ${r.pendingMp} 点移动力 · 现在选一个方向：点箭头 / 数字键 / 方向键`
+        ? `已投出 ${r.pendingMp} 点移动力 · 点蓝色连线相连的地块移动（数字键 / 方向键也行）`
         : r.mana <= 0
           ? '灵力已耗尽 · 每动一次都会掉血，快找灵力丹或撤离'
-          : '① 点左下角圆形「移动」投移动骰 → ② 看「移 N」选方向 · 搜集按 F · B 开背包')
+          : '① 点左下角圆形「移动」投移动骰 → ② 点相连地块移动 · 搜集按 F · B 开背包')
     : '在营地里配置装备与词条，然后进入棋盘';
 
   // 骰池速览
@@ -532,35 +555,28 @@ export function renderHUD(): void {
 export function renderDice(): void {
   const el = $('dice-tray');
   const r = G.run;
-  if (!r.active || !r.lastRoll) { el.innerHTML = ''; el.classList.remove('show'); return; }
+  // 移动骰不再弹底部托盘：掷骰动画给出点数，左上提示 + 世界里变蓝的连线指示可走方向，直接点地块移动
+  if (!r.active || !r.lastRoll || r.lastRoll.type === 'move') {
+    el.innerHTML = '';
+    el.classList.remove('show');
+    return;
+  }
   const rl = r.lastRoll;
-  const isMove = rl.type === 'move';
   const dice = rl.dice.map(d =>
     `<span class="dt-die ${d.hit ? 'hit' : 'miss'}" style="--dc:${d.color}">
       ${diceSVG(d.icon, !d.hit)}<small>${esc(d.name)}</small></span>`).join('');
-  const opts = isMove && r.pendingMp > 0 ? moveOptions() : [];
-  const blocked = isMove && r.pendingMp > 0 ? blockedOptions() : [];
-  const picks = opts.map((o, i) =>
-    `<button class="dt-pick ${r.pendingMp >= o.cost ? '' : 'short'}" data-act="pick-move" data-val="${o.id}">
-      ${i + 1}·${o.label}<b>${r.pendingMp >= o.cost ? `移 ${o.cost}` : `还差${o.cost - r.pendingMp}`}</b>
-    </button>`).join('') + blocked.map((o, i) =>
-    `<button class="dt-pick locked" data-act="pick-move" data-val="${o.id}">
-      ${opts.length + i + 1}·${o.label}<b>门 · 未开启</b>
-    </button>`).join('');
 
   el.innerHTML = `<div class="dt-inner">
     <div class="dt-head">
-      <span class="dt-tag ${isMove ? 'mv' : 'sc'}">${isMove ? '移动骰' : '搜集骰'}</span>
-      <span class="dt-total">${isMove ? '移动力' : '搜集进度'} <b>+${rl.total}</b></span>
+      <span class="dt-tag sc">搜集骰</span>
+      <span class="dt-total">搜集进度 <b>+${rl.total}</b></span>
       <span class="dt-note">${esc(rl.note)}</span>
     </div>
     <div class="dt-dice">${dice}</div>
     ${rl.found && rl.found.length ? `<div class="dt-found">${rl.found.map(id => {
       const d = ITEM_MAP[id];
-      return `<span class="dt-found-item" data-rarity="${d.rarity}">${d.icon} ${esc(d.name)}</span>`;
+      return `<span class="dt-found-item" data-rarity="${d.rarity}">${iconHtml(d.icon)} ${esc(d.name)}</span>`;
     }).join('')}</div>` : ''}
-    ${isMove && r.pendingMp > 0 ? `<div class="dt-choose">▼ 现在选一个方向进入 · 未进入的格子只看得到「移 N」</div>` : ''}
-    ${picks ? `<div class="dt-picks">${picks}</div>` : ''}
   </div>`;
   el.classList.add('show');
 }
@@ -586,7 +602,7 @@ export function renderTileCard(): void {
       const d = ITEM_MAP[l.id];
       const sz = itemSize(d);
       const dropped = l.need <= t.searchProgress;
-      return `<div class="tc-item ${dropped ? 'dropped' : ''}"><span>${d.icon}</span><span class="nm">${esc(d.name)}${l.count > 1 ? ` <em>×${l.count}</em>` : ''}${d.manaRestore ? ` <em>+${d.manaRestore} 灵力</em>` : d.kind === 'consumable' ? '' : ` <i class="sz">${sz.w}×${sz.h}</i>`}</span><span class="need">${dropped ? '可捡' : l.need}</span></div>`;
+      return `<div class="tc-item ${dropped ? 'dropped' : ''}"><span>${iconHtml(d.icon)}</span><span class="nm">${esc(d.name)}${l.count > 1 ? ` <em>×${l.count}</em>` : ''}${d.manaRestore ? ` <em>+${d.manaRestore} 灵力</em>` : d.kind === 'consumable' ? '' : ` <i class="sz">${sz.w}×${sz.h}</i>`}</span><span class="need">${dropped ? '可捡' : l.need}</span></div>`;
     }).join('')
     : `<div class="dim" style="font-size:10.5px">${hiddenDoor ? `东西搜空了，但墙缝里似乎藏着什么——继续搜集找出来（${hiddenDoor.discoverProgress} / ${hiddenDoor.searchNeed}）。` : t.found.length ? '已经搜空了。' : '这一格没有东西。'}</div>`;
 
@@ -646,7 +662,7 @@ function bagItemHTML(inst: ItemInstance): string {
       data-item="${inst.uid}" data-act="equip" data-val="${inst.uid}"
       style="left:calc(${x} * var(--cell) + 3px);top:calc(${y} * var(--cell) + 3px);
              width:calc(${w} * var(--cell) - 6px);height:calc(${h} * var(--cell) - 6px)">
-    <span class="bi-icon">${d.icon}</span>
+    <span class="bi-icon">${iconHtml(d.icon)}</span>
     ${w > 1 || h > 1 ? `<span class="bi-name">${esc(d.name)}</span>` : ''}
     <span class="bi-size">${w}×${h}</span>
     ${eq ? '<span class="bi-eq">E</span>' : ''}
@@ -687,7 +703,7 @@ export function showBag(): void {
         <b>⚠ 背包放不下 ${stuck.length} 件东西</b>
         <div class="bn-list">${stuck.map(id => {
           const d = ITEM_MAP[id]; const sz = itemSize(d);
-          return `<span data-rarity="${d.rarity}">${d.icon} ${esc(d.name)} <em>${sz.w}×${sz.h}</em></span>`;
+          return `<span data-rarity="${d.rarity}">${iconHtml(d.icon)} ${esc(d.name)} <em>${sz.w}×${sz.h}</em></span>`;
         }).join('')}</div>
         <p>它们还留在原地，回来也还能捡。现在可以：点物品右上角 ✕ 丢掉几件、点「整理背包」把大件重排出连续空位，
         再点「捡起留在原地的东西」。或直接关掉，先往前走。</p>
@@ -701,7 +717,7 @@ export function showBag(): void {
     const uid = r.active ? r.equipped[s] : null;
     const inst = uid ? r.bag.find(i => i.uid === uid) : null;
     const d = inst ? defOf(inst) : null;
-    return `<div class="eslot ${d ? 'filled' : ''}" ${d ? `data-act="unequip" data-val="${s}" data-item="${inst!.uid}"` : ''}><b>${SLOT_LABEL[s]}</b>${d ? `${d.icon} ${esc(d.name)}` : '空'}</div>`;
+    return `<div class="eslot ${d ? 'filled' : ''}" ${d ? `data-act="unequip" data-val="${s}" data-item="${inst!.uid}"` : ''}><b>${SLOT_LABEL[s]}</b>${d ? `${iconHtml(d.icon)} ${esc(d.name)}` : '空'}</div>`;
   }).join('');
 
   const ids = availableAffixes();
@@ -792,7 +808,7 @@ function itemChips(list: ItemInstance[], act: string, empty: string): string {
       : d.kind === 'consumable' ? `消耗品 · +${d.manaRestore} 灵力`
         : `${SLOT_LABEL[d.slot!] || '装备'} · ${diceSummary(d)} · ${sz.w}×${sz.h}`;
     return `<div class="itemchip" data-rarity="${d.rarity}" data-item="${i.uid}" data-act="${act}" data-val="${i.uid}">
-      <span class="ic">${d.icon}</span><span class="meta"><b>${esc(d.name)}</b><small>${meta}</small></span></div>`;
+      <span class="ic">${iconHtml(d.icon)}</span><span class="meta"><b>${esc(d.name)}</b><small>${meta}</small></span></div>`;
   }).join('')}</div>`;
 }
 
@@ -927,7 +943,7 @@ export function showCombat(s: CombatState): void {
       <div class="fighter"><div class="nm"><b>你</b><small>${r.hp}/${r.maxHp} HP${s.playerShield ? ` · ${s.playerShield} 护盾` : ''}</small></div>
         <div class="hpbar"><i style="width:${php}%"></i></div></div>
       <span class="vs">VS</span>
-      <div class="fighter"><div class="nm"><b>${s.enemyIcon} ${esc(s.enemyName)}</b><small>${s.enemyHp}/${s.enemyMaxHp} HP</small></div>
+      <div class="fighter"><div class="nm"><b>${iconHtml(s.enemyIcon)} ${esc(s.enemyName)}</b><small>${s.enemyHp}/${s.enemyMaxHp} HP</small></div>
         <div class="hpbar enemy"><i style="width:${ehp}%"></i></div></div>
     </div>
     <div class="dim" style="font-size:10px;margin-bottom:6px">战斗骰池（攻击 ⚔ +1 伤害 / 防御 ⛨ +1 护盾 / 空面无效）：${dicePreview}</div>
