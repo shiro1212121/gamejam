@@ -233,14 +233,19 @@ button:disabled { cursor: not-allowed; opacity: .4; }
 .slot .badge { position: absolute; right: 2px; bottom: 1px; font-size: 8px; color: var(--amber); }
 .slot .lock { position: absolute; inset: 0; display:flex; align-items:center; justify-content:center; background: rgba(4,8,11,.72); color: #43525c; font-size: 12px; }
 
-#equip-slots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+#equip-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
 .eslot {
   border: 1px solid var(--line-soft); border-radius: 5px; padding: 5px 7px;
   font-size: 10px; color: var(--dim); background: rgba(255,255,255,.02); cursor: pointer;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  min-height: 48px; user-select: none; touch-action: none;
 }
 .eslot b { display: block; font-size: 9px; letter-spacing: 1px; color: #55707f; font-weight: 500; }
-.eslot.filled { color: var(--text); border-color: rgba(87,217,200,.4); }
+.eslot.filled { color: var(--text); border-color: rgba(87,217,200,.4); cursor: grab; }
+.eslot .es-main { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+.eslot .es-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eslot .es-main em { font-style: normal; font-size: 9px; color: var(--amber); margin-left: auto; }
+.eslot .es-empty { display: block; margin-top: 2px; color: #3f5563; }
 #paperdoll-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; margin-top: 6px; }
 #paperdoll { width: 96px; height: 96px; }
 
@@ -562,6 +567,7 @@ button:disabled { cursor: not-allowed; opacity: .4; }
 /* ---------- 背包弹窗：网格 + 装备 + 词条 ---------- */
 .bag-layout { display: grid; grid-template-columns: minmax(0, auto) minmax(230px, 1fr); gap: 20px; align-items: start; }
 .bag-left { min-width: 0; }
+.bag-left .eslots { margin-bottom: 4px; }
 .bag-grid-v2 {
   position: relative;
   width: calc(var(--cols) * var(--cell));
@@ -599,7 +605,17 @@ button:disabled { cursor: not-allowed; opacity: .4; }
 .bag-right { min-width: 0; }
 .doll-wrap { display: flex; justify-content: center; padding: 6px; border: 1px solid var(--line-soft); border-radius: 8px; background: radial-gradient(circle, rgba(87,217,200,.09), transparent 70%); }
 #paperdoll { width: 96px; height: 96px; }
-.eslots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; margin-top: 10px; }
+.eslots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin-top: 6px; }
+.bag-item { touch-action: none; user-select: none; }
+.eslot.drop-hover, .bag-grid-v2.drop-hover { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan) inset, 0 0 14px rgba(87,217,200,.35); }
+.drag-ghost {
+  position: fixed; z-index: 9999; pointer-events: none; transform: translate(-50%, -50%);
+  display: flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 6px;
+  border: 1px solid var(--cyan); background: rgba(12,22,30,.94); color: var(--text);
+  font-size: 11px; box-shadow: 0 8px 22px rgba(0,0,0,.55); white-space: nowrap;
+}
+.drag-ghost .dg-ic { font-size: 16px; line-height: 1; }
+body.item-dragging { cursor: grabbing; }
 .affixes { display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow-y: auto; }
 
 .bag-notice {

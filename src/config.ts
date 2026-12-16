@@ -87,7 +87,7 @@ export const BAG = CONFIG.layout.bag;
 
 /**
  * 道具在背包里占几格。可在 ItemDef 上用 w/h 覆盖，默认按类型 / 槽位推断：
- *   衣服(护甲) 2×2 · 剑(武器) 1×2 · 头部 2×1 · 饰品 / 材料 1×1 · 消耗品 0（不占）
+ *   衣服(护甲) 2×2 · 剑(武器) 1×2 · 鞋子 2×1 · 饰品 / 背包道具 / 材料 1×1 · 消耗品 0（不占）
  */
 export function itemSize(d: ItemDef): { w: number; h: number } {
   if (d.w && d.h) return { w: d.w, h: d.h };
@@ -95,7 +95,7 @@ export function itemSize(d: ItemDef): { w: number; h: number } {
   if (d.kind === 'material') return { w: 1, h: 1 };
   if (d.slot === 'armor') return { w: 2, h: 2 };
   if (d.slot === 'weapon') return { w: 1, h: 2 };
-  if (d.slot === 'head') return { w: 2, h: 1 };
+  if (d.slot === 'shoes') return { w: 2, h: 1 };
   return { w: 1, h: 1 };
 }
 
@@ -132,8 +132,8 @@ export const UPGRADE_DEFS: {
 }));
 
 export const SLOT_LABEL: Record<EquipSlot, string> = {
-  weapon: '武器', armor: '护甲', head: '头部', trinket: '饰品',
+  weapon: '武器', armor: '衣服', shoes: '鞋子', trinket: '饰品', backpack: '背包',
 };
-export const EQUIP_SLOTS: EquipSlot[] = ['weapon', 'armor', 'head', 'trinket'];
+export const EQUIP_SLOTS: EquipSlot[] = ['weapon', 'armor', 'shoes', 'trinket', 'backpack'];
 
 export const INITIAL_STASH = BASE.initialStash;

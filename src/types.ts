@@ -1,7 +1,7 @@
 export type Rarity = 'common' | 'rare' | 'epic';
 /** consumable = 搜到即生效的消耗品（灵力丹），不占背包 */
 export type ItemKind = 'equipment' | 'material' | 'consumable';
-export type EquipSlot = 'weapon' | 'armor' | 'head' | 'trinket';
+export type EquipSlot = 'weapon' | 'armor' | 'shoes' | 'trinket' | 'backpack';
 
 /** 骰面图标类型。null / 空面 = 什么都没有 */
 export type FaceKind = 'attack' | 'defense' | 'move' | 'search' | 'heal' | 'crit' | 'energy';
@@ -56,9 +56,12 @@ export interface ItemDef {
   /** 背包网格中占用的宽 / 高（格数）。不填则由 itemSize() 按 kind / slot 推断 */
   w?: number;
   h?: number;
+  /** 仅背包道具（slot = backpack）：装备后把角色背包替换为该列数 × 行数 */
+  bagCols?: number;
+  bagRows?: number;
 }
 
-/** 一个物品实例。x/y 是它在 4×5 背包网格里的左上角坐标 */
+/** 一个物品实例。在背包里时 x/y 是左上角坐标；穿在装备栏里时不占格子、没有坐标 */
 export interface ItemInstance { uid: string; defId: string; x?: number; y?: number; }
 
 export interface AffixStats {
@@ -200,7 +203,7 @@ export interface BoardTile {
   links: number[];
   /** 已探索：本场或以往的探索曾经到过（跨局持久化，回头只需 1 点移动力） */
   explored: boolean;
-  /** 已观察：本场到达某格后，观察半径内的格子被累计标记（不进存档） */
+  /** 已观察：到达某格后观察半径内的格子（跨局持久化，下局仍记得位置但不揭晓内容） */
   observed: boolean;
   /** 未探索时进入所需的移动力 */
   moveCost: number;
@@ -246,6 +249,8 @@ export interface SaveData {
   version: number;
   /** 跨局持久化的已探索地块：地图 id → 配置态格子 id 列表 */
   exploredTiles: Record<string, string[]>;
+  /** 跨局持久化的已观察（看到过、未必探索过）地块：地图 id → 配置态格子 id 列表 */
+  observedTiles: Record<string, string[]>;
   /** 不刷新的库一旦刷出过就跨局耗尽：地图 id → "格子id#配置序号" 列表 */
   exhaustedLoot: Record<string, string[]>;
   /** 已开启过的门跨局永久保留：地图 id → 门的稳定 key（`<host>><to>`）列表 */
@@ -305,7 +310,8 @@ export interface RunState {
   bag: ItemInstance[];
   /** 出发时从保险库带进来的物品 uid */
   broughtUids: string[];
-  equipped: Record<EquipSlot, string | null>;
+  /** 已穿戴的装备（不占背包格；卸下 / 拖出时再处理去留） */
+  equipped: Record<EquipSlot, ItemInstance | null>;
   affixes: string[];
   /** 本局带入的心法 id（局外装配，局内不可换） */
   techniques: string[];

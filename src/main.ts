@@ -1,11 +1,11 @@
 import './style.css';
 import {
-  BASE, BOARD, INITIAL_STASH, ITEM_MAP, QUIZ, RINGS, TECHNIQUE_MAP, UPGRADE_DEFS, fleeCostOf,
+  BASE, BOARD, INITIAL_STASH, ITEM_MAP, QUIZ, RINGS, SLOT_LABEL, TECHNIQUE_MAP, UPGRADE_DEFS, fleeCostOf,
 } from './config';
 import {
-  G, addLog, affixSlots, availableAffixes, bonuses, compactBag, consumeDoorCost, createEmptyRun, defOf,
-  discardFromBag, hasDoorCost, makeItem, markDoorDiscovered, markDoorOpened, markExplored, placeInBag,
-  resetSave, saveGame, techniqueSlots, upgradeCapReached, vaultSlots,
+  G, addLog, affixSlots, availableAffixes, bagCols, bagRows, bonuses, compactBag, consumeDoorCost, createEmptyRun, defOf,
+  dropFromBag, equipFromBag, equippedInstances, equippedSlotOf, hasDoorCost, makeItem, markDoorDiscovered, markDoorOpened,
+  markExplored, placeInBag, resetSave, saveGame, techniqueSlots, unequipSlot, upgradeCapReached, vaultSlots,
 } from './state';
 import {
   blockedOptions, curTile, doorByKey, doorCostLabel, entryCost, instantiateBoard, linkBlocked,
@@ -237,7 +237,7 @@ function stepTo(id: number): void {
   to.explored = true;
   to.moveProgress = 0;
   markExplored(r.mapId, to.defId);   // 已探索跨局持久化：小地图靠它
-  observeAround(to);                 // 已观察是本局累计的：相连 + 十字距离一格
+  observeAround(to);                 // 已观察跨局持久化：相连 + 十字距离一格
   addLog(`移动到（列 ${to.col} · 行 ${to.row}，${ringName(to.ring).split(' · ')[0]}），看清了相连的路和十字方向一格。`);
   onEnter();
 }
@@ -441,7 +441,8 @@ function openDoor(key: string): void {
 function finishRun(outcome: 'success' | 'dead', cause?: DeathCause): void {
   if (!G.run.active) return;
   const r = G.run;
-  const bag = r.bag.slice();
+  // 背包里的 + 穿在装备栏里的（装备栏不占背包格但同样按撤离 / 死亡结算）
+  const bag = r.bag.slice().concat(equippedInstances());
   let matGain = 0;
   const gear = [];
   for (const inst of bag) {
@@ -501,7 +502,7 @@ const actions: UI.UIActions = {
     combat = null; currentEvent = null; fleeCheck = null;
     const run: RunState = instantiateBoard(ring);
     G.run = run;
-    // 保险库 / 初始装备按尺寸自动摆进 4×5 网格，放不下的不带入
+    // 保险库 / 初始装备按尺寸自动摆进默认 3×3 网格，放不下的不带入
     run.bag = [];
     const starters = G.save.vault.length
       ? G.save.vault.slice(0, vaultSlots()).map(i => i.defId)
@@ -509,7 +510,6 @@ const actions: UI.UIActions = {
     let skipped = 0;
     for (const id of starters) if (!placeInBag(id)) skipped += 1;
     run.broughtUids = run.bag.map(i => i.uid);
-    autoEquip();
     G.save.runs += 1;
     saveGame();
     focusPlayer();
@@ -558,26 +558,70 @@ const actions: UI.UIActions = {
     UI.toast('已从保险库取出');
   },
 
-  onEquipClick(uid) {
+  onDropItem(uid, target) {
     if (!G.run.active) return;
+    const eqSlot = equippedSlotOf(uid);
+    if (eqSlot) {
+      if (target === 'ground') {
+        const cur = G.run.equipped[eqSlot];
+        const name = cur ? defOf(cur).name : '装备';
+        const res = unequipSlot(eqSlot, true);
+        if (res.ok) {
+          addLog(`${name} 丢在了脚下。`);
+          UI.toast(`已丢下 ${name}`);
+          if (eqSlot === 'backpack') UI.toast(`背包变为 ${bagCols()}×${bagRows()}`);
+        }
+      } else if (target === 'bag') {
+        const inst = G.run.equipped[eqSlot];
+        const name = inst ? defOf(inst).name : '装备';
+        const res = unequipSlot(eqSlot);
+        if (res.ok) {
+          addLog(`卸下 ${name}${res.dropped.length ? '（背包放不下，丢在了脚下）' : '，放回背包'}。`);
+          if (eqSlot === 'backpack') UI.toast(`背包变为 ${bagCols()}×${bagRows()}`);
+        }
+      }
+      UI.refresh();
+      return;
+    }
     const inst = G.run.bag.find(i => i.uid === uid);
     if (!inst) return;
     const d = defOf(inst);
-    if (d.kind !== 'equipment' || !d.slot) { UI.toast('养成材料在撤离时自动折算'); return; }
-    const slot = d.slot;
-    if (G.run.equipped[slot] === uid) {
-      G.run.equipped[slot] = null;
-      addLog(`卸下 ${d.name}。`);
-    } else {
-      G.run.equipped[slot] = uid;
-      addLog(`装备 ${d.name}（${(d.diceIds || []).length} 枚骰子），形象变了。`, 'good');
+    if (target === 'ground') {
+      const out = dropFromBag(uid);
+      if (out) {
+        addLog(`${d.name} 丢在了脚下，回来还能捡。`, 'bad');
+        UI.toast(`已丢下 ${d.name}`);
+      }
+      UI.refresh();
+      return;
+    }
+    if (typeof target === 'string' && target !== 'bag') {
+      if (d.slot !== target) {
+        UI.toast(`${d.name} 不能放进${SLOT_LABEL[target]}栏`);
+        return;
+      }
+      const res = equipFromBag(uid, target);
+      if (!res.ok) return;
+      if (target === 'backpack') {
+        addLog(`装备 ${d.name}，背包变为 ${bagCols()}×${bagRows()}${res.dropped.length ? `，${res.dropped.length} 件放不下的道具丢在了脚下` : ''}。`, 'good');
+        UI.toast(`背包变为 ${bagCols()}×${bagRows()}`);
+      } else {
+        addLog(`装备 ${d.name}（${(d.diceIds || []).length} 枚骰子），形象变了。${res.dropped.length ? '换下的装备放不下，丢在了脚下。' : ''}`, 'good');
+      }
     }
     UI.refresh();
   },
 
   onUnequip(slot) {
     if (!G.run.active) return;
-    G.run.equipped[slot as EquipSlot] = null;
+    const inst = G.run.equipped[slot];
+    if (!inst) return;
+    const name = defOf(inst).name;
+    const res = unequipSlot(slot);
+    if (res.ok) {
+      addLog(`卸下 ${name}${res.dropped.length ? '，背包放不下的东西丢在了脚下' : ''}。`);
+      if (slot === 'backpack') UI.toast(`背包变为 ${bagCols()}×${bagRows()}`);
+    }
     UI.refresh();
   },
 
@@ -738,9 +782,10 @@ const actions: UI.UIActions = {
     const inst = G.run.bag.find(i => i.uid === uid);
     if (!inst) return;
     const d = defOf(inst);
-    discardFromBag(uid);
-    addLog(`丢弃了 ${d.name}，空出了格子。`, 'bad');
-    UI.toast(`已丢弃 ${d.name}`);
+    const out = dropFromBag(uid);
+    if (!out) return;
+    addLog(`把 ${d.name} 丢在了脚下，空出了格子。`, 'bad');
+    UI.toast(`已丢下 ${d.name} · 回来还能捡`);
     UI.refresh();
   },
 
@@ -771,14 +816,6 @@ const actions: UI.UIActions = {
   onShowSpec() { UI.showSpec(); },
   onFocus() { focusPlayer(); UI.refresh(); UI.toast('镜头回到角色'); },
 };
-
-function autoEquip(): void {
-  for (const inst of G.run.bag) {
-    const d = defOf(inst);
-    if (d.kind !== 'equipment' || !d.slot) continue;
-    if (!G.run.equipped[d.slot]) G.run.equipped[d.slot] = inst.uid;
-  }
-}
 
 // ---------------------------------------------------------------- 输入
 function bindInput(): void {

@@ -48,6 +48,8 @@ function normalizeConfig(c: GameConfig): GameConfig {
   // 旧内嵌骰 → 骰子库条目 + 装备上的 diceIds
   const used = new Set<string>(any.diceDefs.map((d: any) => d?.id).filter(Boolean));
   for (const it of any.items || []) {
+    // 旧槽位 head（头部）已改为 shoes（鞋子）
+    if (it.slot === 'head') it.slot = 'shoes';
     const legacy = it.dice;
     if (legacy) {
       const list = Array.isArray(legacy) ? legacy : [legacy];

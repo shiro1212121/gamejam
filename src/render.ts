@@ -292,11 +292,10 @@ function bindCamera(): void {
 
 // ---------------------------------------------------------------- 角色
 function equippedColors(): Record<EquipSlot, string | null> {
-  const out: Record<EquipSlot, string | null> = { weapon: null, armor: null, head: null, trinket: null };
+  const out: Record<EquipSlot, string | null> = { weapon: null, armor: null, shoes: null, trinket: null, backpack: null };
   if (!G.run.active) return out;
   for (const s of Object.keys(out) as EquipSlot[]) {
-    const uid = G.run.equipped[s];
-    const inst = uid ? G.run.bag.find(i => i.uid === uid) : null;
+    const inst = G.run.equipped[s];
     if (inst) out[s] = ITEM_MAP[inst.defId]?.color || '#9fb0c0';
   }
   return out;
@@ -352,10 +351,21 @@ export function drawCharacter(
 
   ctx.beginPath();
   ctx.arc(0, -r * 0.5, r * 0.33, 0, Math.PI * 2);
-  ctx.fillStyle = colors.head || (ghost ? '#6f8ba3' : '#e9dcc0');
+  ctx.fillStyle = ghost ? '#6f8ba3' : '#e9dcc0';
   ctx.fill();
   ctx.strokeStyle = '#0a141c';
   ctx.stroke();
+
+  if (colors.shoes) {
+    ctx.fillStyle = colors.shoes;
+    ctx.strokeStyle = '#0a141c';
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.32, r * 0.66, r * 0.26, r * 0.14, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(r * 0.32, r * 0.66, r * 0.26, r * 0.14, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+  }
 
   if (colors.weapon) {
     ctx.save();

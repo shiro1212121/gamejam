@@ -7,7 +7,7 @@ import { conditionLabel, effectLabel } from './technique';
 import { GAME_SPEC, SPEC_VERSION } from './spec';
 import {
   G, activeTechniques, affixSlots, availableAffixes, bagCells, bagCols, bagRows, bagUsedCells,
-  canFitItem, defOf, hasDoorCost, playerPower, rareShare, techniqueSlots, upgradeCapReached, vaultSlots,
+  canFitItem, defOf, equippedInstances, hasDoorCost, playerPower, rareShare, techniqueSlots, upgradeCapReached, vaultSlots,
 } from './state';
 import {
   adjacentDoors, combatDicePool, curTile, dicePool, doorCostLabel, entryCost,
@@ -26,7 +26,8 @@ export interface UIActions {
   onUpgrade(key: 'affix' | 'bag' | 'vault' | 'rare' | 'technique'): void;
   onStashClick(uid: string): void;
   onVaultClick(uid: string): void;
-  onEquipClick(uid: string): void;
+  /** 拖拽落点：装备槽 / 背包网格 / 地面 */
+  onDropItem(uid: string, target: EquipSlot | 'bag' | 'ground'): void;
   onUnequip(slot: EquipSlot): void;
   onAffixClick(id: string): void;
   onTechniqueClick(id: string): void;
@@ -75,6 +76,7 @@ export function initUI(actions: UIActions): void {
   document.addEventListener('click', onClick);
   document.addEventListener('mouseover', onHover);
   document.addEventListener('mouseout', onOut);
+  document.addEventListener('pointerdown', onPointerDown);
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape' && logOpen) setLogOpen(false);
   });
@@ -93,6 +95,7 @@ export function initUI(actions: UIActions): void {
 
 // ---------------------------------------------------------------- 事件委托
 function onClick(e: MouseEvent): void {
+  if (Date.now() < suppressClickUntil) return;   // 拖拽结束后的 click 不算点击
   const t = e.target as HTMLElement;
   const el = t.closest('[data-act]') as HTMLElement | null;
   if (!el) return;
@@ -107,7 +110,6 @@ function onClick(e: MouseEvent): void {
     case 'upgrade': A.onUpgrade(val as 'affix' | 'bag' | 'vault' | 'rare' | 'technique'); break;
     case 'stash': A.onStashClick(val); break;
     case 'vault': A.onVaultClick(val); break;
-    case 'equip': A.onEquipClick(val); break;
     case 'unequip': A.onUnequip(val as EquipSlot); break;
     case 'affix': A.onAffixClick(val); break;
     case 'technique': A.onTechniqueClick(val); break;
@@ -145,6 +147,7 @@ function onClick(e: MouseEvent): void {
 
 function findItem(uid: string): ItemInstance | null {
   return G.run.bag.find(i => i.uid === uid)
+    || equippedInstances().find(i => i.uid === uid)
     || G.save.stash.find(i => i.uid === uid)
     || G.save.vault.find(i => i.uid === uid) || null;
 }
@@ -165,8 +168,12 @@ function onHover(e: MouseEvent): void {
   const sz = itemSize(d);
   const kindTxt = d.kind === 'material' ? '养成材料' : d.kind === 'consumable' ? '消耗品' : SLOT_LABEL[d.slot!] || '装备';
   const sizeTxt = d.kind === 'consumable' ? '不占背包' : `占 ${sz.w}×${sz.h} 格`;
+  const packTxt = d.slot === 'backpack' && d.bagCols && d.bagRows ? ` · 装备后背包 ${d.bagCols}×${d.bagRows}` : '';
+  const footTxt = d.kind === 'equipment'
+    ? (d.slot === 'backpack' ? '拖入上方「背包」栏生效 · 拖出背包丢在原地' : '拖入上方对应装备栏生效 · 拖出背包丢在原地')
+    : '搜到即生效';
   showTip(
-    `<b>${esc(d.name)}</b> <span class="rar">[${d.rarity === 'epic' ? '史诗' : d.rarity === 'rare' ? '稀有' : '普通'} · ${kindTxt} · ${sizeTxt}]</span><br>${esc(d.desc)}${d.kind === 'material' ? `<br>养成价值 <b>${d.materialValue}</b>` : d.kind === 'consumable' ? `<br>回复 <b>${d.manaRestore}</b> 灵力 · 不占背包` : `<br><span style="color:#8fb3c4">提供 ${diceSummary(d)}</span>`}<br>${d.kind === 'equipment' ? '点击装备 / 卸下 · 点 ✕ 丢弃' : '搜到即生效'}`,
+    `<b>${esc(d.name)}</b> <span class="rar">[${d.rarity === 'epic' ? '史诗' : d.rarity === 'rare' ? '稀有' : '普通'} · ${kindTxt} · ${sizeTxt}${packTxt}]</span><br>${esc(d.desc)}${d.kind === 'material' ? `<br>养成价值 <b>${d.materialValue}</b>` : d.kind === 'consumable' ? `<br>回复 <b>${d.manaRestore}</b> 灵力 · 不占背包` : `<br><span style="color:#8fb3c4">提供 ${d.slot === 'backpack' ? '更大的背包空间' : diceSummary(d)}</span>`}<br>${footTxt}`,
     e.clientX, e.clientY,
   );
 }
@@ -182,6 +189,114 @@ function showTip(html: string, x: number, y: number): void {
   tipEl.style.top = `${Math.min(y + 14, window.innerHeight - 130)}px`;
 }
 function hideTip(): void { if (tipEl) tipEl.style.display = 'none'; }
+
+// ---------------------------------------------------------------- 背包道具拖拽
+/** 拖拽状态：从背包拖到装备栏 / 拖出背包丢到地上；装备栏拖回背包 / 拖出丢到地上 */
+let dragState: {
+  uid: string;
+  from: 'bag' | 'equip';
+  slot?: EquipSlot;
+  startX: number;
+  startY: number;
+  active: boolean;
+  ghost: HTMLDivElement | null;
+  hoverEl: HTMLElement | null;
+} | null = null;
+let suppressClickUntil = 0;
+
+function dragTargetAt(x: number, y: number): { target: EquipSlot | 'bag' | 'ground'; el: HTMLElement | null } {
+  const under = document.elementFromPoint(x, y) as HTMLElement | null;
+  if (under) {
+    const slotEl = under.closest('.eslot[data-slot]') as HTMLElement | null;
+    if (slotEl) return { target: slotEl.dataset.slot as EquipSlot, el: slotEl };
+    const grid = under.closest('.bag-grid-v2') as HTMLElement | null;
+    if (grid) return { target: 'bag', el: grid };
+  }
+  return { target: 'ground', el: null };
+}
+
+function setDropHover(el: HTMLElement | null): void {
+  if (!dragState) return;
+  if (dragState.hoverEl === el) return;
+  dragState.hoverEl?.classList.remove('drop-hover');
+  dragState.hoverEl = el;
+  el?.classList.add('drop-hover');
+}
+
+function onPointerDown(e: PointerEvent): void {
+  if (e.button !== 0 || !bagIsOpen()) return;
+  const t = e.target as HTMLElement;
+  if (t.closest('.bi-del')) return;
+  const el = t.closest('[data-item]') as HTMLElement | null;
+  if (!el) return;
+  const uid = el.dataset.item;
+  if (!uid) return;
+  const grid = el.closest('.bag-grid-v2');
+  const eslot = el.closest('.eslot') as HTMLElement | null;
+  if (!grid && !eslot?.classList.contains('filled')) return;
+  if (!findItem(uid)) return;
+  dragState = {
+    uid,
+    from: grid ? 'bag' : 'equip',
+    slot: eslot?.dataset.slot as EquipSlot | undefined,
+    startX: e.clientX,
+    startY: e.clientY,
+    active: false,
+    ghost: null,
+    hoverEl: null,
+  };
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('pointercancel', onPointerUp);
+}
+
+function onPointerMove(e: PointerEvent): void {
+  const st = dragState;
+  if (!st) return;
+  if (!st.active) {
+    if (Math.hypot(e.clientX - st.startX, e.clientY - st.startY) < 6) return;
+    st.active = true;
+    hideTip();
+    const inst = findItem(st.uid);
+    const d = inst ? defOf(inst) : null;
+    const g = document.createElement('div');
+    g.className = 'drag-ghost';
+    g.innerHTML = d ? `<span class="dg-ic">${iconHtml(d.icon)}</span><span>${esc(d.name)}</span>` : '';
+    document.body.appendChild(g);
+    st.ghost = g;
+    document.body.classList.add('item-dragging');
+  }
+  if (st.ghost) {
+    st.ghost.style.left = `${e.clientX}px`;
+    st.ghost.style.top = `${e.clientY}px`;
+  }
+  const { target, el } = dragTargetAt(e.clientX, e.clientY);
+  if (st.from === 'equip') setDropHover(target === 'bag' ? el : null);
+  else setDropHover(target === 'bag' ? null : el);
+  e.preventDefault();
+}
+
+function onPointerUp(e: PointerEvent): void {
+  const st = dragState;
+  if (!st) return;
+  window.removeEventListener('pointermove', onPointerMove);
+  window.removeEventListener('pointerup', onPointerUp);
+  window.removeEventListener('pointercancel', onPointerUp);
+  st.ghost?.remove();
+  st.hoverEl?.classList.remove('drop-hover');
+  document.body.classList.remove('item-dragging');
+  dragState = null;
+  if (!st.active) return;
+  suppressClickUntil = Date.now() + 350;
+  const { target } = dragTargetAt(e.clientX, e.clientY);
+  if (st.from === 'bag') {
+    if (target === 'bag') return;               // 放回背包网格：不变
+    A.onDropItem(st.uid, target);
+  } else {
+    if (target === st.slot) return;             // 放回原槽位：不变
+    A.onDropItem(st.uid, target === 'bag' ? 'bag' : 'ground');
+  }
+}
 
 // ---------------------------------------------------------------- modal 基础
 export function modal(inner: string, wide = false): void {
@@ -657,16 +772,14 @@ function bagItemHTML(inst: ItemInstance): string {
   if (!d) return '';
   const { w, h } = itemSize(d);
   const x = inst.x ?? 0, y = inst.y ?? 0;
-  const eq = G.run.active && Object.values(G.run.equipped).includes(inst.uid);
-  return `<div class="bag-item ${eq ? 'eq' : ''}" data-rarity="${d.rarity}"
-      data-item="${inst.uid}" data-act="equip" data-val="${inst.uid}"
+  return `<div class="bag-item" data-rarity="${d.rarity}"
+      data-item="${inst.uid}"
       style="left:calc(${x} * var(--cell) + 3px);top:calc(${y} * var(--cell) + 3px);
              width:calc(${w} * var(--cell) - 6px);height:calc(${h} * var(--cell) - 6px)">
     <span class="bi-icon">${iconHtml(d.icon)}</span>
     ${w > 1 || h > 1 ? `<span class="bi-name">${esc(d.name)}</span>` : ''}
     <span class="bi-size">${w}×${h}</span>
-    ${eq ? '<span class="bi-eq">E</span>' : ''}
-    <button class="bi-del" data-act="discard" data-val="${inst.uid}" title="丢弃以腾出空间">✕</button>
+    <button class="bi-del" data-act="discard" data-val="${inst.uid}" title="丢在脚下（腾出空间）">✕</button>
   </div>`;
 }
 
@@ -705,7 +818,7 @@ export function showBag(): void {
           const d = ITEM_MAP[id]; const sz = itemSize(d);
           return `<span data-rarity="${d.rarity}">${iconHtml(d.icon)} ${esc(d.name)} <em>${sz.w}×${sz.h}</em></span>`;
         }).join('')}</div>
-        <p>它们还留在原地，回来也还能捡。现在可以：点物品右上角 ✕ 丢掉几件、点「整理背包」把大件重排出连续空位，
+        <p>它们还留在原地，回来也还能捡。现在可以：点物品右上角 ✕ 丢到脚下腾出格子、点「整理背包」把大件重排出连续空位，
         再点「捡起留在原地的东西」。或直接关掉，先往前走。</p>
       </div>`
     : '';
@@ -714,10 +827,12 @@ export function showBag(): void {
   const itemsHTML = (r.active ? r.bag : []).map(bagItemHTML).join('');
 
   const equipHTML = EQUIP_SLOTS.map(s => {
-    const uid = r.active ? r.equipped[s] : null;
-    const inst = uid ? r.bag.find(i => i.uid === uid) : null;
+    const inst = r.active ? r.equipped[s] : null;
     const d = inst ? defOf(inst) : null;
-    return `<div class="eslot ${d ? 'filled' : ''}" ${d ? `data-act="unequip" data-val="${s}" data-item="${inst!.uid}"` : ''}><b>${SLOT_LABEL[s]}</b>${d ? `${iconHtml(d.icon)} ${esc(d.name)}` : '空'}</div>`;
+    const extra = d && s === 'backpack' && d.bagCols && d.bagRows ? `<em>${d.bagCols}×${d.bagRows}</em>` : '';
+    return `<div class="eslot ${d ? 'filled' : ''}" data-slot="${s}" ${d ? `data-act="unequip" data-val="${s}" data-item="${inst!.uid}" title="${esc(d.name)}（点击卸下，或拖回背包 / 拖出丢在原地）"` : ''}>
+      <b>${SLOT_LABEL[s]}</b>${d ? `<span class="es-main"><span class="es-ic">${iconHtml(d.icon)}</span><span class="es-nm">${esc(d.name)}</span>${extra}</span>` : '<span class="es-empty">空</span>'}
+    </div>`;
   }).join('');
 
   const ids = availableAffixes();
@@ -738,11 +853,13 @@ export function showBag(): void {
     <div id="bag-modal">
       <h2>背包 · 装备 · 词条</h2>
       <div class="sub">${cols} 列 × ${rows} 行网格 · 已用 <b>${used}/${cells}</b> 格。
-        衣服占 2×2、剑占 1×2、材料 1×1，大件需要连续空位。点击物品装备 / 卸下，点 ✕ 丢弃；装备中的物品仍占背包格。</div>
+        把道具拖到上方对应装备栏才会生效，装备后不占背包格；把道具拖出背包或点 ✕ 会丢在当前脚下。装备背包道具可改变背包大小（默认 3×3）。</div>
       ${noticeHTML}
       <div class="bag-layout">
         <div class="bag-left">
-          <div class="panel-title">网格背包 <span class="dim" id="bag-cap">${used} / ${cells} 格</span></div>
+          <div class="panel-title">装备栏 <span class="dim">拖入对应栏位生效 · 不占背包格</span></div>
+          <div id="equip-slots" class="eslots">${equipHTML}</div>
+          <div class="panel-title" style="margin-top:10px">网格背包 <span class="dim" id="bag-cap">${used} / ${cells} 格</span></div>
           <div class="bag-grid-v2" style="--cols:${cols};--rows:${rows};--cell:56px">
             ${gridCells}${itemsHTML}
           </div>
@@ -755,9 +872,8 @@ export function showBag(): void {
           ${!r.active ? `<div class="dim" style="font-size:10.5px;margin-top:8px">当前在营地。仓库与保险库在「局外 · 营地」里管理；进图后这里显示网格背包。</div>` : ''}
         </div>
         <div class="bag-right">
-          <div class="panel-title">装备 · 形象</div>
+          <div class="panel-title">形象</div>
           <div class="doll-wrap"><canvas id="paperdoll" width="96" height="96"></canvas></div>
-          <div id="equip-slots" class="eslots">${equipHTML}</div>
           <div class="panel-title" style="margin-top:12px">词条 <span class="dim">${active.length}/${affixSlots()} · 已解锁 ${ids.length} 种</span></div>
           <div id="affix-list" class="affixes">${affixHTML}</div>
           <div class="panel-title" style="margin-top:12px">心法 <span class="dim">${G.run.active ? G.run.techniques.length : G.save.techniques.length}/${techniqueSlots()}</span></div>
@@ -842,7 +958,7 @@ export function showBase(): void {
     <h2>局外 · 营地</h2>
     <div class="sub">在这里决定「这一局赌什么」。保险库里的物品会带入下一局；撤离失败时，只有保险库里的东西留得下来。<br>
     骰子分两类：<b>战斗骰</b>（攻击 / 防御）与<b>资源骰</b>（移动 / 搜集）。一件装备可能带不止一枚骰子，但四个装备槽仍是取舍：走得快、搜得多、打得过，只能挑。<br>
-    背包是 <b>${bagCols()}×${bagRows()} 的网格</b>：衣服 2×2、剑 1×2、材料 1×1，大件要连续空位；装不下的东西留在原地，回来还能捡。
+    背包默认是 <b>${bagCols()}×${bagRows()} 的网格</b>（装备背包道具可替换为更大尺寸）：衣服 2×2、剑 1×2、材料 1×1，大件要连续空位；装不下的东西留在原地，回来还能捡。
     <b>灵力</b>决定你还能行动几次，搜到灵力丹可以续命。稀有属性占总强度：<b style="color:var(--amber)">${(rareShare() * 100).toFixed(1)}%</b>（上限 20%）。</div>
     <div class="kv">
       <div><div class="k">养成材料</div><div class="v">${s.materials}</div></div>

@@ -10,7 +10,7 @@ export interface ConfigIssue {
 const EFFECTS = ['heal', 'mana', 'loot', 'material', 'damage', 'nothing'];
 const KINDS = ['start', 'empty', 'enemy', 'ghost', 'event', 'gate', 'extract'];
 const ITEM_KINDS = ['equipment', 'material', 'consumable'];
-const SLOTS = ['weapon', 'armor', 'head', 'trinket'];
+const SLOTS = ['weapon', 'armor', 'shoes', 'trinket', 'backpack'];
 const FACE_KINDS = ['attack', 'defense', 'move', 'search', 'heal', 'crit', 'energy'];
 const DICE_TYPES = ['attack', 'defense', 'move', 'search'];
 const CMP = ['>=', '==', '<='];
@@ -94,6 +94,14 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
     if (it.searchNeed === undefined) warn('道具', `${it.id} 没有配置搜集进度，搜集到它时按 0 处理`);
     for (const k of ['w', 'h'] as const) {
       if (it[k] !== undefined && (it[k]! < 1 || it[k]! > 4)) err('道具', `${it.id} 的 ${k} 应在 1..4`);
+    }
+    if (it.slot === 'backpack') {
+      for (const k of ['bagCols', 'bagRows'] as const) {
+        if (it[k] === undefined) err('道具', `${it.id} 是背包道具，必须填 ${k}（背包列数 / 行数）`);
+        else if (!(it[k]! >= 1 && it[k]! <= 8)) err('道具', `${it.id} 的 ${k} 应在 1..8`);
+      }
+    } else if (it.bagCols !== undefined || it.bagRows !== undefined) {
+      warn('道具', `${it.id} 不是背包道具（slot 非 backpack），bagCols / bagRows 不会生效`);
     }
   }
   for (const a of c.affixes || []) if (!a.stats) err('词条', `${a.id} 缺少 stats`);

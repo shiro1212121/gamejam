@@ -13,7 +13,7 @@ import type { FormulaTerm, TechniqueCondition, TechniqueEffect } from '../types'
 const SELECT_LABELS: Record<string, Record<string, string>> = {
   kind: { equipment: '装备', material: '材料', consumable: '消耗', '': '—' },
   rarity: { common: '普通', rare: '稀有', epic: '史诗' },
-  slot: { '': '—', weapon: '武器', armor: '护甲', head: '头部', trinket: '饰品' },
+  slot: { '': '—', weapon: '武器', armor: '衣服', shoes: '鞋子', trinket: '饰品', backpack: '背包' },
   type: { attack: '攻击骰', defense: '防御骰', move: '移动骰', search: '搜集骰', damage: '伤害提升', shield: '护盾提升' },
 };
 const FACE_LABELS: Record<string, string> = { ...FACE_LABEL, blank: '空（无图标）' };

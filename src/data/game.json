@@ -34,7 +34,7 @@
       {
         "key": "bag",
         "name": "背包扩容",
-        "desc": "背包 +1 行（4 格）",
+        "desc": "背包 +1 行（3 格）",
         "max": 3,
         "costBase": 6,
         "costStep": 5
@@ -92,8 +92,8 @@
       "dragLimit": 520
     },
     "bag": {
-      "cols": 4,
-      "rows": 5
+      "cols": 3,
+      "rows": 3
     }
   },
   "rings": [
@@ -333,14 +333,14 @@
     },
     {
       "id": "leather_cap",
-      "name": "皮帽",
-      "icon": "🎩",
+      "name": "皮靴",
+      "icon": "👢",
       "kind": "equipment",
       "rarity": "common",
-      "slot": "head",
+      "slot": "shoes",
       "color": "#b08b62",
       "power": 3,
-      "desc": "压低帽檐，雾就没那么刺眼。混合骰 ×1。占 2×1。",
+      "desc": "皮靴踩实了，雾也没那么吓人。混合骰 ×1。占 2×1。",
       "diceIds": [
         "die_leather_cap"
       ],
@@ -348,14 +348,14 @@
     },
     {
       "id": "probe_lamp",
-      "name": "探查灯",
-      "icon": "🔦",
+      "name": "探路靴",
+      "icon": "🥾",
       "kind": "equipment",
       "rarity": "rare",
-      "slot": "head",
+      "slot": "shoes",
       "color": "#e8d488",
       "power": 5,
-      "desc": "光柱扫过的地方，藏不住东西。搜集骰 ×1。",
+      "desc": "走到哪儿都先探一步。搜集骰 ×1。占 2×1。",
       "diceIds": [
         "die_probe_lamp"
       ],
@@ -363,14 +363,14 @@
     },
     {
       "id": "crown_shard",
-      "name": "冠冕碎片",
-      "icon": "👑",
+      "name": "踏雾靴",
+      "icon": "👟",
       "kind": "equipment",
       "rarity": "rare",
-      "slot": "head",
+      "slot": "shoes",
       "color": "#f0cf7a",
       "power": 5,
-      "desc": "某个失败者的东西。攻击骰 ×1（偏暴击）。",
+      "desc": "某个失败者留下的靴子，走得更狠。攻击骰 ×1（偏暴击）。占 2×1。",
       "diceIds": [
         "die_crown_shard"
       ],
@@ -440,11 +440,11 @@
     },
     {
       "id": "gale_bell",
-      "name": "风铃",
+      "name": "风铃靴",
       "icon": "🎐",
       "kind": "equipment",
       "rarity": "epic",
-      "slot": "head",
+      "slot": "shoes",
       "color": "#a8e8ff",
       "power": 8,
       "w": 2,
@@ -562,17 +562,20 @@
     },
     {
       "id": "储物戒（暂无功能）",
-      "name": "储物戒（暂无功能）",
-      "icon": "✦",
-      "kind": "material",
-      "rarity": "common",
+      "name": "储物戒",
+      "icon": "💍",
+      "kind": "equipment",
+      "rarity": "rare",
       "power": 2,
-      "desc": "一枚小小的戒指里面居然放得下这么多东西？",
+      "desc": "一枚小小的戒指，里面却放得下 5×5 的东西。装备后背包变为 5×5。",
       "color": "#8fa0ac",
       "diceIds": [],
       "searchNeed": 1,
       "w": 1,
-      "h": 1
+      "h": 1,
+      "slot": "backpack",
+      "bagCols": 5,
+      "bagRows": 5
     },
     {
       "id": "陈旧的法袍",
@@ -593,13 +596,13 @@
     },
     {
       "id": "朴实的帽子",
-      "name": "朴实的帽子",
+      "name": "朴实的布鞋",
       "icon": "✦",
       "kind": "equipment",
       "rarity": "common",
-      "slot": "head",
+      "slot": "shoes",
       "power": 3,
-      "desc": "这其实只是一块布对吧？",
+      "desc": "这其实只是一块布缝的鞋对吧？",
       "color": "#8fa0ac",
       "diceIds": [
         "基础移动骰Lv.1"
@@ -622,6 +625,40 @@
       "w": 1,
       "h": 1,
       "manaRestore": 5
+    },
+    {
+      "id": "cloth_pack",
+      "name": "粗布行囊",
+      "icon": "🎒",
+      "kind": "equipment",
+      "rarity": "common",
+      "slot": "backpack",
+      "color": "#b08b62",
+      "power": 2,
+      "desc": "破旧但能装。装备后背包变为 4×3。",
+      "bagCols": 4,
+      "bagRows": 3,
+      "w": 1,
+      "h": 1,
+      "searchNeed": 3,
+      "diceIds": []
+    },
+    {
+      "id": "mist_pack",
+      "name": "雾纹行囊",
+      "icon": "🧳",
+      "kind": "equipment",
+      "rarity": "rare",
+      "slot": "backpack",
+      "color": "#6fb7ff",
+      "power": 4,
+      "desc": "雾里织成的行囊。装备后背包变为 4×4。",
+      "bagCols": 4,
+      "bagRows": 4,
+      "w": 2,
+      "h": 2,
+      "searchNeed": 5,
+      "diceIds": []
     }
   ],
   "affixes": [
@@ -2488,7 +2525,7 @@
       "id": "die_mist_coat"
     },
     {
-      "name": "皮帽",
+      "name": "皮靴",
       "color": "#b08b62",
       "type": "defense",
       "faces": [
@@ -2514,7 +2551,7 @@
       "id": "die_leather_cap"
     },
     {
-      "name": "探灯",
+      "name": "探路靴",
       "color": "#e8d488",
       "type": "search",
       "faces": [
@@ -2540,7 +2577,7 @@
       "id": "die_probe_lamp"
     },
     {
-      "name": "碎冠",
+      "name": "踏雾靴",
       "color": "#f0cf7a",
       "type": "attack",
       "faces": [
@@ -2863,6 +2900,11 @@
           "itemId": "cloth_armor",
           "count": 1,
           "weight": 1
+        },
+        {
+          "itemId": "cloth_pack",
+          "count": 1,
+          "weight": 1
         }
       ]
     },
@@ -3005,6 +3047,11 @@
         },
         {
           "itemId": "mana_pill",
+          "count": 1,
+          "weight": 1
+        },
+        {
+          "itemId": "mist_pack",
           "count": 1,
           "weight": 1
         }
@@ -3285,6 +3332,11 @@
           "itemId": "灵力丹",
           "count": 2,
           "weight": 2
+        },
+        {
+          "itemId": "cloth_pack",
+          "count": 1,
+          "weight": 1
         }
       ]
     }

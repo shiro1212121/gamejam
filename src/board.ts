@@ -3,7 +3,8 @@ import {
   ITEM_MAP, RINGS, activeMap, diceByIds, diceCategory,
 } from './config';
 import {
-  G, addLog, bonuses, defOf, discoveredDoorKeys, exploredIds, markExplored, openedDoorKeys,
+  G, addLog, bonuses, defOf, discoveredDoorKeys, emptyEquipped, exploredIds, markExplored, markObserved,
+  observedIds, openedDoorKeys,
 } from './state';
 import { rollTileLoot } from './loot';
 import type {
@@ -34,7 +35,7 @@ export function tileById(id: number): BoardTile | undefined {
 /**
  * 到达一格后的「已观察」范围：本格、所有与它直接连接的格子、
  * 以及网格坐标上十字距离一格内的地块（|Δcol| + |Δrow| ≤ 1）。
- * 观察是本局累计的，走到下一格不会把之前看到的重新盖回去。
+ * 观察是跨局累计的：看到过的格子会立刻记进存档，走到下一格不会把之前看到的盖回去。
  */
 export function observeAround(t: BoardTile): void {
   const b = G.run.board;
@@ -43,9 +44,12 @@ export function observeAround(t: BoardTile): void {
   for (const o of b) {
     if (Math.abs(o.col - t.col) + Math.abs(o.row - t.row) <= 1) o.observed = true;
   }
+  for (const o of b) {
+    if (o.observed) markObserved(G.run.mapId, o.defId);
+  }
 }
 
-/** 场景里能不能看到这个格子：已探索（跨局）或已观察（本局） */
+/** 场景里能不能看到这个格子：已探索（跨局）或已观察（跨局） */
 export function tileKnown(t: BoardTile): boolean { return t.explored || t.observed; }
 
 // ---------------------------------------------------------------- 门
@@ -131,6 +135,7 @@ export function instantiateBoard(startRing: number): RunState {
   const map = activeMap();
   const index = new Map<string, number>(map.tiles.map((t, i) => [t.id, i]));
   const everExplored = new Set(exploredIds(map.id));
+  const everObserved = new Set(observedIds(map.id));
 
   const board: BoardTile[] = map.tiles.map((d, i) => ({
     id: i,
@@ -143,7 +148,7 @@ export function instantiateBoard(startRing: number): RunState {
     kind: d.kind,
     links: d.links.map(id => index.get(id)).filter((v): v is number => v !== undefined),
     explored: everExplored.has(d.id),
-    observed: false,
+    observed: everObserved.has(d.id),
     moveCost: d.moveCost,
     moveProgress: 0,
     searchProgress: 0,
@@ -203,7 +208,7 @@ export function instantiateBoard(startRing: number): RunState {
     maxRing: Math.max(startRing, spawn.ring),
     bag: [],
     broughtUids: [],
-    equipped: { weapon: null, armor: null, head: null, trinket: null },
+    equipped: emptyEquipped(),
     affixes: [],
     techniques: G.save.techniques.slice(0, G.save.upgrades.technique + (BASE.techniqueSlots || 0)),
     log: [],
@@ -309,8 +314,7 @@ export function blockedOptions(): BlockedOption[] {
 export function equippedDice(): DiceDef[] {
   const out: DiceDef[] = [];
   for (const slot of EQUIP_SLOTS) {
-    const uid = G.run.equipped[slot];
-    const inst = uid ? G.run.bag.find(i => i.uid === uid) : null;
+    const inst = G.run.equipped[slot];
     if (inst) out.push(...diceByIds(defOf(inst).diceIds));
   }
   return out;

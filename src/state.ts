@@ -1,4 +1,4 @@
-import { AFFIXES, AFFIX_MAP, BAG, BASE, ITEM_MAP, TECHNIQUE_MAP, UPGRADE_DEFS, itemSize } from './config';
+import { AFFIXES, AFFIX_MAP, BAG, BASE, EQUIP_SLOTS, ITEM_MAP, TECHNIQUE_MAP, UPGRADE_DEFS, itemSize } from './config';
 import type { AffixDef, DoorCost, EquipSlot, ItemDef, ItemInstance, RunState, SaveData, TechniqueDef } from './types';
 import { SAVE_KEY } from './data/keys';
 
@@ -16,8 +16,9 @@ export function defOf(inst: ItemInstance): ItemDef {
 
 function defaultSave(): SaveData {
   return {
-    version: 9,
+    version: 10,
     exploredTiles: {},
+    observedTiles: {},
     exhaustedLoot: {},
     openedDoors: {},
     discoveredDoors: {},
@@ -52,12 +53,22 @@ function loadSave(): SaveData {
     const base = defaultSave();
     return {
       ...base, ...parsed,
-      version: 9,
+      version: 10,
       // v6 新增：局外装配的心法。旧存档没有这个字段时回到空数组
       techniques: cleanAffixes(parsed.techniques).filter(id => !!TECHNIQUE_MAP[id]),
       // v5 新增：跨局已探索记录。旧存档没有这个字段，或字段被写坏，都要回到空对象
       exploredTiles: (() => {
         const src = parsed.exploredTiles;
+        if (!src || typeof src !== 'object' || Array.isArray(src)) return {} as Record<string, string[]>;
+        const out: Record<string, string[]> = {};
+        for (const [k, v] of Object.entries(src)) {
+          if (Array.isArray(v)) out[k] = v.filter(x => typeof x === 'string') as string[];
+        }
+        return out;
+      })(),
+      // v10 新增：跨局已观察记录。旧存档没有这个字段，或字段被写坏，都要回到空对象
+      observedTiles: (() => {
+        const src = parsed.observedTiles;
         if (!src || typeof src !== 'object' || Array.isArray(src)) return {} as Record<string, string[]>;
         const out: Record<string, string[]> = {};
         for (const [k, v] of Object.entries(src)) {
@@ -115,12 +126,16 @@ export function resetSave(): void {
   saveGame();
 }
 
+export function emptyEquipped(): Record<EquipSlot, ItemInstance | null> {
+  return { weapon: null, armor: null, shoes: null, trinket: null, backpack: null };
+}
+
 export function createEmptyRun(): RunState {
   return {
     active: false, mapId: '', doors: [], board: [], cur: 0, prev: 0,
     hp: 0, maxHp: 0, mana: BASE.manaMax, maxMana: BASE.manaMax,
     ring: 0, maxRing: 0,
-    bag: [], broughtUids: [],     equipped: { weapon: null, armor: null, head: null, trinket: null },
+    bag: [], broughtUids: [], equipped: emptyEquipped(),
     affixes: [], techniques: [], log: [], step: 0, pendingMp: 0, lastRoll: null,
   };
 }
@@ -138,9 +153,22 @@ export function techniqueSlots(): number {
   return (BASE.techniqueSlots || 0) + (G.save.upgrades.technique || 0);
 }
 
-/** 背包网格尺寸：4 列固定，行数随「背包扩容」+1 */
-export function bagCols(): number { return BAG.cols; }
-export function bagRows(): number { return BAG.rows + G.save.upgrades.bag; }
+/** 已装备的背包道具（仅局内生效） */
+function equippedBackpack(): ItemDef | null {
+  if (!G.run.active) return null;
+  const inst = G.run.equipped.backpack;
+  const d = inst ? defOf(inst) : null;
+  return d && d.slot === 'backpack' ? d : null;
+}
+/** 背包网格尺寸：默认 3×3（+ 局外「背包扩容」）；穿上背包道具后替换为该道具的 bagCols × bagRows */
+export function bagCols(): number {
+  const pack = equippedBackpack();
+  return pack?.bagCols && pack.bagRows ? pack.bagCols : BAG.cols;
+}
+export function bagRows(): number {
+  const pack = equippedBackpack();
+  return pack?.bagCols && pack.bagRows ? pack.bagRows : BAG.rows + G.save.upgrades.bag;
+}
 export function bagCells(): number { return bagCols() * bagRows(); }
 /** 兼容旧调用：现在表示「背包总格数」而非「物品件数上限」 */
 export function bagSlots(): number { return bagCells(); }
@@ -193,10 +221,22 @@ export function bonuses(): Bonuses {
   return b;
 }
 
+/** 本局当前穿在身上的装备（不含背包里的） */
+export function equippedInstances(): ItemInstance[] {
+  if (!G.run.active) return [];
+  return EQUIP_SLOTS.map(s => G.run.equipped[s]).filter((x): x is ItemInstance => !!x);
+}
+export function equippedSlotOf(uid: string): EquipSlot | null {
+  if (!G.run.active) return null;
+  for (const s of EQUIP_SLOTS) if (G.run.equipped[s]?.uid === uid) return s;
+  return null;
+}
+
 /** 用于强度匹配：装备 + 词条 + 稀有属性 */
 export function playerPower(): number {
   let p = BASE.basePower;
-  for (const inst of G.run.active ? G.run.bag : G.save.stash.concat(G.save.vault)) {
+  const pool = G.run.active ? G.run.bag.concat(equippedInstances()) : G.save.stash.concat(G.save.vault);
+  for (const inst of pool) {
     const d = defOf(inst);
     if (d && d.kind === 'equipment') p += d.power || 0;
   }
@@ -216,12 +256,8 @@ export function upgradeCapReached(key: 'affix' | 'bag' | 'vault' | 'rare' | 'tec
 }
 
 export function equipList(): { slot: EquipSlot; inst: ItemInstance | null }[] {
-  const src = G.run.active ? G.run.equipped : null;
-  if (!src) return [];
-  return (Object.keys(src) as EquipSlot[]).map(slot => ({
-    slot,
-    inst: src[slot] ? (G.run.bag.find(i => i.uid === src[slot]) || null) : null,
-  }));
+  if (!G.run.active) return [];
+  return EQUIP_SLOTS.map(slot => ({ slot, inst: G.run.equipped[slot] || null }));
 }
 
 // ---------------------------------------------------------------- 网格背包
@@ -308,14 +344,105 @@ export function compactBag(): void {
   }
 }
 
+/** 把一件物品丢在当前脚下地块（进入该格的待搜集列表，之后还能再捡回来） */
+export function dropInstanceAtFeet(inst: ItemInstance): boolean {
+  if (!G.run.active) return false;
+  const t = G.run.board[G.run.cur];
+  if (!t) return false;
+  t.loot.push({ id: inst.defId, count: 1, need: t.searchProgress, rollKey: '' });
+  t.loot.sort((a, b) => a.need - b.need);
+  return true;
+}
+
+/** 尝试把物品放进背包（优先放在 prefer 指定的位置）；放不下返回 false */
+export function placeInstanceInBag(inst: ItemInstance, prefer?: { x: number; y: number }): boolean {
+  const d = defOf(inst);
+  if (!d) return false;
+  const { w, h } = itemSize(d);
+  if (!w || !h) return false;
+  const cols = bagCols(), rows = bagRows();
+  const occ = occupancy(G.run.bag, cols, rows);
+  let spot: { x: number; y: number } | null = null;
+  if (prefer && prefer.x >= 0 && prefer.y >= 0 && prefer.x + w <= cols && prefer.y + h <= rows) {
+    let ok = true;
+    for (let j = 0; j < h && ok; j++) for (let i = 0; i < w; i++) if (occ[prefer.y + j][prefer.x + i]) { ok = false; break; }
+    if (ok) spot = { x: prefer.x, y: prefer.y };
+  }
+  if (!spot) spot = findSpot(w, h, occ, cols, rows);
+  if (!spot) return false;
+  inst.x = spot.x; inst.y = spot.y;
+  G.run.bag.push(inst);
+  return true;
+}
+
+/** 背包缩小时把超出边界的道具丢在当前脚下；返回被丢出的物品列表 */
+export function dropOverflowToFeet(): ItemInstance[] {
+  const cols = bagCols(), rows = bagRows();
+  const dropped: ItemInstance[] = [];
+  const keep: ItemInstance[] = [];
+  for (const inst of G.run.bag) {
+    const d = defOf(inst);
+    const s = d ? itemSize(d) : { w: 1, h: 1 };
+    const x = inst.x ?? 0, y = inst.y ?? 0;
+    if (!d || x < 0 || y < 0 || x + s.w > cols || y + s.h > rows) {
+      if (dropInstanceAtFeet(inst)) dropped.push(inst);
+      else keep.push(inst);
+    } else keep.push(inst);
+  }
+  G.run.bag = keep;
+  return dropped;
+}
+
+/** 把背包里的道具穿到装备栏（槽位必须对应）；原来的装备会放回背包，放不下则丢在原地 */
+export function equipFromBag(uid: string, slot: EquipSlot): { ok: boolean; dropped: ItemInstance[] } {
+  const i = G.run.bag.findIndex(x => x.uid === uid);
+  if (i < 0) return { ok: false, dropped: [] };
+  const inst = G.run.bag[i];
+  const d = defOf(inst);
+  if (!d || d.slot !== slot) return { ok: false, dropped: [] };
+  G.run.bag.splice(i, 1);
+  const old = G.run.equipped[slot];
+  const prevPos = { x: inst.x ?? 0, y: inst.y ?? 0 };
+  delete inst.x; delete inst.y;
+  G.run.equipped[slot] = inst;
+  const dropped: ItemInstance[] = [];
+  if (old) {
+    delete old.x; delete old.y;
+    if (!placeInstanceInBag(old, prevPos) && dropInstanceAtFeet(old)) dropped.push(old);
+  }
+  // 背包道具改变背包尺寸：先处理超出新边界的旧道具
+  if (slot === 'backpack') dropped.push(...dropOverflowToFeet());
+  return { ok: true, dropped };
+}
+
+/** 卸下装备栏里的道具：放回背包（toGround = 直接丢在脚下）；放不下或背包变小超出边界也丢在原地 */
+export function unequipSlot(slot: EquipSlot, toGround = false): { ok: boolean; dropped: ItemInstance[] } {
+  const inst = G.run.equipped[slot];
+  if (!inst) return { ok: false, dropped: [] };
+  G.run.equipped[slot] = null;
+  const dropped: ItemInstance[] = [];
+  if (slot === 'backpack') dropped.push(...dropOverflowToFeet());
+  if (toGround) {
+    if (dropInstanceAtFeet(inst)) dropped.push(inst);
+  } else if (!placeInstanceInBag(inst) && dropInstanceAtFeet(inst)) dropped.push(inst);
+  return { ok: true, dropped };
+}
+
+/** 把背包里的物品丢在当前脚下（仍可从本格搜集回来） */
+export function dropFromBag(uid: string): ItemInstance | null {
+  const i = G.run.bag.findIndex(x => x.uid === uid);
+  if (i < 0) return null;
+  const inst = G.run.bag[i];
+  if (!dropInstanceAtFeet(inst)) return null;
+  G.run.bag.splice(i, 1);
+  return inst;
+}
+
 /** 丢弃一件物品，并清掉对应装备槽 */
 export function discardFromBag(uid: string): void {
   const i = G.run.bag.findIndex(x => x.uid === uid);
   if (i < 0) return;
   G.run.bag.splice(i, 1);
-  for (const s of Object.keys(G.run.equipped) as EquipSlot[]) {
-    if (G.run.equipped[s] === uid) G.run.equipped[s] = null;
-  }
 }
 
 export function addLog(text: string, cls?: string): void {
@@ -335,6 +462,15 @@ export function isExploredBefore(mapId: string, defId: string): boolean {
 /** 踏入一格就落盘一次（存档只写 localStorage，成本很低） */
 export function markExplored(mapId: string, defId: string): void {
   const list = G.save.exploredTiles[mapId] || (G.save.exploredTiles[mapId] = []);
+  if (!list.includes(defId)) { list.push(defId); saveGame(); }
+}
+
+/** 已观察也是跨局的：看到过（哪怕还没踏进去）的格子记进存档，下局继续显示为「? 未知」 */
+export function observedIds(mapId: string): string[] {
+  return G.save.observedTiles[mapId] || [];
+}
+export function markObserved(mapId: string, defId: string): void {
+  const list = G.save.observedTiles[mapId] || (G.save.observedTiles[mapId] = []);
   if (!list.includes(defId)) { list.push(defId); saveGame(); }
 }
 
@@ -381,11 +517,7 @@ export function consumeDoorCost(cost: DoorCost[]): void {
     let n = c.count;
     for (let i = G.run.bag.length - 1; i >= 0 && n > 0; i--) {
       if (G.run.bag[i].defId !== c.id) continue;
-      const uid = G.run.bag[i].uid;
       G.run.bag.splice(i, 1);
-      for (const s of Object.keys(G.run.equipped) as EquipSlot[]) {
-        if (G.run.equipped[s] === uid) G.run.equipped[s] = null;
-      }
       n -= 1;
     }
   }
