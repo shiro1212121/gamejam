@@ -1,0 +1,314 @@
+{
+  "tilePlacement": {
+    "centerPx": [
+      320,
+      176
+    ],
+    "stepAbsPx": [
+      302,
+      170
+    ]
+  },
+  "files": {
+    "scenes/meadow": {
+      "path": "art/scenes/taoyuan/meadow.png",
+      "width": 1672,
+      "height": 941
+    },
+    "scenes/court": {
+      "path": "art/scenes/taoyuan/court.png",
+      "width": 1671,
+      "height": 941
+    },
+    "cast/girl": {
+      "path": "art/character/taoyuan/girl.png",
+      "width": 1024,
+      "height": 1536,
+      "anchorUV": [
+        0.54,
+        1
+      ]
+    },
+    "cast/g1": {
+      "path": "art/character/taoyuan/g1.png",
+      "width": 368,
+      "height": 610,
+      "anchorUV": [
+        0.503,
+        1
+      ],
+      "anchorBySceneUV": {
+        "map": [
+          0.503,
+          1
+        ],
+        "battle": [
+          0.521,
+          1
+        ]
+      }
+    },
+    "cast/g2": {
+      "path": "art/character/taoyuan/g2.png",
+      "width": 396,
+      "height": 578,
+      "anchorUV": [
+        0.51,
+        1
+      ]
+    },
+    "cast/g3": {
+      "path": "art/character/taoyuan/g3.png",
+      "width": 593,
+      "height": 529,
+      "anchorUV": [
+        0.454,
+        1
+      ]
+    },
+    "cast/g4": {
+      "path": "art/character/taoyuan/g4.png",
+      "width": 421,
+      "height": 605,
+      "anchorUV": [
+        0.475,
+        1
+      ]
+    },
+    "cast/tiger": {
+      "path": "art/character/taoyuan/tiger.png",
+      "width": 1254,
+      "height": 1254,
+      "anchorUV": [
+        0.42,
+        1
+      ],
+      "anchorBySceneUV": {
+        "map": [
+          0.42,
+          1
+        ],
+        "battle": [
+          0.407,
+          1
+        ]
+      }
+    },
+    "cast/t1": {
+      "path": "art/character/taoyuan/t1.png",
+      "width": 573,
+      "height": 576,
+      "anchorUV": [
+        0.49,
+        1
+      ]
+    },
+    "cast/t2": {
+      "path": "art/character/taoyuan/t2.png",
+      "width": 511,
+      "height": 577,
+      "anchorUV": [
+        0.426,
+        1
+      ]
+    },
+    "cast/t3": {
+      "path": "art/character/taoyuan/t3.png",
+      "width": 629,
+      "height": 530,
+      "anchorUV": [
+        0.46,
+        1
+      ]
+    },
+    "cast/t4": {
+      "path": "art/character/taoyuan/t4.png",
+      "width": 575,
+      "height": 582,
+      "anchorUV": [
+        0.52,
+        1
+      ]
+    },
+    "tiles/01-blossom": {
+      "path": "art/tiles/taoyuan/01-blossom.png",
+      "width": 640,
+      "height": 396,
+      "anchorUV": [
+        0.5,
+        0.44444444
+      ]
+    },
+    "tiles/02-dew": {
+      "path": "art/tiles/taoyuan/02-dew.png",
+      "width": 640,
+      "height": 396,
+      "anchorUV": [
+        0.5,
+        0.44444444
+      ]
+    },
+    "tiles/03-grass": {
+      "path": "art/tiles/taoyuan/03-grass.png",
+      "width": 640,
+      "height": 396,
+      "anchorUV": [
+        0.5,
+        0.44444444
+      ]
+    },
+    "tiles/04-cloud": {
+      "path": "art/tiles/taoyuan/04-cloud.png",
+      "width": 640,
+      "height": 396,
+      "anchorUV": [
+        0.5,
+        0.44444444
+      ]
+    },
+    "dice/jade-move": {
+      "path": "art/dice/taoyuan/jade-move.png",
+      "width": 512,
+      "height": 512,
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    "dice/jade-search": {
+      "path": "art/dice/taoyuan/jade-search.png",
+      "width": 512,
+      "height": 512,
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    "dice/jade-atk": {
+      "path": "art/dice/taoyuan/jade-atk.png",
+      "width": 512,
+      "height": 512,
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    "dice/jade-def": {
+      "path": "art/dice/taoyuan/jade-def.png",
+      "width": 512,
+      "height": 512,
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    "dice/red-atk": {
+      "path": "art/dice/taoyuan/red-atk.png",
+      "width": 512,
+      "height": 512,
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    "dice/red-def": {
+      "path": "art/dice/taoyuan/red-def.png",
+      "width": 512,
+      "height": 512,
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    "dice/red-blank": {
+      "path": "art/dice/taoyuan/red-blank.png",
+      "width": 512,
+      "height": 512,
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    "props/chest-closed": {
+      "path": "art/icons/taoyuan/props/chest-closed.png",
+      "width": 672,
+      "height": 672,
+      "anchorUV": [
+        0.5,
+        0.82142857
+      ]
+    },
+    "props/chest-open": {
+      "path": "art/icons/taoyuan/props/chest-open.png",
+      "width": 672,
+      "height": 672,
+      "anchorUV": [
+        0.5,
+        0.82142857
+      ]
+    },
+    "props/ring": {
+      "path": "art/icons/taoyuan/props/ring.png",
+      "width": 512,
+      "height": 512,
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    "props/bag": {
+      "path": "art/icons/taoyuan/props/bag.png",
+      "width": 512,
+      "height": 512,
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    "props/gate": {
+      "path": "art/icons/taoyuan/props/gate.png",
+      "width": 960,
+      "height": 1080,
+      "anchorUV": [
+        0.5,
+        0.79074074
+      ]
+    },
+    "hud/heart": {
+      "path": "art/icons/taoyuan/hud/heart.png",
+      "width": 256,
+      "height": 256,
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    "hud/spirit": {
+      "path": "art/icons/taoyuan/hud/spirit.png",
+      "width": 256,
+      "height": 256,
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    "hud/arrow": {
+      "path": "art/icons/taoyuan/hud/arrow.png",
+      "width": 256,
+      "height": 256,
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    "hud/alert": {
+      "path": "art/icons/taoyuan/hud/alert.png",
+      "width": 256,
+      "height": 256,
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    }
+  }
+}

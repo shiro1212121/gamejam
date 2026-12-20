@@ -1,3 +1,5 @@
+import { validForgePair } from '../data/forgeRule';
+import { lootLights } from '../art/lootLight';
 import { state, touch, newId } from './store';
 import {
   SECTIONS, FACE_KINDS, FACE_LABEL, DICE_TYPES, EFFECTS, EFFECT_LABEL, STAT_KEYS, STAT_LABEL,
@@ -8,6 +10,7 @@ import {
 import { esc, inputHtml, selectHtml, bindGet, bindSet } from './fields';
 import { conditionLabel, formulaLabel } from '../technique';
 import { iconCellHtml } from './assets';
+import { STYLE_IDS } from '../types';
 import type { FormulaTerm, TechniqueCondition, TechniqueEffect } from '../types';
 
 const SELECT_LABELS: Record<string, Record<string, string>> = {
@@ -36,12 +39,21 @@ function usage(key: string, id: string): string {
     n = state.config.quiz.reduce((s, q) => s + q.a.filter(a => a.affix === id).length, 0);
   else if (key === 'diceDefs')
     n = [...state.config.items, ...state.config.enemies, ...state.config.ghosts]
-      .reduce((s, x) => s + (x.diceIds || []).filter(d => d === id).length, 0);
+      .reduce((s, x) => s + (x.diceIds || []).filter(d => d === id).length, 0)
+      + state.config.enemies.reduce((s,e)=>s+(e.signature?.diceIds||[]).filter(d=>d===id).length,0)
+      + state.config.ghosts.filter(g=>g.powerDieId===id).length;
   else if (key === 'diceColors')
     n = allDice.reduce((s, d) => s + d.faces.filter(f => f.color === id).length, 0)
       + state.config.techniques.reduce((s, t) => s + countColorInCondition(t.condition, id)
         + t.effects.reduce((s2, e) => s2 + e.terms.filter(x => x.kind === 'color' && x.color === id).length, 0), 0);
   else if (key === 'techniques') return '局外装配';
+  const c=state.config;
+  if(key==='styles')n+=c.items.filter(x=>x.styleId===id).length;
+  if(key==='eventPools')n+=tabs.filter(t=>t.eventPoolId===id).length;
+  if(key==='events')n+=(c.eventPools||[]).filter(p=>p.events.includes(id)).length+c.events.filter(e=>e.after===id).length+c.items.filter(it=>it.exclusiveEventId===id).length;
+  if(key==='lootPools')n+=tabs.flatMap(t=>t.rewardRolls||[]).filter(r=>r.poolId===id).length+c.events.flatMap(e=>e.options).filter(o=>o.poolId===id).length;
+  if(key==='items')n+=c.events.flatMap(e=>e.options).filter(o=>o.items?.includes(id)).length+c.items.filter(it=>it.afterUnlock===id||it.upgradeTo===id).length+tabs.flatMap(t=>t.doors||[]).flatMap(d=>d.cost).filter(k=>k.id===id).length+[...c.enemies,...c.ghosts].filter(e=>e.rewards?.includes(id)).length;
+  if(key==='diceDefs')n+=(c.styles||[]).filter(s=>s.bonusDice?.includes(id)||s.guardDice?.includes(id)).length;
   return n ? `${n} 处引用` : '—';
 }
 function countColorInCondition(n: TechniqueCondition | undefined, id: string, depth = 0): number {
@@ -53,14 +65,15 @@ function countColorInCondition(n: TechniqueCondition | undefined, id: string, de
 }
 
 // ---------------------------------------------------------------- 骰面（图标 + 颜色）
-function diceFacesCell(faces: any[], path: string): string {
+function diceFacesCell(faces: any[], path: string, movement:boolean): string {
   const cols = colorOptions(state.config);
   const labels = colorLabels(state.config);
   const hexOf = (id: string) => state.config.diceColors.find(c => c.id === id)?.hex || '#3a4a55';
   return `<div class="ed-faces-grid">${Array.from({ length: 6 }, (_, i) => {
     const f = faces?.[i] || {};
     return `<div class="ed-face-col"><b>${i + 1}</b>
-      ${selectHtml(`${path}.${i}.icon`, f.icon || '', FACE_KINDS, 'face', FACE_LABEL)}
+      ${selectHtml(`${path}.${i}.icon`, f.icon || '', movement?['','move']:FACE_KINDS, 'face', FACE_LABEL)}
+      ${movement?'':selectHtml(`${path}.${i}.extra`,f.extra||'',FACE_KINDS,'optional',{...FACE_LABEL,'':'无副图标'})}
       <div class="ed-face-color">${selectHtml(`${path}.${i}.color`, f.color || '', ['', ...cols], 'optional', labels)}
       <i style="background:${hexOf(f.color || '')}"></i></div>
     </div>`;
@@ -68,6 +81,15 @@ function diceFacesCell(faces: any[], path: string): string {
 }
 
 function diceIdsCell(value: any, path: string): string {
+  if(/^cfg\.(enemies|ghosts)\./.test(path)){
+    const dice=state.config.diceDefs.filter(d=>d.type==='attack'||d.type==='defense');
+    const pool=(Array.isArray(value)?value:[]).map(id=>dice.find(d=>d.id===id)).filter(Boolean);
+    const names=new Map<string,number>();
+    for(const d of pool)names.set(d.name,(names.get(d.name)||0)+1);
+    const summary=[...names].map(([name,n])=>name+(n>1?' ×'+n:'')).join(' · ');
+    return `${inputHtml(path,value,'idlist','style="min-width:240px"')}
+      <div class="ed-hint" style="margin-top:3px;max-width:280px">${summary?pool.length+' 枚 · '+esc(summary):'可重复填写攻击骰或防御骰 ID'}</div>`;
+  }
   const ids = diceOptions(state.config);
   return `${inputHtml(path, value, 'idlist', 'placeholder="骰子 id，逗号分隔" style="min-width:200px"')}
     <div class="ed-hint" style="margin-top:3px;max-width:220px">${ids.length} 枚可选：${esc(ids.slice(0, 4).join(' · '))}${ids.length > 4 ? ' …' : ''}</div>`;
@@ -154,15 +176,40 @@ function statsCell(stats: any, path: string): string {
     return `<span style="font-size:11px;color:var(--ed-dim);display:flex;align-items:center;gap:3px">${STAT_LABEL[k]}${ctl}</span>`;
   }).join('')}</div>`;
 }
-function optionsCell(options: any[], path: string, rowIdx: number): string {
-  return `<table style="border-collapse:collapse;font-size:11px">${(options || []).map((o, i) => `
-    <tr>
-      <td><input type="text" data-bind="${path}.${i}.label" data-kind="text" value="${esc(o.label)}" style="width:86px" /></td>
-      <td>${selectHtml(`${path}.${i}.effect`, o.effect, EFFECTS, 'text', EFFECT_LABEL)}</td>
-      <td><input type="number" step="any" data-bind="${path}.${i}.value" data-kind="number" value="${o.value ?? 0}" style="width:52px" /></td>
-      <td><button class="ed-x" data-ed-act="del-option" data-row="${rowIdx}" data-i="${i}">✕</button></td>
-    </tr>`).join('')}</table>
-    <button class="ed-btn" style="margin-top:4px;padding:3px 8px" data-ed-act="add-option" data-row="${rowIdx}">＋ 选项</button>`;
+function optionsCell(options:any[],path:string,rowIdx:number):string {
+  const prev=state.config.events.find(e=>e.id===state.config.events[rowIdx]?.after);
+  const labels=Object.fromEntries((prev?.options||[]).map((o,i)=>[String(i+1),`${i+1} · ${o.label}`]));
+  return `<div class="ed-story-options">${(options||[]).map((o,i)=>{
+    const p=`${path}.${i}`;
+    const attrs=`data-row="${rowIdx}" data-i="${i}"`;
+    return `<div class="ed-option">
+      <div><b>${i+1}</b>${inputHtml(p+'.label',o.label,'text')}
+        ${selectHtml(p+'.effect',o.effect,EFFECTS,'text',EFFECT_LABEL)}
+        ${inputHtml(p+'.value',o.value,'number','style="width:56px"')}
+        <button class="ed-x" data-ed-act="del-option" ${attrs} title="删除选项">✕</button></div>
+      <div><label>扣血 ${inputHtml(p+'.hpCost',o.hpCost,'number','style="width:52px"')}</label>
+        <label>耗灵 ${inputHtml(p+'.manaCost',o.manaCost,'number','style="width:52px"')}</label>
+        <label>奖池 ${inputHtml(p+'.poolId',o.poolId,'optional','list="ed-reward-pools"')}</label></div>
+      ${prev||o.fromChoice!=null?`<div>上集选了 ${selectHtml(p+'.fromChoice',o.fromChoice,['',...Object.keys(labels)],'number',{'':'不限',...labels})} 才出现</div>`:''}
+      <div>要求穿戴 ${contentRef(p+'.wearStyle','styleId',o.wearStyle)} <small>至少一件，留空不限</small></div>
+      <div>物品 ${inputHtml(p+'.items',o.items,'idlist')} 回应 ${inputHtml(p+'.reply',o.reply,'optional')}</div>
+      <div><button class="ed-btn" data-ed-act="toggle-check" ${attrs}>${o.check?'删除检定':'＋ 检定'}</button>
+        ${o.check?`${selectHtml(p+'.check.type',o.check.type,['move','search'],'text',SELECT_LABELS.type)}
+          ≥ ${inputHtml(p+'.check.need',o.check.need,'number','style="width:45px"')}
+          借骰 ${selectHtml(p+'.check.loanDieId',o.check.loanDieId||'',['',...state.config.diceDefs.filter(d=>d.type===o.check.type).map(d=>d.id)],'optional')}
+          未过 ${inputHtml(p+'.check.miss',o.check.miss,'text')}`:''}</div>
+    </div>`;
+  }).join('')}</div>
+  <button class="ed-btn" data-ed-act="add-option" data-row="${rowIdx}">＋ 选项</button>`;
+}
+
+function contentRef(path:string,key:string,v:string){
+  const c=state.config;
+  const entries= key==='styleId'?c.styles:key==='colorId'?c.diceColors:key==='techniqueId'?c.techniques:
+    key==='afterUnlock'?c.items.filter(d=>d.kind==='material'):c.events;
+  const rows=(entries||[]) as {id:string;name?:string;title?:string}[];
+  const labels=Object.fromEntries(rows.map(e=>[e.id,(e.title||e.name||e.id)+' · '+e.id]));
+  return selectHtml(path,v||'',['',...rows.map(e=>e.id)],'optional',labels);
 }
 
 /** 道具库：多组「道具 / 个数 / 权重」 */
@@ -170,7 +217,8 @@ function poolEntriesCell(entries: any[], path: string, rowIdx: number): string {
   const items = itemOptions(state.config);
   return `<div class="ed-pool-entries">${(entries || []).map((e, i) => `
     <div class="ed-pool-row">
-      ${selectHtml(`${path}.${i}.itemId`, e.itemId || '', ['', ...items])}
+      ${items.length>65?inputHtml(`${path}.${i}.itemId`,e.itemId,'text','list="ed-item-list" style="width:190px"'):
+        selectHtml(`${path}.${i}.itemId`, e.itemId || '', ['', ...items])}
       <label class="ed-pool-num">个数 ${inputHtml(`${path}.${i}.count`, e.count ?? 1, 'number', 'style="width:54px"')}</label>
       <label class="ed-pool-num">权重 ${inputHtml(`${path}.${i}.weight`, e.weight ?? 1, 'number', 'style="width:54px"')}</label>
       <button class="ed-x" data-ed-act="del-pool-entry" data-row="${rowIdx}" data-i="${i}" title="删除这一组">✕</button>
@@ -181,14 +229,46 @@ function poolEntriesCell(entries: any[], path: string, rowIdx: number): string {
 function cellHtml(def: any, row: any, path: string, rowIdx: number): string {
   const v = row[def.key];
   switch (def.type) {
+    case 'signature':
+      if(!v)return `<button class="ed-btn" data-ed-act="toggle-signature" data-row="${rowIdx}">＋ 预告招式</button>`;
+      return `<div style="min-width:310px"><label>招式 ${inputHtml(path+'.name',v.name,'text','style="width:125px"')}</label>
+        <button class="ed-x" data-ed-act="toggle-signature" data-row="${rowIdx}" title="移除招式">✕</button>
+        <div style="margin-block:5px">第 ${inputHtml(path+'.at',v.at,'number','style="width:48px"')} 回合起，
+        每 ${inputHtml(path+'.period',v.period,'number','style="width:48px"')} 回合一次</div>
+        ${diceIdsCell(v.diceIds,path+'.diceIds')}</div>`;
+    case 'ref':
+      if(def.key==='powerDieId'){
+        const dice=state.config.diceDefs.filter(d=>d.type==='attack'||d.type==='defense');
+        const labels=Object.fromEntries(dice.map(d=>[d.id!,d.name+' · '+d.id]));
+        return selectHtml(path,v||'',['',...dice.map(d=>d.id!)],'optional',{'':'徒手攻击骰',...labels});
+      }
+      if(def.key==='upgradeTo'){
+        const targets=state.config.items.filter(it=>validForgePair(row,it));
+        if(!targets.length&&!v)return '—';
+        const ids=targets.map(it=>it.id);
+        if(v&&!ids.includes(v))ids.push(v);
+        return selectHtml(path,v||'',['',...ids],'optional',Object.fromEntries(targets.map(it=>[it.id,it.name+' · '+it.id])));
+      }
+      return contentRef(path,def.key,v);
+    case 'caps':return Array.from({length:5},(_,i)=>inputHtml(path+'.'+i,v?.[i],'number','style="width:46px"')).join(' ');
+    case 'recaps':return `<textarea data-bind="${path}" data-kind="recaps" rows="4" style="min-width:220px">${esc((v||[]).join('\n'))}</textarea>`;
+    case 'eventList':return `<textarea data-bind="${path}" data-kind="idlist" rows="3" style="min-width:400px">${esc((v||[]).join(', '))}</textarea>
+       <div class="ed-hint" style="max-width:430px;white-space:normal">${esc((v||[]).map((id:string)=>state.config.events.find(e=>e.id===id)?.title||id).join(' · '))}</div>`;
+    case 'favor':return inputHtml(path,v,'favor','placeholder="随缘" style="width:85px"');
     case 'bool': return inputHtml(path, v, 'bool');
     case 'number': return inputHtml(path, v, 'number', `style="width:62px"`);
     case 'color': return inputHtml(path, v, 'color');
-    case 'select': return selectHtml(path, v ?? '', def.options || [], 'optional', SELECT_LABELS[def.key]);
+    case 'select':
+      if(def.key==='lootLevel'){
+        const levels=lootLights.map((_,i)=>String(i+1));
+        return selectHtml(path,v,['',...levels],'number',{'':'跟随品阶',
+          ...Object.fromEntries(levels.map((level,i)=>[level,level+' · '+lootLights[i].name]))});
+      }
+      return selectHtml(path, v ?? '', def.options || [], 'optional', SELECT_LABELS[def.key]);
     case 'idlist': return inputHtml(path, v, 'idlist', 'style="min-width:180px"');
     case 'dicelist': return diceIdsCell(v, path);
     case 'icon': return iconCellHtml(path, v);
-    case 'diceFaces': return diceFacesCell(v || [], path);
+    case 'diceFaces': return diceFacesCell(v || [], path, row.type==='move');
     case 'condition': return condHtml(v, path) + `<div class="ed-hint ed-cond-summary">当前：${esc(conditionLabel(v))}</div>`;
     case 'effects': return effectsCell(v || [], path, rowIdx);
     case 'stats': return statsCell(v, path);
@@ -209,19 +289,24 @@ export function renderTable(key: string): string {
     }).join('');
     const focus = state.focusPage === key && state.focusId === row.id ? ' ed-row-focus' : '';
     return `<tr class="${focus}" data-row-id="${esc(row.id)}">${cells}<td class="ref">${usage(sec.key, row.id)}</td>
-      <td><button class="ed-btn" style="padding:2px 7px" data-ed-act="dup-row" data-i="${i}">复制</button>
+      <td><button class="ed-btn" style="padding:2px 7px" data-ed-act="dup-row" data-i="${i}" ${key==='styles'&&rows.length>=STYLE_IDS.length?'disabled':''}>复制</button>
       <button class="del" data-ed-act="del-row" data-i="${i}" title="删除">✕</button></td></tr>`;
   }).join('');
-  const hint = key === 'lootPools' ? '一个道具库可配多组道具信息：按权重随机抽中一组，一次产出该组的「个数」件；格子在「地图」页的搜集配置里按顺序引用这些库。'
+  const hint = key==='styles'?'流派机制 ID 固定。依次设置一至四件的效果上限和配套心法上限。追投骰和神骰按阶填写四个骰子 ID。':
+    key==='events'?'同一系列的后续集填写前一集事件 ID。回顾每行对应前集一项。选「上集选了」可限定前情。已发布的选项请只在末尾追加，保留旧档编号。':
+    key==='eventPools'?'格子引用事件池。前置未满足的集数不会抽中，同次出发不会抽到重复事件。':
+    key === 'lootPools' ? '一个道具库可配多组道具信息：按权重随机抽中一组，一次产出该组的「个数」件；格子在「地图」页的搜集配置里按顺序引用这些库。'
     : key === 'diceDefs' ? '每个骰面先选图标、再选预设颜色；颜色在「颜色预设」页里定义，心法按颜色 id 统计。骰子显示的美术图在「资源」页按图标类型统一映射。'
-    : (key === 'items' || key === 'enemies' || key === 'ghosts') ? '图标可以直接填一个字符，也可以从下拉里选「资源」页导入的图片（写入 art/ 路径）。改动即时写入本地草稿；引用列显示被地图 / 道具库 / 构筑引用的次数。'
+    : (key === 'items' || key === 'enemies' || key === 'ghosts') ? '道具可选「桃源」内置图标。下拉也可选「资源」页导入的图片（art/ 路径）。改动即时写入本地草稿。引用列显示被地图、道具库与构筑引用的次数。'
     : key === 'techniques' ? '条件支持 与 / 或 / 非 任意嵌套；效果的提升量可以填数值，也可以填「本次掷骰中的图标 / 颜色数量」并用加减乘除组合。'
       : key === 'diceColors' ? '这里预设的颜色既能刷在骰面上，也能被心法的条件与公式按 id 引用。'
         : '改动即时写入本地草稿；id 被地图或其它表引用时，「引用」列显示次数。id 列表用逗号分隔；<b>表格在视口内双向滚动，表头与 id 列固定，Shift + 滚轮可横向滑</b>。';
-  return `<div class="ed-h">${sec.label}</div>
+  const lists=key==='lootPools'?`<datalist id="ed-item-list">${state.config.items.filter(i=>!i.exclusiveEventId).map(it=>`<option value="${esc(it.id)}">${esc(it.name)}</option>`).join('')}</datalist>`:
+    key==='events'?`<datalist id="ed-reward-pools">${state.config.lootPools.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</datalist>`:'';
+  return `${lists}<div class="ed-h">${sec.label}</div>
     <div class="ed-sub">共 ${rows.length} ${sec.unit}。${hint}</div>
     <div class="ed-toolbar">
-      <button class="ed-btn primary" data-ed-act="add-row">＋ 新增${sec.label}</button>
+      <button class="ed-btn primary" data-ed-act="add-row" ${key==='styles'&&rows.length>=STYLE_IDS.length?'disabled':''}>＋ 新增${sec.label}</button>
       <span class="ed-hint">常用道具 id：${esc(itemOptions(state.config).slice(0, 6).join(' · '))} …</span>
     </div>
     <div class="ed-table-wrap"><table class="ed-table"><thead><tr>${head}<th>引用</th><th></th></tr></thead><tbody>${body}</tbody></table></div>
@@ -325,10 +410,23 @@ export function handleTableClick(act: string, ds: DOMStringMap, key: string): bo
     obj.id = newId(sec.key === 'diceColors' ? 'color_' : sec.key === 'diceDefs' ? 'die_'
       : sec.key === 'lootPools' ? 'pool_' : `${sec.key.slice(0, 3)}_`, rows.map(r => r.id));
     if (sec.key === 'lootPools') obj.entries = [{ itemId: itemOptions(state.config)[0] || '', count: 1, weight: 1 }];
+    if(key==='styles'){
+      const kind=STYLE_IDS.find(k=>!rows.some(s=>s.id===k));
+      if(!kind)return true;
+      obj.id=kind;
+    }
     rows.push(obj);
+  } else if (act === 'toggle-check') {
+    const o=rows[Number(ds.row)].options[i];
+    if(o.check)delete o.check; else o.check={type:'search',need:2,miss:'差了一点。'};
   } else if (act === 'dup-row') {
     const copy = JSON.parse(JSON.stringify(rows[i]));
     copy.id = newId(`${sec.key.slice(0, 3)}_`, rows.map(r => r.id));
+    if(key==='styles'){
+      const kind=STYLE_IDS.find(k=>!rows.some(s=>s.id===k));
+      if(!kind)return true;
+      copy.id=kind;
+    }
     if (copy.name) copy.name += ' · 副本';
     rows.splice(i + 1, 0, copy);
   } else if (act === 'del-row') {
@@ -338,6 +436,13 @@ export function handleTableClick(act: string, ds: DOMStringMap, key: string): bo
     rows[r].options.push({ label: '新选项', effect: 'nothing', value: 0 });
   } else if (act === 'del-option') {
     rows[Number(ds.row)].options.splice(i, 1);
+  } else if (act === 'toggle-signature'&&key==='enemies') {
+    const row=rows[Number(ds.row)];
+    if(row.signature)delete row.signature;
+    else {
+      const die=state.config.diceDefs.find(d=>d.type==='attack'&&d.id);
+      row.signature={name:'出其不意',at:2,period:3,diceIds:row.diceIds?.length?[...row.diceIds]:die?[die.id]:[]};
+    }
   } else if (act === 'add-pool-entry') {
     const r = Number(ds.row);
     rows[r].entries.push({ itemId: itemOptions(state.config)[0] || '', count: 1, weight: 1 });

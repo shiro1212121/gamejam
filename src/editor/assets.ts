@@ -1,3 +1,6 @@
+import { itemSign, itemSigns } from '../art/itemSigns';
+import { builtIn, visitArtRefs } from '../art/refs';
+import { castSheets } from '../art/cast';
 import { state, touch, notify } from './store';
 import { esc } from './fields';
 import { FACE_LABEL } from './schema';
@@ -14,9 +17,9 @@ export interface AssetFile {
 export const ASSET_CATS: { key: AssetCategory; label: string; hint: string }[] = [
   { key: 'icons', label: '道具图标', hint: '道具 / 敌人 / 心魔的图标，建议透明底正方形' },
   { key: 'dice', label: '骰面', hint: '骰子各面的美术图，按语义图标类型映射（攻击 / 防御 / 移动 / 搜集 / 治疗 / 暴击 / 能量）' },
-  { key: 'tiles', label: '地块样式', hint: '等距菱形台面：2:1 比例，台面中心锚点 (0.5, 0.55)' },
+  { key: 'tiles', label: '地块样式', hint: '桃源格 640×396，格面中心 (320,176)，步距 302×170' },
   { key: 'scenes', label: '背景底图', hint: '棋盘场景底图，按画布铺满裁切' },
-  { key: 'heroes', label: '角色小人', hint: '玩家立绘，建议透明底竖图' },
+  { key: 'heroes', label: '角色小人', hint: '角色透明立绘。桃源增补图集含四个姿势，仅用于敌人和旅人' },
 ];
 const CAT_LABEL: Record<AssetCategory, string> = {
   icons: '道具图标', dice: '骰面', tiles: '地块样式', scenes: '背景底图', heroes: '角色小人',
@@ -51,14 +54,7 @@ export function assetOptions(cat: AssetCategory): string[] {
 export function assetUsage(path: string): number {
   const c = state.config;
   let n = 0;
-  for (const it of c.items) if (it.icon === path) n++;
-  for (const e of c.enemies) if (e.icon === path) n++;
-  for (const g of c.ghosts) if (g.icon === path) n++;
-  for (const m of c.maps) for (const t of m.tiles) if (t.art === path) n++;
-  if (c.layout?.board?.heroArt === path) n++;
-  if (c.layout?.board?.sceneArt === path) n++;
-  const df = c.assets?.diceFaces;
-  if (df) for (const v of Object.values(df)) if (v === path) n++;
+  visitArtRefs(c,(obj,key)=>{if(obj[key]===path)n++;});
   return n;
 }
 
@@ -69,23 +65,18 @@ export function replaceAssetRefs(oldPath: string, newPath: string): number {
   const swap = (obj: any, key: string) => {
     if (obj && obj[key] === oldPath) { obj[key] = newPath; n++; }
   };
-  for (const it of c.items) swap(it, 'icon');
-  for (const e of c.enemies) swap(e, 'icon');
-  for (const g of c.ghosts) swap(g, 'icon');
-  for (const m of c.maps) for (const t of m.tiles) swap(t, 'art');
-  if (c.layout?.board) {
-    swap(c.layout.board, 'heroArt');
-    swap(c.layout.board, 'sceneArt');
-  }
-  const df = c.assets?.diceFaces;
-  if (df) for (const k of Object.keys(df)) swap(df, k);
+  visitArtRefs(c,swap);
   return n;
 }
 
 // ---------------------------------------------------------------- 下拉 / 预览控件
 /** 通用资源下拉：data-bind 绑定配置路径，data-kind=optional（选「无」写回 undefined） */
 export function assetSelectHtml(path: string, value: any, cat: AssetCategory, emptyLabel = '（无 · 用默认）'): string {
-  const opts = assetOptions(cat);
+  const opts = assetOptions(cat).filter(p=>{
+    if(path.startsWith('global.assets.diceFaces.') && builtIn.has(p))return false;
+    if(cat==='heroes' && !path.startsWith('global.assets.portraits.') && castSheets[p])return false;
+    return true;
+  });
   const cur = typeof value === 'string' ? value : '';
   const values = ['', ...opts];
   if (cur && !values.includes(cur)) values.push(cur);
@@ -94,7 +85,7 @@ export function assetSelectHtml(path: string, value: any, cat: AssetCategory, em
       : fileName(p) + (opts.includes(p) ? '' : '（缺失）');
     return `<option value="${esc(p)}" ${p === cur ? 'selected' : ''}>${esc(label)}</option>`;
   }).join('');
-  return `<select data-bind="${path}" data-kind="optional">${html}</select>`;
+  return `<select data-bind="${esc(path)}" data-kind="optional">${html}</select>`;
 }
 
 export function assetPreviewHtml(path: any, cls = 'ed-art-preview'): string {
@@ -107,16 +98,19 @@ export function assetPreviewHtml(path: any, cls = 'ed-art-preview'): string {
 export function iconCellHtml(path: string, value: any): string {
   const cur = String(value ?? '');
   const isArt = cur.startsWith('art/');
+  const item = path.startsWith('cfg.items.');
+  const symbol = item ? itemSign(cur,true) : '';
   const opts = assetOptions('icons');
   const list = [...opts];
   if (isArt && cur && !list.includes(cur)) list.unshift(cur);
   const options = [
-    `<option value="" ${isArt ? 'selected' : ''}>${isArt ? '（无 · 用字形）' : `字形：${esc(cur || '空')}`}</option>`,
+    `<option value="">${isArt||symbol ? '默认图标' : `字形：${esc(cur || '空')}`}</option>`,
+    ...(item?itemSigns.map(({key,title})=>`<option value="${key}" ${cur===key?'selected':''}>桃源 · ${esc(title)}</option>`):[]),
     ...list.map(p => `<option value="${esc(p)}" ${p === cur ? 'selected' : ''}>${esc(fileName(p))}${opts.includes(p) ? '' : '（缺失）'}</option>`),
   ].join('');
   const prev = isArt
     ? assetPreviewHtml(cur, 'ed-art-mini')
-    : `<span class="ed-glyph-mini">${esc(cur || '·')}</span>`;
+    : symbol || `<span class="ed-glyph-mini">${esc(cur || '·')}</span>`;
   return `<div class="ed-icon-cell">
     <span class="ed-icon-prev">${prev}</span>
     <input type="text" data-bind="${path}" data-kind="text" value="${esc(cur)}" style="width:74px" title="可直接填字符，或 art/ 开头的资源路径">
@@ -142,6 +136,16 @@ async function api(action: string, body?: any): Promise<any> {
 }
 
 async function fetchFiles(): Promise<void> {
+  if(!import.meta.env.DEV){
+    // 静态发布没有本地资源服务，只读清单和角色图集，无需再请求磁盘列表。
+    files=Array.from(builtIn,path=>{
+      const folder=path.split('/')[1];
+      const category=ASSET_CATS.find(c=>c.key===folder)?.key||'heroes';
+      return {path,name:fileName(path),category,size:0,mtime:0};
+    });
+    loaded=true;
+    return;
+  }
   try {
     const data = await api('list');
     files = Array.isArray(data?.files) ? data.files : [];
@@ -211,6 +215,7 @@ async function uploadFiles(list: File[], cat: AssetCategory): Promise<void> {
 }
 
 async function renameAsset(path: string): Promise<void> {
+  if(builtIn.has(path)){toastFn('内置美术不可改名，可在全局页选择替换图');return;}
   const cur = fileName(path);
   const input = prompt('重命名文件（只改文件名，不换目录；可省略扩展名）', cur);
   if (input === null) return;
@@ -230,6 +235,7 @@ async function renameAsset(path: string): Promise<void> {
 }
 
 async function deleteAsset(path: string): Promise<void> {
+  if(builtIn.has(path)){toastFn('内置美术不可删除，可在全局页选择替换图');return;}
   const refs = assetUsage(path);
   const tip = refs
     ? `\n\n注意：配置里还有 ${refs} 处引用它，删除后那些位置会退回默认样式 / 空白，需要手动改选。`
@@ -262,7 +268,7 @@ function diceFaceMapCard(): string {
     </div>`;
   }).join('');
   return `<div class="ed-card"><h3>骰面美术映射</h3>
-    <div class="ed-hint" style="margin-bottom:8px">骰面的「图标类型」是战斗逻辑的判定依据，这里只为每种类型挑一张显示图；游戏里的骰子（静态 / 投掷动画）会自动换上图片，没配的继续显示符号。</div>
+    <div class="ed-hint" style="margin-bottom:8px">此处只映射骰面的平面图案。桃源七张定面整骰在全局页管理，不能贴在立方体的每一面。</div>
     <div class="ed-face-map">${rows}</div></div>`;
 }
 
@@ -276,12 +282,12 @@ function assetCard(f: AssetFile): string {
     </div>
     <div class="ed-asset-info">
       <b title="${esc(f.path)}">${esc(f.name)}</b>
-      <small>${esc(f.path.replace(/^art\//, ''))} · <span class="ed-asset-dims">—</span> · ${fmtSize(f.size)}</small>
-      <small class="${refs ? 'used' : ''}">${refs ? `${refs} 处引用` : '未被引用'}</small>
+      <small>${esc(f.path.replace(/^art\//, ''))} · <span class="ed-asset-dims">—</span>${f.size?' · '+fmtSize(f.size):''}</small>
+      <small class="${refs ? 'used' : ''}">${refs ? `配置中 ${refs} 处引用` : builtIn.has(f.path)?'内置分件 · 无需单独配置':'配置中无直接引用'}</small>
     </div>
     <div class="ed-asset-ops">
-      <button class="ed-btn mini" data-ed-act="asset-rename" data-path="${esc(f.path)}">重命名</button>
-      <button class="ed-btn mini danger" data-ed-act="asset-delete" data-path="${esc(f.path)}">删除</button>
+      ${builtIn.has(f.path)?'<small>内置保护 · 全局页可替换</small>':`<button class="ed-btn mini" data-ed-act="asset-rename" data-path="${esc(f.path)}">重命名</button>
+      <button class="ed-btn mini danger" data-ed-act="asset-delete" data-path="${esc(f.path)}">删除</button>`}
     </div>
   </div>`;
 }
@@ -299,7 +305,7 @@ export function renderAssets(): string {
   const cards = shown.map(assetCard).join('');
 
   return `<div class="ed-h">资源</div>
-    <div class="ed-sub">从本地批量导入美术资源并统一管理。文件直接写入工程 <code>public/art/</code> 对应目录，配置里按路径引用；重命名会自动同步配置里的引用。</div>
+    ${!import.meta.env.DEV?'<div class="ed-sub">随包内置图仅供查看，可在全局页选择。需要导入本地图片时请使用开发服务器。</div>':`<div class="ed-sub">从本地批量导入美术资源并统一管理。文件直接写入工程 <code>public/art/</code> 对应目录，配置里按路径引用；重命名会自动同步配置里的引用。</div>
     ${apiError ? `<div class="ed-asset-error">⚠ ${esc(apiError)} <button class="ed-btn mini" data-ed-act="asset-refresh">重试</button></div>` : ''}
     <div class="ed-card">
       <h3>批量导入</h3>
@@ -315,7 +321,7 @@ export function renderAssets(): string {
         把图片拖到这里也可以批量导入 · 支持 png / webp / jpg / gif，单个文件 ≤ 30 MB
       </div>
       <div class="ed-hint" style="margin-top:6px">文件名会自动转成小写英文 / 数字 / 下划线，重名自动加 -2、-3；原始中文文件名如需保留含义，导入后可在卡片上重命名。</div>
-    </div>
+    </div>`}
     ${tab === 'all' || tab === 'dice' ? diceFaceMapCard() : ''}
     <div class="ed-card">
       <div class="ed-asset-bar">

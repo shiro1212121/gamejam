@@ -4,8 +4,8 @@
 > 很多看起来很怪的写法，都是被玩家体验反复推翻后定下来的，第 7 节逐条写了原因。
 
 - 工程路径：`C:\project\gamejam`（从 `https://github.com/shiro1212121/gamejam` 克隆）
-- 文档对应版本：`SPEC_VERSION = 0.19.0-bag-equipment`
-- 最后核对：2026-12-16
+- 当前规格版本为 `0.25.4-move-display`
+- 最后核对于 2026-12-20。桃源阶段实施、测试和参数选择见 [报告目录](reports/taoyuan/README.md)。历史版本说明仅供追溯。
 - 本文中的行号仅作**定位参考**，版本演进后会漂移；**以函数名 / 选择器名为准**。
 
 ---
@@ -17,8 +17,8 @@
 | 文件 | 唯一职责 | 禁止做什么 |
 |---|---|---|
 | **`DEV_GUIDE.md`（本文）** | 工程思路、架构、维护方式、验证闭环 | 不要在这里写具体数值或完整玩法规则 |
-| **`src/spec.ts`** → `GAME_SPEC` | 玩法规格与**设计意图**（游戏是什么、想传达什么感受） | 不要写数值；不要写代码结构说明 |
-| **`src/data/game.json`** | **全部**可调数值、内容表与固定地图（随包发布） | 不要手写流程逻辑；不要手改 `dist/` 里的副本 |
+| `src/spec.ts` 中的 `GAME_SPEC` | 营地内给玩家看的操作说明 | 改动前看实际行为和当前配置 |
+| **`src/data/game.json`** | **全部**可调数值、内容表、路网与随机组（随包发布） | 不要手写流程逻辑；不要手改 `dist/` 里的副本 |
 | **`src/config.ts`** | 把配置装配成各模块在用的常量名 + 无法 JSON 化的派生函数 | 不要在这里写死数值或内容；不要写流程逻辑 |
 
 四者是分工，不是四份备份。数值 / 内容 / 地图只在 `game.json` 改（推荐用可视化配置台），
@@ -27,7 +27,7 @@
 
 ### 0.2 每次开工的标准动作
 
-1. 读 `DEV_GUIDE.md`（本文）→ 读 `src/spec.ts` 的 `GAME_SPEC`（尤其「高层目标」和「界面结构」）。
+1. 阅读本指南、`src/spec.ts`，按入口核查真实操作，并与本轮需求对照。
 2. 明确这次要改的是**配置 / 机制 / 表现 / 流程**中的哪一类，再按第 8 节找到唯一该改的文件。
    只改数值 / 内容 / 地图 → 用配置台（第 8.11 节），不要动源码。
 3. 动手前先读那个文件的**当前内容**（不要引用上一次对话的记忆）。
@@ -73,15 +73,14 @@
 | 选型 | 为什么 | 换成别的代价 |
 |---|---|---|
 | Vite + TypeScript（无框架） | 网页提交、无程序、AI 全实现；`tsc` 能挡住大部分低级错误 | 上 React/Vue 会引入运行时依赖与构建复杂度，对 Canvas 游戏没有收益 |
-| **Canvas 2D** 画棋盘 | 大地块、迷雾、连续相机、拖动、箭头命中测试，都要求逐帧重画 | DOM 格子做不出平滑相机与逐格驱雾 |
-| **DOM + CSS** 画 UI | 弹窗、网格背包、词条、按钮、柱状血管用 HTML/CSS 快得多也好调 | 用 Canvas 画弹窗会让 `ui.ts` 膨胀数倍 |
+| Canvas 2D | 地图、人物纸片、斗法台、相机与选路 | `src/render.ts` 和 `src/render/` |
+| DOM + CSS | 气血灵力、选项、背包、回合读数和投骰 | `src/ui.ts`、`src/ui/`、`src/styles/` |
 | **CSS 3D** 做掷骰动画 | 参考工程 `yangyihai/Loader_104`，`transform-style: preserve-3d` 即真实立方体，零依赖 | 上 WebGL / Three.js 对 Jam 是过度工程 |
 | `localStorage` 存档 / 配置草稿 | 无后端，编辑器改完能立刻刷新游戏页试玩 | 见第 11 节，真实异步 PVP 后端是 Jam 之后的事 |
 | **JSON 配置 + 原生 DOM 编辑器** | 「所有内容可配置、可视化」但不加运行时依赖；配置台是第二个 Vite 入口 | 上任何 UI 框架都会破坏零依赖约束 |
 
 **表现层分界线（务必遵守）**：
-世界内的一切（地块、连线、角色、迷雾、移动箭头）→ `render.ts` 的 Canvas；
-世界外的一切（HUD、血管柱、弹窗、背包、骰子托盘、掷骰动画层）→ `ui.ts` + `style.css`。
+棋盘按列行投影，命中测试也使用同一组函数。斗法沿用同一套贴图。弹窗、气血、灵力和读数由 DOM 排版。
 `index.html` 只放静态骨架、容器 ID 与固定按钮文案，**不写任何动态内容**（列表 / 数值 / 弹窗一律由 `ui.ts` 生成）。
 
 ---
@@ -128,14 +127,11 @@ flowchart TD
    不是第二份游戏状态；编辑器里 mutate 的是编辑器自己的 `state.config`，只在导出定稿时落盘。
    任何模块直接读写 `G`，**不要缓存 `G.run` 的字段到模块级变量**（`main.ts` 里 `combat` / `currentEvent` /
    `fleeCheck` 是仅有的例外，它们是"当前弹窗的临时会话态"，不进存档）。
-5. **配置层（`data/*`、`config.ts`）不 import 表现层；逻辑层不重新引入「随机挑内容」。**
-   每只怪、每个事件、每件掉落都必须来自格子上的显式引用或配置文件；玩法随机
-   （投骰、词条概率、翻滚视觉符号）允许，内容随机不允许。
+5. **配置层与表现层分开。** 路网、门、落点、撤离点和关主固定。出发时按配置重排遭遇、抽选对手，奇遇到达时选篇，搜集结算和战胜后才抽物品。流派偏向、前置、保底与重访只筛选已配置的候选。
 
 渲染有两条通道，别混淆：
 - **交互后**：`UI.refresh()` → `renderHUD / renderDice / renderTileCard / renderLog / showBag / renderAll()`。
-- **每帧**：`startRenderLoop()` → `renderWorld() + renderMinimap()`（相机跟随、雾的呼吸感）。
-  `render.ts` 的 `renderAll()` 额外含 `renderPaperdoll()`，只在 `refresh()` 时调用。
+- `startRenderLoop()` 跟踪移动、贴图加载与镜头刷新。战斗由 `src/ui/battle.ts` 持有独立播放时钟，离开或跳过时取消。
 
 ---
 
@@ -145,7 +141,7 @@ flowchart TD
 |---|---:|---|---|
 | `index.html` | 88 | 游戏页静态骨架、所有容器 ID、按钮 `data-act` | `#world` `#minimap` `#right-rail` `#tile-bar` `#vital-*` `#log-window` `#roll-col` `#modal-root` |
 | `editor/index.html` | 44 | 配置台独立入口骨架（顶栏含全局搜索框） | `#ed-topbar` `#ed-search` `#ed-nav` `#ed-main` `#ed-side` |
-| **`src/data/game.json`** | 2962 | **唯一**数值 / 内容表 / 固定地图事实来源 | `balance` `layout` `rings` `dice` `diceColors` `diceDefs` `items` `affixes` `techniques` `quiz` `enemies` `ghosts` `events` `maps` `lootPools` |
+| **`src/data/game.json`** | 2962 | **唯一**数值 / 内容表 / 路网与随机组事实来源 | `balance` `layout` `rings` `dice` `diceColors` `diceDefs` `items` `affixes` `techniques` `quiz` `enemies` `ghosts` `events` `maps` `lootPools` |
 | `src/data/types.ts` | 137 | 配置态类型 | `GameConfig` `MapDef` `MapTileDef` `GhostDef` `UpgradeDefData` |
 | `src/data/load.ts` | 190 | 加载 / 旧草稿结构归一化 / 导入导出（旧槽位 `head` → `shoes`） | `CONFIG` `CONFIG_SOURCE` `defaultConfig()` `parseConfig()` `readDraft()` `saveDraft()` `exportConfig()` `activeMap()` |
 | `src/data/validate.ts` | 335 | 唯一的不变量校验实现（编辑器与运行时共用），含 `art/` 路径、`assets.diceFaces`、槽位与背包道具 `bagCols/bagRows` 校验 | `validateConfig()` `ConfigIssue` `ART_PATH_RE` |
@@ -154,38 +150,54 @@ flowchart TD
 | `src/types.ts` | 366 | **全部**运行时类型定义，无逻辑 | `BoardTile` `BoardLootItem` `LootPoolDef/Entry` `TileLootRoll` `RunState` `SaveData` `DiceDef/DiceFace` `DiceColorDef` `TechniqueDef/Condition/FormulaTerm` `CombatState` |
 | `src/config.ts` | 139 | 把 `game.json` 装配成常量名 + 派生函数 | `CONFIG` `ITEMS` `LOOT_POOLS/LOOT_POOL_MAP` `DICE_DEFS/DICE_MAP` `DICE_COLORS` `TECHNIQUES` `BASE` `BOARD` `BARE_DICE` `UPGRADE_DEFS` `SLOT_LABEL` `EQUIP_SLOTS` `diceByIds()` |
 | `src/technique.ts` | 125 | **心法求值纯逻辑**（编辑器预览 + 战斗结算共用） | `rollContext()` `checkCondition()` `evalFormula()` `resolveTechniques()` `conditionLabel()` `formulaLabel()` |
-| `src/loot.ts` | 58 | **搜集掉落预掷纯逻辑**（进图时为每个格子算本局产出） | `weightedPick()` `rollTileLoot()` |
+| `src/packing.ts` | 逻辑 | 按顺序试排矩形，行前试排与局内整理共用 | `planBag`、`state.ts` 中 `departurePlan` 和 `floorPlan` |
+| `src/loot.ts` | 逻辑 | 地区候选、开箱、定向掉落与战斗替代 | `makeChest`、`chestEntries`、`openTileChest`、`victoryDrops` |
+| `src/chestRoll.ts`、`src/data/chestRules.ts` | 逻辑 | 3 / 5 / 7 枚骰、选择重骰、六档品质、原款与升阶 | `ChestRoll`、`registerChestQualities` |
+| `src/signature.ts` | 逻辑 | 守卫与关主预告、强招回合与整组换骰 | `signatureTurn`、`foePool`、`signatureRange` |
+| `src/progression.ts` 和 `src/schools.ts` | 逻辑 | 装备流派、分阶用料、触发与状态 | `styleRanks`、`upgradeQuote`、`applyStyles` |
+| `src/landmarks.ts`、`src/encounters.ts`、`src/ui/journal.ts` | 分模块 | 地标、事件条件、见闻与流派页 | `encounterAt`、`checkChance`、`journalContent` |
+| `src/defense.ts`、`src/ui/defense.ts` | 分模块 | 本场防御合计与逐轮记录，实际攻击才能算全挡，蚀伤另算 | `guardTotals`、`defenseDetail` |
+| `src/data/checkContent.ts` | 校验 | 流派、事件、区域、道具来源与材料 | 由 `validateConfig` 调用 |
 | `src/spec.ts` | 291 | `GAME_SPEC` 规格文本 + `SPEC_VERSION` | 营地弹窗「规格」按钮读它；**是模板字符串** |
 | `src/state.ts` | 524 | 存档、`G`、派生属性、网格背包 / 装备栏算法（动态背包尺寸、拖出丢原地） | `G` `loadSave()` `saveGame()` `bonuses()` `activeTechniques()` `techniqueSlots()` `bagCols/bagRows()` `placeInBag()` `equipFromBag()` `unequipSlot()` `dropFromBag()` `dropOverflowToFeet()` |
-| `src/board.ts` | 383 | 固定地图装配、移动判定、骰池与投掷 | `instantiateBoard()` `curTile()` `observeAround()` `moveOptions()` `blockedOptions()` `equippedDice()` `dicePool()` `combatDicePool()` `rollIconDice()` |
-| `src/combat.ts` | 173 | 战斗状态构造与回合结算（敌我双方掷骰 + 心法触发） | `startCombat()` `rollTurn()` `combatPowerHint()` |
-| `src/render.ts` | 1047 | Canvas 世界（**2:1 等距投影**）、地块 / 角色美术、相机、小地图、纸娃娃、命中测试 | `view` `projX()` `projY()` `screenToWorld()` `projectedBounds()` `drawTileArt()` `drawPlayer()` `isPlayerOffscreen()` `focusPlayer()` `drawLinks()` `drawBlockedArrows()` `renderAll()` `pickDoor()` |
-| `public/art/tiles/*.png` | 10 张 | 512×512 透明地块美术（taoyuan / guanghan / leijie / cangjing / kunlun / xianshi / longgong / guanxing / huangquan / xiaoleiyin），台面宽统一 88%、锚点 (0.5, 0.55) | `art/tiles/<名>.png`，由 `game.json` 各地块 `art` 引用 |
-| `public/art/character/player.png` | 1 张 | 370×512 透明玩家立绘（脚底贴下沿） | `layout.board.heroArt` 引用 |
-| `public/art/sky.webp` | 1 张 | 1672×941 场景底图（云端仙山）；渲染时 cover 铺满 + 压暗 / 暗角 | `layout.board.sceneArt` 引用 |
-| `public/art/icons\|dice\|scenes/` | 按需创建 | 编辑器「资源」页导入的道具图标 / 骰面 / 背景底图；`art/character/` 与 `art/tiles/` 一并纳入资源库管理 | `assets.diceFaces` 及各条目的 `icon` / `art` 引用 |
-| `src/ui.ts` | 1123 | HUD、血管、弹窗、背包 / 装备栏拖拽、心法装配、静态骰子、3D 掷骰动画 | `UIActions` `initUI()` `refresh()` `diceSVG()` `showDoorMessage()` `showBag()` `showBase()` `showCombat()` `techniquePanel()` |
-| `src/style.css` | 849 | 全部样式 | 分区注释见下表 |
+| `src/board.ts` | 383 | 棋盘装配、移动判定、骰池与投掷 | `instantiateBoard()` `curTile()` `observeAround()` `moveOptions()` `blockedOptions()` `equippedDice()` `dicePool()` `combatDicePool()` `rollIconDice()` |
+| `src/expedition.ts`、`src/data/routes.ts` | 逻辑 | 出发时分配本趟内容、检查无门通路与相邻遭遇 | `dealContents()`、`shuffleGroups()`、`openRoads()` |
+| `src/combat.ts` | 235 | 战斗状态构造、双方投骰、自选重投与回合结算 | `startCombat()` `prepareCombatRoll()` `rerollCombat()` `previewCombatRoll()` `rollTurn()` |
+| `src/ui/combatRoll.ts` | — | 左右攻守栏、骰子飞行和选骰 | `combatRollPanel()` `combatExchange()` `dealMotion()` `combatSelection()` |
+| `src/render/clash.ts` | — | 用同一组接触时刻驱动攻守计数、护盾、血条和纸偶 | `clashAt()` `clashDuration()` |
+| `src/render.ts` 和 `src/render/` | 分模块 | 世界地图、角色、相机、小地图、战场 | `projection`、`actor`、`map`、`minimap`、`battle` |
+| `src/art/` | 映射 | 路径解析、图集锚点、图片缓存 | `refs`、`resolve`、`images`、`cast`、`taoyuan.json` |
+| `tools/import-taoyuan.mjs` | 开发工具 | 从交接目录核对并导入分件 | 运行时只读取 `public/art` |
+| `public/art/*/taoyuan/` | 32 张 | 交接原件，含双空景与纸偶 | 全局页 `assets.overrides` |
+| `public/art/character/taoyuan-extra/` | 5 张 | 追加的四动作图集 | `assets.portraits` |
+| `src/ui.ts` 和 `src/ui/` | 分模块 | 事件委托、弹窗、营地、骰子、HUD、行囊、战斗 | `UIActions`、`refresh`、`presentBattle` |
+| `src/presentation/` | 分模块 | 一次性播放和合成音效 | `playback`、`audio` |
+| `src/style.css` | 入口 | 分组件引用样式 | 见下表 |
 | `src/main.ts` | 904 | 流程编排、输入、结算、`UIActions` 实现（装备拖拽落点）、调试句柄 | `doMoveRoll()` `stepTo()` `onEnter()` `onDropItem()` `finishRun()` `actions` `boot()` |
 
-### 4.1 `style.css` 分区索引（按注释标题定位）
+### 4.1 样式与美术
 
-| 行 | 分区 |
-|---:|---|
-| 35 | `top bar` — **历史残留**，见 9.3 |
-| 79 | `main`（两行网格：`#main` + `#tile-bar`） |
-| 96 | 右上角 `#right-rail`（小地图在最上） |
-| 124 | 最下方 `#tile-bar` 横条 |
-| 144 | 左下 / 右下柱状血管 `.vital` |
-| 195 | 调试日志窗口 `#log-window` |
-| 218 | `bottom` / 259 `modal` / 309 `combat` |
-| 356 | 棋盘 · 行动条（含 `#dice-tray`、`.move-orb`、`.bag-fab`） |
-| 423 | 当前格子信息（已移到横条） |
-| 449 | 灵力 / 相机 / 图标骰面 |
-| 532 | 背包弹窗（网格 + 装备 + 词条） |
-| 591 | 左下大圆形移动按钮 |
-| 635 | **掷骰动画（CSS 3D 六面骰）** — `d3Roll` / `diceTumble` / `symReveal` |
-| 757 | d6 骰子通用微调 + `@media (max-width: 760px)` |
+| 位置 | 对应界面 |
+|---|---|
+| `styles/theme.css` | 文字、墨线、纸签、弹窗和轻提示 |
+| `styles/map.css` | 气血、灵力、右上小地图、移动力显示框、搜集与移动主按钮、行动切换、拾回与撤离 |
+| `styles/atlas.css` | 行路图弹窗、缩放按钮、地图图例与窄屏排版 |
+| `styles/panels.css` | 问答、营地、背包、拖影、奇遇、门、结算 |
+| `styles/dice.css` | 立方骰、弹跳、定面 |
+| `styles/treasure.css` | 翻箱特写、骰子站位、场景中央的获得提示 |
+| `styles/battle.css` | 双方状态、逐次起盾和攻守战报 |
+
+各文件末尾包含自己的窄屏适配。地图地块使用 640×396 画板、中心 (320,176)、步距 (302,170)。格子的连接、费用和探索状态来自 `board.ts`。局内不依赖交接包、整段视频或混音文件。
+
+#### 搜集演出与光球
+
+- `src/art/chest.ts` 绘制箱背、开合盖板和前板。人物画在前板后方。常驻地图、营地与撤离界面从 `art/refs.ts` 读取 `public/art/icons/taoyuan/props/lacquer-{closed,open}.png`。静帧由同一绘制函数在 672×672 透明画布上生成，调用 `lacquerChest(ctx,336,661,648,open)`，闭合取 0，打开取 1。交接包的 32 张原图仍可独立重新导入。
+- `render/gatherer.ts` 复用原始 g1 的头部与马尾，分别驱动躯干、双腿、靴子、衣袖、托掌和佩剑。`render/treasure.ts` 负责当前地块特写、扬尘与光球。所有摆动只读取显示时钟。
+- 低级箱用原地图镜头与比例，保留气血、灵力、小地图和周围地块。中高级箱推近脚下地块。三档都翻找、掷骰、举球，`render/map.ts` 在演出中隐藏原角色与本格常驻箱子，防止重复绘制。
+- `ui/treasure.ts` 负责投骰、选择、揭晓、收尾。`ui/reroll.ts` 只在有额外机会时出现。暂停期间点背景和后台超时都不会默认收下。最后一投或直接收下才调用 `collect`，一次性缓存入包、服用和溢出物品。暗门和奇遇使用普通投骰。
+- `ui/loot.ts` 将同款同品质物品合并到场景中央。光球、物品边框、重骰提示共用 `art/lootLight.ts`。开箱全箱同色。非宝箱奖励可在「道具 → 非开箱光球等级」指定 1 到 6，依次为白、绿、蓝、紫、橙、红。缺省跟随 `grade`，未分阶的旧道具按普通、稀有、史诗取 1、2、3。
+
+- `ui/loot.ts` 用 `holdMs` 管理从纸签上屏到开始退场的时限。点击在捕获阶段先交给已有纸签，随后正常执行玩家操作。第一下点击只缩短等待时间，早于下限会预约退场。退出动画结束后再显示下一批，重新出发才强制清空。打开行囊、投骰和结束一趟都保留退场过程。
 
 ### 4.2 三个容易混淆的"骰子"
 
@@ -195,9 +207,9 @@ flowchart TD
 | `DiceColorDef` | `types.ts` / `game.json: diceColors` | **颜色预设**：id + 名称 + hex；骰面与心法条件 / 公式都按 id 引用 |
 | `TechniqueDef` | `types.ts` / `game.json: techniques`；求值在 `technique.ts` | **心法**：条件树（与或非）+ 公式效果；不是骰子，但按本次掷骰的图标 / 颜色数触发 |
 | `RollDieView` | `types.ts`，由 `board.ts: rollIconDice()` 产出 | **一次投掷结果**：`faces[6]` 全量 + `faceIndex` + `hit` + `faceColorId/faceColorHex` |
-| `diceSVG()` / `.d3-cube` | `ui.ts` / `style.css` | **两种视觉**：静态展示是 SVG 等距三面立方体；投掷动画是 CSS 真 6 面立方体 |
+| `cube()` 与 `settled()` | `ui/dice.ts`、`styles/dice.css` | 飞行过程用六个平面纹样，落地后只显示对应静帧。|
 
-静态展示用三面等距显得立体，投掷定格用一面正对显得干净——**这是刻意的不同，不要统一**。
+`assets.diceFaces` 仅供单面图案。`assets.overrides` 可替换整骰。敌我依靠青玉与朱砂区别，语义色由骰面自身的颜色配置决定。
 
 ---
 
@@ -205,35 +217,41 @@ flowchart TD
 
 ### 5.1 双层状态
 
-- `G.save`（`SaveData`）：跨局持久化，`localStorage` key = `mistfall-save-v1`，`version = 10`。
+- `G.save`（`SaveData`）以 `mistfall-save-v1` 为键写入 `localStorage`，当前 `version = 12`。
   含 `exploredTiles`（地图 id → 配置态格子 id）/ `observedTiles`（地图 id → 跨局已观察格子 id）/
-  `exhaustedLoot`（地图 id → 已刷出过的「格子id#配置序号」，
+  `searchFinds`（按地图和地块记录实际搜出的流派装备，旧档缺失时从空记录开始）/
+  `exhaustedLoot`（地图 id → 已实际开箱的「格子id#配置序号」，
   refresh=false 的库跨局耗尽）/ `materials` / `upgrades`（含 `technique`）/
+  `stock`（分阶用料）/ `focus`（搜集方向）/ `encounters`（已选事件）/ `revisit`（约定下集或重访）/
   `techniques`（局外装配的心法 id）/ `stash`（仓库）/ `vault`（保险库）/ `unlockedRing` /
   `quizDone` / `initialAffixes` / `affixes` / `runs` / `wins`。
 - `G.run`（`RunState`）：单局状态，**不进存档**。含 `mapId` / `doors` / `board` / `cur` / `prev` /
   `hp` / `mana` / `bag` / `broughtUids` / `equipped`（`Record<EquipSlot, ItemInstance | null>`，直接存实例、不占背包格）/
-  `affixes` / `techniques` / `log` / `pendingMp` / `lastRoll` / `outcome`。
+  `affixes` / `techniques` / `log` / `pendingMp` / `unreadBag` / `lastRoll` / `outcome`。
 - `techniqueSlots()` = `BASE.techniqueSlots(0)` + `upgrades.technique`；`activeTechniques()` 按槽位截断。
+
+`?config=bundled` 只在当前页选用随包配置。默认入口仍优先有效草稿。`readProgress()` 若发现当前配置缺少原档仓库或保险库中的装备、已装心法、词条定义，则仅从原档复制到当前标签页的临时进度。临时进度按来源和地图写入 `sessionStorage`，不可用时只留内存。临时档的游戏内重置不动原档，编辑器清档仍指本机正式档。
 
 `loadSave()` 会**清洗**旧存档：过滤掉已不存在的道具 id / 词条 id，并剥掉仓库物品的 `x/y`
 （进图时才按尺寸重新摆进网格）。改存档结构时见 8.8。
 
-### 5.2 已探索 / 已观察 / 门 —— 信息隐藏的核心
+### 5.2 地形记忆、本趟内容与门
 
 | 状态 | 含义 | 玩家看到什么 |
 |---|---|---|
-| 两者都不是 | 本场没观察过、也没探索过 | **连轮廓都不画**（世界 / 小地图都不出现） |
-| `observed`（已观察） | 看到过但还没踏进去的格子，跨局存 `SaveData.observedTiles` | 只知道「这里有个格子」：`? 未知` + `移 N` 徽标；**不显示类型 / 图标 / 战利品 / 搜集环** |
-| `explored`（已探索） | 本场或**以前**的探索曾经到过，跨局存 `SaveData.exploredTiles` | 显示里面有什么；回头进入只需 1 点移动力 |
+| 未知 | 既没有观察过，也没有到过 | 世界与小地图都不画轮廓 |
+| `observed` | 看见地块，跨局存 `SaveData.observedTiles` | 只显示地块、可见的路和通行条件 |
+| `explored` | 曾经到达，跨局存 `SaveData.exploredTiles` | 记住路线，回头只需 1 点移动力。本趟未到仍为问号 |
+| `visited` | 本趟已经落脚。只存在于 `RunState.board` | 允许显示该格内容。宝箱只标骰子图标和数量，开箱后才揭晓物品 |
 
 - **已观察的定义**：到达某格后，所有与它直接连接的格子，加上网格坐标**十字距离一格内**
-  （`|Δlayer| + |Δlane| ≤ 1`）的格子，都成为已观察并立刻落盘（`board.ts: observeAround()` →
+  （`|Δcol| + |Δrow| ≤ 1`）的格子，都成为已观察并立刻落盘（`board.ts: observeAround()` →
   `state.ts: markObserved()` 写入 `SaveData.observedTiles`）；下局 `instantiateBoard()` 按存档
-  把 `observed` 恢复为 true，玩家仍然记得看到过哪些格子，但没有探索过的格子依旧只显示「? 未知」。
-- `stepTo()` 成功进入时先 `markExplored()` 落盘，再 `observeAround(to)`，**随后**才 `onEnter()` 揭晓内容。
-- **小地图只画已探索格**：未探索的点、点之间的连线、撤离点绿点一概不画；世界里也不再给
-  未探索撤离点单独标绿圈（v0.8 起这条压过旧的「撤离点位置始终标注」约定）。
+  恢复地形记录，只有出发格在本趟开始时就标记 `visited`。
+- `stepTo()` 在 `walk` 完成回调中更新位置、步数、`visited` 与足迹，再调用 `observeAround()` 和 `onEnter()`。移动力不足或正在走动都不揭晓目标。
+- 小地图上未亲临的已知格一律为空心点，连线须可见且至少一端曾经走过。已发现的箱子、待拾物、撤离点、敌人与奇遇只能在本趟到过后标记。
+- 主地图、行路图、选路签、路线提示、强招预告、门的说明和内部记录遵守同一条件。`locationLabel()` 负责门另一端的名称。不可按 `explored` 猜测本趟事件、敌人或搜集结果。
+- `render/minimap.ts` 共用地形与门的可见性规则。小窗按附近地形取景，轻点打开 `ui/atlas.ts` 的全览，拖动直接平移镜头。弹窗独立缩放与平移，点选已知格才定位场景相机。不要让大图变换覆盖小窗坐标，或让地图操作调用 `stepTo()`。
 - **门**（`MapTileDef.doors` / `RunState.doors`）：门位于某格中、与相邻格连接之处，
   `to` 必须在该格 `links` 里。开门消耗背包里指定的材料道具（material 类 × 数量，
   `state.ts: hasDoorCost() / consumeDoorCost()`）；开启后**跨局永久保留**：
@@ -245,21 +263,20 @@ flowchart TD
   - **搜集型暗门**（v0.14，`DoorDef.discoverBySearch`，仅 secret）：藏得更深，宿主格探索过还不够。
     判定顺序：`board.ts: pendingDiscoverDoor(tileId)` 找本格挂着的、未发现的搜集型暗门；
     `doorVisible()` 在 `discoverBySearch && !discovered` 时直接 false（连线、方向、托盘全不泄露）。
-    `main.ts: doSearch()` 掷骰前用「本格道具是否为空」定本次是搜道具还是搜暗门：道具已空才搜暗门，
-    于是暗门必定是本格**最后**才出来的东西（`label` 显示「搜寻暗门」）；没有道具的格子也能直接搜。
+    `main.ts: doSearch()` 先看本格未开宝箱，再看地上的实物。两者都空时才可探查暗门。
     **发现进度**（v0.15）：`DoorDef.searchNeed`（缺省 8）是发现所需进度；`BoardDoor.discoverProgress`
-    是本局累计（不进存档、每局从 0 开始），只有道具清空后的搜集才累加，道具阶段的进度不计入。
+    是本局累计，每局从 0 开始。开箱命中数不计入暗门探查。
     每次搜暗门都消耗搜集骰 + 灵力，达标才 `d.discovered=true` + `markDoorDiscovered(mapId, key)` 落盘到
-    `SaveData.discoveredDoors`，`instantiateBoard()` 装配时恢复；未达标只给「暗门进度 X/Y」反馈。
+    `SaveData.discoveredDoors`，`instantiateBoard()` 装配时恢复。进度未达标时沿用普通搜集反馈。
     发现后仍是门，通行照旧走 `openDoor()` 耗材料。
-    `ui.ts: canSearch` 放宽到「有道具或有待发现暗门」，格子面板显示暗门的紫色进度条。
-    配置校验：只有 `kind=secret` 才允许该标记，`searchNeed` 必须是 ≥1 的数字。默认地图 t21→t31 的暗门作示例（8）。
+    发现前主按钮统一显示「搜集」，提示与日志都不透露暗门。
+    配置校验：只有 `kind=secret` 才允许该标记，`searchNeed` 必须是 ≥1 的数字。历史地图 t21→t31 的暗门作示例（8）。
   - **通行提示**（v0.11）：`DoorDef.message` 多行文本 → 装配进 `BoardDoor.message`。
     `board.ts: blockedOptions()` 列出「看得见且未开启」的门方向（暗门未显现的不列，避免泄露），
-    `render.ts` 画琥珀 / 紫虚线箭头 + 「门」圆标 + 目标格虚线框，`pickMoveTarget()` /
+    `render/map.ts` 的圆签用移动骰图标配实际费用或「已上锁」，可见门锁画在连接上。`pickMoveTarget()` /
     `pickMoveByDir()` 都把它们并入候选（移动骰不再有结果托盘）；`stepTo()` 拦下后调 `ui.ts: showDoorMessage()`
     弹出配置文案、开启消耗，材料够还能用 `door-open` 直接在弹窗里开门。
-    `message` 留空 → 只 `toast` 一条短提示。投骰后只有门方向可选时 `pendingMp` 不会被清零。
+    `message` 留空时，试走只给短提示，点门标仍能直接开门。投骰后只有门方向可选时 `pendingMp` 不会被清零。
 
 ### 5.3 背包与装备栏（默认 3 列 × 3 行 = 9 格；装备背包道具可替换尺寸）
 
@@ -274,15 +291,15 @@ flowchart TD
   `equipFromBag()` 穿上背包后、`unequipSlot()` 脱下背包前（先恢复尺寸）都会调
   `dropOverflowToFeet()`：把超出新边界的道具从背包移除并丢在当前格 `loot` 里；卸下的背包道具本身放不进新背包也会丢在原地。
 - **拖出背包 = 丢在原地**：`onDropItem(uid, 'ground')` → `dropFromBag()` / `unequipSlot(slot, true)`，
-  调用 `dropInstanceAtFeet()` 往 `curTile().loot` 里 push `{ id, count: 1, need: tile.searchProgress, rollKey: '' }`；
-  点物品右上角 ✕ 也走同一条路径。回来一搜即可捡回。
+  `dropInstanceAtFeet()` 将 `{ id, uid, count: 1, rollKey: '' }` 写入 `curTile().loot`。
+  点物品右上角 ✕ 也走同一条路径。回来可在行囊中免费捡回。
 - 不再自动穿戴：进图时所有物品都在背包里，拖进装备栏才生效。
 - `placeInBag()` 行优先找第一个能放下 `w×h` 的**连续**空位，找不到返回 `null`。
 - `compactBag()` 按面积从大到小重排，**保留 uid**。
-- 装不下的物品**留在当前格 `loot` 队列里**（`need = 当前搜集进度`，回来一搜即可再捡），
-  并自动打开背包弹窗提示整理 / 丢弃 / 重试拾取。
-- `BoardTile.loot` 是 `BoardLootItem[]`，每条带 `id / count / need / rollKey`；
-  `need` 来自 `ItemDef.searchNeed`，`count` 来自道具库里那一组的「个数」，`lootMax` 是本格本局抽取次数上限快照。
+- 搜出但装不下的物品留在当前格 `loot` 中，自动打开行囊提示整理和拾取。
+- 行囊条由 `ui/shared.ts: bagMeter()` 统一渲染。分子是物品占据的网格面积，分母是当前总格数。营地只算实际预装的物品。
+  占用不足 30% 用绿色，30% 至 60% 用蓝色，60% 至 80% 按比例在蓝红之间取一个 RGB 颜色，达到 80% 用红色。填充区始终为纯色。
+- `BoardTile.chest` 包含箱级、可抽取的库与是否开启。`BoardTile.loot` 只存已知实物，每条包含 `id / count / rollKey`，放下的实物另存 `uid`。清空地面不会重置宝箱。
 
 ### 5.4 骰子 / 颜色预设 / 心法
 
@@ -296,27 +313,30 @@ flowchart TD
 - `rollIconDice(pool, wanted)`：每枚骰子随机落在 `0..5` 某一面，统计命中 `wanted` 的面数，
   同时把整枚骰子的 6 个面交给 UI 做 3D 还原；`RollDieView` 带上投中面的颜色。
 - `rollResource('move'|'search')` = 图标数 + `BASE.moveRollBase/searchRollBase` + 词条加成。
-- `combatDicePool()` = 装备里的所有战斗骰 + **两枚徒手基础骰**（始终在）+ 赌徒词条额外骰。
+- `combatDicePool(gear)` 汇总实穿或试穿的战斗骰。武器提供攻击骰时替换徒手攻击骰，衣服提供防御骰时替换基础防御骰。缺哪一类就补对应基础骰，赌徒单独计算。地图、行囊、试穿和开战读取同一个函数。
+- 移动骰只允许移动图标或空面。`cleanMoveFaces()` 负责旧草稿迁移和配置台切换类型，保留颜色与原命中序号。配置校验同时覆盖基础骰和骰子库。
 - **心法**：`TechniqueCondition` 递归树（`always` / `icon` / `color` / `and` / `or` / `not`），
   `TechniqueEffect.terms` 是 `+ - * /` 串起的项序列，项可为 `const` / `icon` / `color`。
   `src/technique.ts` 的 `rollContext()` 统计本次掷骰，`checkCondition()` 判树，
   `evalFormula()` 从左到右求值，`resolveTechniques()` 汇总伤害 / 护盾与触发日志。
   编辑器里的条件小结与公式预览调用同一份 `conditionLabel()` / `formulaLabel()`。
-- **怪物也掷骰**：`startCombat()` 装配 `CombatState.enemyDice`；`rollTurn()` 每回合掷它，
-  attack/crit 面转伤害、defense 面转敌方护盾，`enemyAttack` 只是叠加的小额基础攻击。
+- **怪物也掷骰**。`startCombat()` 装配 `CombatState.enemyDice`。`prepareCombatRoll()` 按回合从普通或强招骰池掷出敌方骰面，之后只允许玩家重投我方选中的骰子。
+  `enemyPips()` 汇总未封骰面的两个图标。攻击计 1，暴击计 2，盾计 1。普通敌人、关主、旅人和强招都从 0 起算，空面或全封不出伤。撤退单独取 `retreatDamage`。
 
-### 5.5 道具库 / 搜集预掷（`src/loot.ts`）
+### 5.5 道具库、地区品阶与开箱品质
 
 - `GameConfig.lootPools`：`LootPoolDef { id, name, entries[] }`，
   每组 `LootPoolEntry { itemId, count, weight }` —— 抽中一组就产出 `count` 件 `itemId`，权重决定被抽中概率。
 - `MapTileDef.lootRolls`（多条，按顺序）+ `lootMax`（本格最多抽取几次），取代旧的写死 `loot[{id,need}]`。
   每条 `TileLootRoll { poolId, chance(0..100), refresh, max? }`。
-- **进图时** `instantiateBoard()` → `rollTileLoot()` 为每个格子一次性算好本局产出：
-  按顺序判断概率 → 命中后按权重抽 `min(max ?? 剩余额度, 剩余额度)` 次 → 累计达 `lootMax` 就停止后续所有库。
-  每次重新进图都重算；`refresh=false` 的库一旦刷出过，`markLootExhausted()` 写进 `SaveData.exhaustedLoot`，之后跨局跳过。
-- 搜集所需进度在**道具**上（`ItemDef.searchNeed`），进图时写进 `BoardLootItem.need`；
-  `doSearch()` 累加 `searchProgress` 后由 `collectReadyLoot()` 逐件发放（含 `count` 件、消耗品回灵力、放不下留原地）。
-- 旧草稿兼容：`normalizeConfig()` 把每格旧 `loot[]` 折成一个专属道具库 + 一条 100% 的搜集配置，并补道具 `searchNeed`。
+- `instantiateBoard()` 经 `dealContents()` 调用 `makeChest()`，按配置顺序判定出现概率并预留抽取次数。达到 `lootMax` 后停止。此时没有物品 ID 和品质。`refresh=false` 只在确认开箱后通过 `markLootExhausted()` 按原配置 ID 和条目序号跨局耗用。离开尚未开的箱子不会耗用。
+- 地块的 `ring` 决定 `rings[].chestGradeMax`，桃溪 1、云桥 2、灵台 4。未分阶的旧物品按一阶参与过滤。只从本格引用的库中保留当地允许的普通原款。排除事件专属后再施加流派偏好。候选为空会触发配置错误，运行时跳过该条。战斗、奇遇与门钥匙的产出路径独立。
+- 地块 `chestTier` 为 `low / medium / high`，固定 3 / 5 / 7 颗。优先采用已穿戴的搜集骰，有效面多的优先。剩余位置填基础搜集骰。普通额外骰、眼力加值、探查基数都不改开箱命中数。
+- `balance.chestQualityByHits` 以 0 到 7 面为下标，随包值为 `[1,1,2,3,4,5,6,6]`。0 或 1 面白，2 绿，3 蓝，4 紫，5 橙，6 或 7 红。配置允许调整成其他非递减表，编辑器、行记、重骰面板与结算读取同一份数据。
+- 最终确认时 `openTileChest()` 才按权重抽取原款，命中数决定同一箱内全部物品的品质。以稳定 ID `@箱{品质}_{原款ID}` 在 `ITEM_MAP` 注册版本，保留地区品阶、部位、流派和同品质升阶链。原始 `items` 配置和旧库存 ID 保持可用。`searchFinds` 记原款，开门消耗按原款核对。
+- `registerChestQualities()` 按现有战斗骰的顺序填空面、补副图标，满骰后继续强化下一枚。无剩余位置时按 `balance.qualityManaSave` 折成穿戴后的省灵力概率。品质不改骰子数量，升阶走目标原款的 `diceIds`。材料和丹药保留原增量。
+- `migrateMomentum()` 识别旧桃源草稿的原始装备列表、骰面、敌人和旅人字段。原款和宝箱装备的物品 ID 不变。回归入口为 `node tools/check-chests.mjs`。
+- `normalizeConfig()` 兼容旧格子 `loot[]` 和未设置开箱表的草稿，移除旧道具搜集需求，保留暗门需求。桃源的四处旧定向库会按地点迁移，本地自配的概率、抽取次数和刷新选项保持原值。
 
 ---
 
@@ -325,14 +345,28 @@ flowchart TD
 ```mermaid
 flowchart LR
   Q["答题 showQuiz"] --> BASE["营地 showBase<br/>配装 / 词条 / 养成"]
-  BASE -->|onStartRun| GEN["instantiateBoard(startRing)<br/>装配固定地图 + rollTileLoot 预掷本局搜集产出"]
-  GEN --> MR["点大圆按钮<br/>doMoveRoll → playDiceRoll"]
-  MR -->|"onDone: pendingMp = N"| DIR["玩家选方向<br/>stepTo(id) → revealAround"]
+  BASE -->|onStartRun| GEN["instantiateBoard(startRing)<br/>装配路网，重排本趟内容"]
+  GEN --> MR["点移动<br/>doMoveRoll → playDiceRoll"]
+  MR -->|"onDone: pendingMp += N"| DIR["玩家选方向<br/>stepTo(id) → walk"]
+  DIR -->|"不够，改道"| DIR
+  DIR -->|"不够，补投"| MR
   DIR --> ENTER["onEnter<br/>揭晓内容 / 触发事件"]
-  ENTER -->|"enemy / ghost / gate"| FIGHT["startCombat → rollTurn"]
+  ENTER -->|"enemy / ghost / gate"| INIT["startCombat 自动投骰"]
+  INIT --> FIGHT["等待选择"]
+  FIGHT -->|"选中我方骰并确认重投"| REROLL["rerollCombat 扣一次"]
+  REROLL --> FIGHT
+  FIGHT -->|"战斗"| RESOLVE["rollTurn 结算"]
+  RESOLVE -->|"未结束"| DEAL["prepareCombatRoll"]
+  DEAL --> FIGHT
   ENTER -->|event| EV["showEvent"]
-  ENTER -->|"loot.length > 0"| SEARCH["doSearch → playDiceRoll<br/>进度达标 → placeInBag / 留原地"]
-  FIGHT -->|"胜 / 撤退 / 绕开"| ENTER
+  ENTER -->|"可搜集"| SEARCH["doSearch → playDiceRoll<br/>最后一次投骰 → 按地区与品质开箱"]
+  ENTER -->|"尚有余点"| DIR
+  ENTER -->|"移动力已用完"| MR
+  FIGHT -->|"撤退，保留余点"| BACK["退回上格"]
+  BACK -->|"有余点"| DIR
+  BACK -->|"无余点"| MR
+  RESOLVE -->|"胜利领奖"| ENTER
+  RESOLVE -->|"战败"| DEAD
   SEARCH --> ENTER
   EV --> ENTER
   ENTER -->|"站在 extract 点"| EX["finishRun('success')"]
@@ -345,49 +379,72 @@ flowchart LR
 
 1. `doMoveRoll()` → `rollResource('move')` → `UI.playDiceRoll({...})`。
    **动画结束后**（`onDone` 回调）才写 `r.pendingMp`、扣灵力、写日志、`UI.refresh()`。
-   移动骰不弹底部结果托盘（`renderDice()` 对 move 直接隐藏），点数看左上提示；
-   世界里 `drawLinks()` 把当前格相连的可走连线画成蓝色流动虚线 + 呼吸辉光；其余连线默认灰色。
+   移动力显示在底部主按钮正上方。路签省去编号与地名，数字快捷键仍按 `moveOptions()` 和 `blockedOptions()` 的顺序选路。
 2. 玩家直接点地块选方向：`pickMoveTarget(clientX, clientY)` / `pickMoveByDir()` / 数字键 `1-9`
-   → `stepTo(id)` → 检查 `entryCost()` → 成功则 `visited = true`、`revealAround()`、`onEnter()`。
+   → `stepTo(id)` → 校验与扣点 → `walk` → 落脚后记录位置、足迹和视野 → `onEnter()`。
 
-**没有单路自动移动，没有方向键一步到位。** 移动力不足时，已投出的点数**留在那一格**
-（`to.moveProgress += spent`），下次只需补差额；进入已探索格只需 1 点。
+即使只有一条路也由玩家选方向。成功通过时只扣 `entryCost()`，余点留给角色选下一格。
+不足时 `showMoveShortage()` 只更新提示。未开门、未解锁和点数不足都不扣点，也不向目标格写入进度。
+`canRollMove()` 控制按钮和快捷键能否投骰。有余点时，须有一条已解锁的相邻路费用高于余点才能补投。
+`ui/hud.ts` 的 `renderMapActions()` 将 `pendingMp` 写入独立的 `#move-balance`，包括 0 点。显示框接住点按，防止误选下方地块。余点够走且无搜集目标时，移动按钮置灰。搜集和补投共用同一套数字与不足反馈。
+普通地块和门口不显示底卡。`renderTileCard()` 只保留拾回和撤离。门锁与路签直接在地图上操作。`render.ts` 的 `followPoint()` 让正下方已知捷径避开操作区。手动拖图仍沿用玩家选定的镜头位置。
 
 ### 6.2 搜集
 
-`doSearch()` 与移动共用同一个 `playDiceRoll`。`onDone` 里 `t.searchProgress += total`，
-然后**一次性遍历本格所有已达标 `loot`**：消耗品直接回灵力、其余 `placeInBag()`，
-放不下的 `push` 回 `remaining`（**不 break，后面的灵力丹 / 小件仍要处理**）。
-若有 `blocked`，`openReplaceBag()` 自动弹背包。
+`board.ts: searchTarget()` 供主按钮与 F 键共用。进入有待搜目标的地块时，大按钮默认显示「搜集」。
+有余点可直接点地块跳过搜集，允许投骰时下方能切换为移动或补投。切换只影响本次停留，不扣灵力。
+若脚下仅有已发现的物品，F 打开行囊，允许整理后免费拾回。
+行囊按钮位于主操作左边。新物品成功入袋时将实例 UID 加入 `unreadBag`，仅尚在袋内的实例点亮红点。打开行囊清空本趟未读标记。
+
+落脚后未开箱只显示箱级与搜集骰数。路牌、选路、行囊、悬浮说明和营地不能提示未发现的物品。随机地图的流派页按地区记录实际见过的装备。
+
+`ChestRoll` 初投一次。词条 `stats.chestRerolls`、已装备道具和已装配心法的 `chestRerolls` 可累加。随包来源为锐眼、捞星漏勺和好事成双，每种增加一次。默认保留命中，玩家可以逐颗切换，选中的重骰共耗一次机会。未选中的正面、颜色和索引全部保留。没有选择时禁止重投，可以直接收下。
+
+`collectReadyLoot(t,drawn)` 只领新开出的物品。丹药直接回灵，其他物品逐件尝试入包，大件放不下仍继续处理后面的小件。最后只结算一次行动消耗，溢出时 `openReplaceBag()` 提示整理。`collectReadyLoot(t)` 只按地面实物试排免费拾回，不掷骰、不抽库。
+
+`src/forge.ts` 和 `src/data/forgeRule.ts` 管装备升阶。`ItemDef.upgradeTo` 明确指定同流派同部位、恰好高一阶的普通成品。原件和成品都不能是事件专属。地图配置 `useStock` 与 `forgeCosts` 三档价格，每档 `cost` 通用材料与 `count` 份原阶用料。缺省时没有升阶。配置台点空白处编辑价目，在道具表指定成品。`forgeQuote` 与 `forge` 复核原件唯一编号、原定义和余额，不从更高阶替扣。
+
+地图的 `rareAttackLimit` 为可选正整数，只限制稀有属性每级每回合的加伤。桃源填 4，缺省沿用逐图标累加。攻击计一份、暴击计两份，修行加成由 `trainingBonus` 结算，装备、锋锐、心法与流派额外效果单独计算。配置台在未选中格子时编辑，清空即可取消上限。
+
+`Landmark.returnPath` 记录局部折返路径，末项是目标。门后的路径需经过门口。`src/landmarks.ts` 要求本趟到过观察点，首段路可见且能走或能开门。提示只指向对岸或门后。全部连接可见且可通行才给出步数，钥匙按在包数量判断。
+
+`src/art/itemSigns.ts` 保存道具矢量小图标。`ItemDef.icon` 可选 `item/` 开头的内置键或 `art/` 图片路径。现有汉字值仍按栏位或类别选图。仓库、局内、修行和配置台共用组件，配置不承载绘图代码。
+
+`src/trails.ts` 从已探索、已观察、已开门三份记录推导营地足迹。仅经过已踏过的格子，未探索末端只标未探小径。结算临时列表 `firstSteps` 不写新存档字段。
+
+`src/haul.ts` 的 `carriedHaul` 统计随身新获，按 `broughtUids` 排除带入的那一份。撤离点与行囊读取清单，只有成功撤离才结算并入库。地上物品不计，装备栏计入。`src/landmarks.ts` 的 `crossingHint` 另外检查连线、开放区域与实际出发点。
+
+`EventOption.fromChoice` 按前一集原始选项从 1 编号。`followsChoice` 将它与旧档从 0 编号的 `choice` 比较。配置台会显示前集原文，界面只列符合条件的分支，两次提交检查都不能跳过。重选前集的记录只影响下次遇到的剧情。故事已发布的选项仅在末尾追加。
+
+`src/collection.ts` 通过 `rememberGear` 记录实际搜到或战胜获得的流派装备。`knownSources` 在随机地图上只按地区和获得方式汇总，兼容旧版按格记录的搜集历史。撤离入仓前调用 `collectionGains`，按流派和栏位对比最高阶。
+
+仓库筛选用 `stockRows` 按型号聚合展示。实物顺序和唯一标识仍各自保留。`src/equipment.ts` 中 `fittingRoom` 用带入的每栏首件作试穿基准，`vaultExchange` 以新旧实物 UID 复核后对换，不折算材料。`compareGear` 与游戏共用 `styleRanks`、`dicePool`。
+
+局外预览和进图均用 `departurePlan` 在基础行囊摆放，穿戴背包前不考虑扩容道具。按保险库次序取舍，点优先可把一件调至队首。局内首次拾取仍按原顺序在空位找位置。主动整理时 `floorPlan(false)` 允许重排包内已有物品，为脚下已发现的物品试留空位。点击捡起时 `floorPlan(true)` 把现有摆法锁住。自定义大网格的回溯有上限，无法找到新摆法时保留原行囊。
 
 ### 6.3 战斗 / 绕开
 
+- `src/ui/battle.ts` 在首次遇敌展示「战斗开始」，敌方血条下预告本轮或下轮强招。操作按钮只显示动词，灵力枯竭风险随灵力读数出现。
+- 选骰阶段的「骰池与战报」列出行动代价、绕行条件、流派件数与上限、双方骰池、强招骰池和未封时的攻击范围。件数取 `styleRanks()` 返回的各项的 `pieces`，行囊和战报共用 `wornStyle`。战斗结束时移除详细入口，胜负标题下不附加防御统计。
 - 首次遇敌（`onEnter`）**必定** `startCombat()`。
 - 撤退后格子打 `fled` 标记；再次进入走 `openFleeCheck()`，投全部移动骰，
   `total >= fleeCostOf(tier)` 即绕开（Boss 门 `kind === 'gate'` 不可绕）。
 - `startCombat()` 会把**实际遭遇**的 `tier` 写回格子，绕开难度跟着这个敌人走。
-- 心魔（异步对手）：`hp` / `attack` 由 `GhostDef` 的强度匹配系数算出并带**硬上限**
-  （`hpCap` / `attackCap`），防止它随玩家 `maxHp` 等比膨胀；`gear` / `rewards` / `name` 全部来自配置。
-  格子上的 `refId` 指定遇到哪一个心魔，不再随机取名或分档拼构筑。
+- 心魔（异步对手）的生命和成长骰枚数由 `GhostDef` 的强度匹配系数算出，分别由 `hpCap` 和 `diceCap` 封顶。携带装备、奖励与名称来自 `gear`、`rewards`、`name`。
+  旅人使用配置原型中的 `refId`。出发时决定是否出现及落点，战斗开始时读取对应构筑。
 
-### 6.4 输入锁（改流程前先看懂这五道）
+### 6.4 输入锁
 
-| 锁 | 位置 | 作用 |
-|---|---|---|
-| `canAct()` | `main.ts` | `run.active && !modalOpen() && !combat && !UI.isRolling()` |
-| `UI.isRolling()` | `ui.ts` | 掷骰动画期间；`ui.ts: onClick` 吞掉除 `close / toggle-log / close-log` 外所有点击 |
-| `modalOpen()` | `main.ts` | `#modal-root` 里有内容 |
-| `consumeClickSuppressed()` | `render.ts` | 刚拖完相机，这一次 click 不算选格子 |
-| `G.run.pendingMp > 0` | `main.ts` | 只有投过骰才允许 `stepTo` |
-
-**连锁保护**：删掉顶栏「局外·营地」按钮后，局外只剩弹窗能进营地。
-所以 `bindInput()` 里 **局外不允许 Esc 关弹窗**，且 `ui.ts` 的 `case 'close'` 在局外会自动 `showBase()`。
-改任何弹窗入口前先确认这条闭环没被破坏。
+- `canAct()` 要求局内、无弹层、无战斗/事件/绕行、未投骰且不在移动中。
+- 有余点时可选路、按条件补投、搜集、开门、整理行囊或在撤离格撤离。行动演出期间保持输入锁。
+- `UI.isRolling()` 和 `isTraveling()` 分别保护投骰和落脚。`UI.battlePlaying()` 保护战场。跳过只推进表现，胜负必须再确认。
+- `consumeClickSuppressed()` 排除拖相机产生的点击。行囊拖拽取消时不派发落点。
+- `UI.dismiss()` 优先收起试穿详情，然后允许关闭行路图、行囊、门提示、玩法说明、折算与重置确认。
 
 ### 6.5 快捷键（`main.ts: bindInput`）
 
 `空格 / Enter` 投移动骰 · `方向键 / WASD / 1-9` 选方向 · `F` 搜集 · `B / I` 背包 ·
-`E` 撤离 · `L` 调试日志 · `Esc` 关弹窗（仅局内）/ 关日志窗口。
+`E` 撤离 · `M` 展开或收起行路图 · `Esc` 收起可关闭面板 · 空格或回车跳过正在播放的骰子或回合。
 
 ---
 
@@ -411,17 +468,17 @@ flowchart LR
 | **3×3 小视距**、大地块、人物约占格子三成 | 自由缩放看全图 | 给美术留画布；逐格驱雾才有探索感 |
 | **2:1 等距微缩景观视角** + 图片地块 / 角色立绘 | 正俯视菱形网格 + 程序绘制的地块与分层角色 | 地块美术是 2:1 菱形台面 diorama；绘制按 `projX=(u−v)·ISO_X`、`projY=(u+v)·ISO_Y` 投影，按 `col+row` 画家算法排序，逻辑世界坐标不变；格子未配 `art` 或角色未配 `heroArt` 时仍退回原程序绘制 |
 | 地块之间**留空隙 + 台面边缘到边缘的连线**，台面尺寸统一 | 地块贴靠拼在一起、连线压在地块下面看不见 | 地块靠在一起时玩家看不出哪两块相通；`ISO_X = ART_W × 0.72` 拉开间距，连线画在地块之上并从台面边缘连到边缘（两端圆点）；导出时把每张地块台面宽度统一成图片宽的 88%，消除各图大小 / 高度不一 |
-| 界面**隐藏**背包格数 / 圈层 / 材料 / 强度 | 顶栏一排状态数字 | 需求方明确要求不给玩家看这些数值，只保留生命 / 灵力两根柱状血管 |
+| 桃源布局 | 气血灵力在左上 | 右上显示区域和可展开的小地图。移动和搜集共用主按钮，移动力在上，切换在下。行囊显示容量条。 |
 | 「回到自身」**仅自身离屏时出现** | 常驻按钮 | 常驻按钮是噪音；`isPlayerOffscreen()` 按角色屏幕坐标判断 |
 | 「撤离」**仅站在撤离点时出现** | 常驻禁用按钮写「撤离点未到」 | 不该让玩家一直看着一个用不了的按钮 |
 | 「局外 / 规格」**界面上不显示** | 顶栏常驻入口 | 由启动 / 结算弹窗进营地；规格留在源码与营地弹窗内 |
-| 日志是**默认隐藏的调试浮窗** | 右侧常驻日志面板 | 明确「不是给玩家看的」；标注「调试用」，按钮放小地图标题栏 |
+| 内部行动记录 | 右上角日志按钮、L 键和日志浮窗 | 保留 `addLog()` 供开发排查，玩家界面移除日志及快捷键。 |
 | 前期怪物 / 幽灵强度**刻意压低** | 原始数值 | 新手带四件初始装备也能打赢；难度靠圈层倍率、Boss 门、构筑深度逐步抬 |
 | 首战必打、撤退后可投移动骰**绕开** | 撤退后反复强制再战 | 单线路上被同一个敌人反复卡死会毁掉节奏；等级越高绕开越难，Boss 不可绕 |
-| **固定可配置地图 + 可视化配置台** | 每次进图随机生成棋盘与内容 | 需求方要「节奏精确可控」：设计侧要能一层层编排遭遇 / 掉落 / 撤离点并读难度曲线。玩家侧的随机性仍由骰子、配装、词条承担，进入前不知道内容这一条不变 |
-| 心魔**实体化**（而不是随机拼幽灵） | `GHOST_NAMES` 随机取名 + `makeGhostItems(power)` 分档 | 让「这格会遇到谁、带什么构筑、掉什么」成为可编排的设计决策，而不是概率产物 |
+| **固定路网与分区随机遭遇** | 每格对应固定内容 | 每趟出发在同区同组重排，再抽取普通怪物。道路、门、撤离点与关主维持可达性 |
+| 按配置选择旅人 | 随机生成身份和装备 | 位置与是否出现可以变化，遭遇中的身份、装备与胜利奖励互相对应 |
 | **跨局已探索 + 跨局已观察**（相连 + 十字一格） | 每局重置 `revealed` 的逐格驱雾、全图雾块轮廓；已观察只记本局 | 探索要有可积累的记忆：走到过与看到过的地块下局都记得；未观察过的地块不该连轮廓都露出来 |
-| **小地图只画已探索格**、未探索撤离点不再标绿点 | 撤离点位置始终标注（旧约定） | v0.8 的新定义直接压过旧约定：小地图不该泄露任何未探索拓扑 |
+| **地形可记，本趟落脚才揭晓内容** | 走过一次就知道以后每次的内容 | 上一趟走过的格子保留路线，下一趟重新从问号开始。小地图只标记本次已发现的内容 |
 | **配置台去掉节奏视图** | 按层统计遭遇密度 / 掉落量 / 累计威胁表 | 需求方明确要求移除；门的编排改由画布连线标记 + 属性面板承担 |
 
 ---
@@ -447,17 +504,15 @@ flowchart LR
 
 1. 配置台「道具」页点「＋ 新增道具」，填 `id`（唯一）、`kind`、`rarity`、`slot`、`power`、`w/h`，
    需要骰子就在最右侧展开 6 面下拉；`ITEM_MAP` 由 `config.ts` 自动生成，**不用改**。
-2. 想让它可被搜集：先在「道具库」页把道具 id 填进某个库的条目（同时填「个数」与「权重」），
-   再去「地图」页选中格子，在属性面板「搜集配置」里「＋ 库」引用它，并设置概率 / 是否刷新 / 上限与
-   「最大道具数量」。所需搜集进度填在**道具**页该道具的「搜集进度」字段上，不在格子上。
+2. 在「道具库」填原款、数量、权重。地图页选中地块，在搜集配置里选择宝箱等级，设置每箱最多抽取次数和库的概率、刷新、上限。检查全局页的宝箱最高品阶和命中表。
    战斗奖励仍可直接写进该格 / 敌人 / 心魔的 `rewards`。
 3. 若 `kind === 'consumable'`，`main.ts: grantLoot()` / `doSearch()` 会走「搜到即生效、不占背包」分支。
 
 ### 8.3 加一个敌人 / 心魔 / 事件
 
-- 敌人：配置台「敌人」页加一条（`hp` / `attack` / `tier` / `boss` / `rewards`）；
+- 敌人：配置台「敌人」页加一条，填写 `hp`、`diceIds`、`retreatDamage`、`tier`、`boss` 与 `rewards`。同一骰子 ID 可写多次，每次引用独立投掷。
   Boss 只需 `boss: true`，**不再要求** `id === 'boss' + ring`，因为地图用 `refId` 直接引用。
-- 心魔：配置台「心魔」页加一条（`name` / `icon` / `tier` / 强度匹配系数与上限 / `gear` / `rewards`）。
+- 心魔：配置台「心魔」页加一条（`name` / `icon` / `tier` / 强度匹配系数与上限 / `gear` / `rewards`）。成长骰由 `powerDieId` 选择，留空用徒手攻击骰。追加数量取 `diceBase + 玩家强度 × dicePerPower` 四舍五入再按 `diceCap` 封顶。
 - 事件：配置台「事件」页加一条，选项 `effect` 用现有枚举
   （`heal / mana / loot / material / damage / nothing`）。加新 effect 需同步 `main.ts` 的 `onEventPick`。
 - 最后去「地图」页把某格的 `kind` 设成 `enemy / ghost / event / gate`，并在 `refId` 下拉里选中它。
@@ -473,14 +528,14 @@ flowchart LR
 
 改骰面（哪几面有图标、基础骰、道具骰）**只需配置台**：全局 → 基础骰面，或道具页最右侧的 6 面下拉。
 加一种**新图标**才需要动代码：`types.ts: FaceKind` → `config.ts: FACE_ICON / FACE_LABEL` →
-`src/data/validate.ts` 的图标白名单 → `combat.ts: rollTurn()` 的 `switch (face.icon)` →
-`ui.ts: ROLL_SYMBOLS`（翻滚视觉池）。`board.ts: rollIconDice()` 只按「是否等于 wanted」计数。
+`src/data/validate.ts` 的图标白名单 → `combat.ts: rollStats()` 的 `switch (icon)` →
+`ui/dice.ts` 中的 `designs` 和定面映射。`board.ts` 的 `rollIconDice()` 只按命中目标图标计数。
 
 ### 8.6 改地图 —— **必须守住连通性不变量**
 
 地图不再由 `generateBoard()` 随机生成，而是 `board.ts: instantiateBoard()` 从 `maps[].tiles` 装配：
 `id → 数组下标`、`links` 字符串 id → 下标、`x/y` 由 `col/row` 与 `layout.board` 算，
-`tier` 由 `refId` 查敌人 / 心魔配置得到，**全程零随机**。改地图请用配置台「地图」页：
+`tier` 由 `refId` 查敌人 / 心魔配置得到，地图拓扑与对手固定，指定池内容按规则抽取。改地图请用配置台「地图」页：
 点格子改属性、拖拽改列 / 行、选中格右上角 ＋ 再点目标格连线（见 8.6.2）、工具条加 / 删格子；
 属性面板里可为本格的某条连线加「门」（普通门 / 暗门 + 材料消耗行 + **通行提示**多行文本），
 也可填 **`name` 内部名称** 与 **`note` 备注**（多行，记录这个格子的设计用途）。
@@ -581,8 +636,8 @@ flowchart LR
 ### 8.7 改界面布局
 
 - 结构 / 容器：`index.html`（只放骨架和 ID）。
-- 样式：`style.css`，按 4.1 的分区注释定位；**窄屏规则集中在文件末尾 `@media (max-width: 760px)`**。
-- 内容渲染：`ui.ts` 对应的 `renderXxx()`；所有 DOM id 用 `$('...')` 取，新增 id 记得同步 `index.html`。
+- 样式按 `src/styles/` 内各文件职责维护。
+- 页面内容按 `src/ui/` 内各文件职责维护，静态容器同步 `index.html`。
 - 新增交互：在元素上加 `data-act="xxx"` → 在 `ui.ts: onClick` 的 `switch` 加 case。
   **若该动作要改游戏状态**，还需在 `UIActions` 接口加方法并在 `main.ts: actions` 实现（接口缺一处会编译报错）；
   **若只是纯 UI 本地状态**（如 `toggle-log` / `close-log` / `close`），在 `ui.ts` 内部处理即可，不要往 `UIActions` 里塞。
@@ -595,36 +650,34 @@ flowchart LR
 3. `SAVE_KEY` 里带 `v1` 是历史命名，**不要靠改 key 来"迁移"**——会让老玩家存档直接消失。
 4. 配置草稿（`game.json` 结构）另有一层兼容：`src/data/load.ts: normalizeConfig()` 会把旧草稿里
    内嵌的 `items[].dice` 搬进 `diceDefs` 并补 `diceIds`，把格子上写死的 `loot[{id,need}]` 折成
-   专属 `lootPools` 条目 + 100% 的 `lootRolls`，补道具 `searchNeed`，并补齐 `diceColors` / `techniques` /
+   专属 `lootPools` 条目 + 100% 的 `lootRolls`，补齐宝箱配置与 `diceColors` / `techniques` /
    `lootPools` / `balance.techniqueSlots` 与升级项；`defaultConfig()` / `parseConfig()` 都过这一层。
 
 ### 8.9 改掷骰动画
 
-有两套时长常量必须保持一致：
-
-| `ui.ts` | `style.css` | 值 |
-|---|---|---|
-| `ROLL_ANIM_MS` | `.roll-die: diceTumble` / `.d3-cube: d3Roll` 的 `animation` 时长 | `1150ms` / `1.15s` |
-| `ROLL_STAGGER_MS` | `animation-delay` 由 JS 内联写入 | `85ms` |
-| `ROLL_REVEAL_HOLD_MS` | — | `760ms` |
-
-时序契约（见 `ui.ts: playDiceRoll`）：
-`animationend`（`ev.animationName === 'd3Roll'`）→ `revealDie(i)` → 写回 6 面、把 `faces[faceIndex]` 换到 front、
-加 `.revealed` 触发 `symReveal` → 全部 reveal 后 `onAllRevealed()` 弹总点数 → 停留 → `endRoll()` → `onDone()`。
-**不要改回 JS 定时「切结果」**，那是被明确否决的观感问题。另有兜底定时器防止 `animationend` 未派发时卡住流程。
+`ui/dice.ts` 读取既有索引和六面，`styles/dice.css` 定义翻转、触地和回弹。资源骰跳过与自然结束共用回调。`presentation/audio.ts` 在第一次用户操作后启动合成音轨，设置独立保存在 `taoyuan-sfx-v1`。表现不能额外消耗玩法随机数。
 
 ### 8.10 改战斗
 
-`combat.ts` 是纯结算，不碰 DOM、不碰 `G.run.active`。`main.ts` 的 `onCombatRoll / onCombatFlee / onCombatClose`
-负责把结果落到 `G.run`（扣血、解锁 Boss 圈、发奖励、写 `fled` 标记）。
-护盾**每回合清零**（`rollTurn` 末尾），`energy >= 5` 触发爆发。改数值前先看配置台的「敌人 / 心魔 / 全局」，
-不要直接改 `combat.ts` 里的上限逻辑——那是防止对手随玩家强度膨胀的防线。
+`startCombat` 读取 `balance.combatRerolls` 和已装心法的 `combatRerolls`，将本场剩余次数写入 `CombatState.rerollsLeft`。初始值 2 可在配置台调整。剩余次数跨回合保留，战斗结束或撤退即丢弃，不写入存档。开箱次数仍单独读取 `chestRerolls`。
+
+1. 开战和每轮结束后调用 `prepareCombatRoll`。已有 `pending` 或战斗结束时跳过。每轮只掷一次双方基础骰，神临骰和敌方强招在这一步确定。
+2. `rerollCombat` 整批校验下标，只替换选中的我方骰，成功后扣一次。待选阶段 `previewCombatRoll` 用副本计算当前骰面的攻盾、封印和重投奖励，不调用随机数，也不写回任何效果。
+3. 点「战斗」后由 `main.ts` 扣当轮行动费用，再由 `rollTurn` 消耗这组骰面。连击和暴击的自动追投只在提交时发生，不参与手选，也不扣次数。心法的 `rerollShield` 按本轮成功重投的批次计入起盾，计入战报心法来源。未结束时准备下一轮。
+4. `ui/battle.ts` 在开战时播放一次「战斗开始」横幅，随后双方自动投骰。`ui/combatRoll.ts` 和 `styles/combatRoll.css` 按左右半场、上攻下守归位。双面骰只有一个实骰下标，额外防御用圆盾表示。空面与其他功能面也可选。默认「战斗」居中，红色「撤退」在右下角独立显示。演出时左下角可跳过，避免与撤退共用点击位置。选中至少一颗我方骰子才显示「重投」。重投时只让 `pending.changed` 标出的骰位翻滚。跳过动画、减少动态效果和自然播放共用收尾逻辑，均不能重抽骰面或代替玩家确认战斗。
+
+`combat.ts` 的 `rollTurn` 完成一次结算，`TurnReport` 保留初始气血、实际骰面、双方原始攻击、起盾、吸收、余盾与失血。`render/battle.ts` 与 `ui/combatRoll.ts` 共用 `render/clash.ts` 的接触时序。交手时 `rankDice` 只用本轮 `report.hero` 和 `report.foe` 回放攻守原骰，保留追投、封印和关联盾。额外攻守只影响数字，词条贡献由 `faceBonus` 记录。每次接触先消耗一攻一盾，盾破才逐点扣血。整侧点数用尽后淡化该栏。余盾、蚀伤和击倒各自播放。敌人被击倒时不反击。`main.ts` 在玩家确认获胜时发放战利品、恢复气血和解锁区域。
+
+
+旧配置通过 `src/data/load.ts` 一次性转换。旧敌人的固定攻击按原圈层取整后，在普通池和强招池各补对应枚数的抡锤骰。旅人改按强度追加骰子。旧桃源的重拍、披甲、压阵只在骰面与原配完全匹配且未自定义颜色时改成含空面的版本。再次读入不会重复加骰。
 
 ### 8.11 配置台工作流（草稿 / 定稿 / 试玩）
 
 1. `npm run dev` → 打开 `http://127.0.0.1:5173/editor/index.html`（构建后在 `dist/editor/index.html`）。
 2. 任何编辑都会**自动写入** `localStorage` 草稿键 `soushenbang-config-draft-v1`；
    顶栏状态区分「随包默认 · 未修改 / 本地草稿 · 未导出 / 本地草稿 · 已导出定稿」。
+静态发布页的资源列表取自内置分件与增补图集。导入或管理本地文件需使用开发服务器。
+
 3. 点「▶ 试玩」打开游戏页，游戏启动时 `data/load.ts` 优先读草稿，**刷新即可看到改动**（无需重新构建）。
 4. 满意后点「导出定稿」：支持 File System Access 时可直接保存到 `src/data/game.json`，
    否则下载 `game.json` 手动放回该目录；有校验错误时拒绝导出。
@@ -641,7 +694,21 @@ flowchart LR
    构建后的静态 `dist/editor/` 只读，资源页会显示提示条。
    绑定位置：道具 / 敌人 / 心魔的图标列（`icon` 可填字形或 `art/` 图片）、资源页的骰面美术映射
    （`assets.diceFaces`，按语义类型 attack/defense/move/search/heal/crit/energy）、地图页选中格子的
-   「地块样式」（`tile.art`）、全局页的「角色小人」`layout.board.heroArt` 与「背景底图」`layout.board.sceneArt`。
+   地块覆盖 `tile.art`、默认分件 `assets.overrides` 和敌人立绘 `assets.portraits`。旧草稿的自定义立绘和底图继续生效。
+
+### 8.12 桃源内容维护
+
+- 从地图列表切换当前地图。默认图 `taoyuan` 使用三个出发点与分阶用料，历史图 `map1` 仍可独立选择。格子 `label` 为地名，`waymark` 是本趟到过后才能显示的方向短签，`sign` 是到达时的说明。编辑备注 `note` 留给设计侧。`landmarks` 的两个位置需要分开验证，先看见线索并不意味着可沿它移动。真正可走的边取自 `links` 与门状态。
+- 地图配置台显示原型。相同 `ring` 与 `shuffleGroup` 的格子每趟交换内容，留空沿用固定位置。`spawnChance` 控制整份内容入场概率，省略为 100%。普通敌人的 `refId` 与 `enemyVariants` 等概率抽取。同区同级随机箱还会互换掉落库。概率、敌人和箱子一旦确定，调整间距只换位置。起点、传送点、关主和撤离点不能参加随机组。
+- `src/data/checkContent.ts` 校验随机组与敌人引用。桃源三把钥匙的胜利奖励随遭遇移动，掉钥匙的遭遇必须入场。组内要有足够的无门通路供所有战斗落位。地标落点优先获得内容。旧版桃源草稿由 `src/data/migrateExpedition.ts` 按布局识别，修改过拓扑或地块用途的自定义地图保留原安排。
+- 敌人表可选预告招式 `signature`。填名称、首个回合 `at`、正整数间隔 `period` 和攻击／防御骰 `diceIds`。命中该回合时整组替换普通骰，强招也只认本次投出的有效骰面。预告范围由骰面求得，不预投。回合报告另存本次招式，先手击倒会记录未出手。
+- 道具填阶数和流派，装备仍引用骰子库。每支流派表填基础触发说明、颜色、心法、五个上限与分阶追加骰。按实穿件数从第一到第四档，关联心法额外加 `trainingSteps` 档（1 至 4，最高第五档，旧表省略即加 4）。营地和实战共用 `styleLimit`，心法的独立骰面效果另行触发。八类效果由 `schools.ts` 实现。增添全新效果类型需要补逻辑、校验、编辑器选项与战报。
+- `TileLootRoll.rotating` 用于回访特产，放在空地搜集列表最后，100% 可刷新、上限 1，库中只有一份分阶用料。其他条目单独给出上限，并增大格子总额度给特产留位。`localFind` 用出发前的累计趟数从走过的地区本趟入场的候选中轮换，随箱子移动，营地不预报位置。库存以阶为单位，同阶多种素材只显示一笔。
+- 可在装备池设置偏向流派或定向。偏向只重加权池中现有候选。战利品同时支持固定物品与指定库。道具 `afterUnlock` 可在对应门开启后替换重复钥匙。`exclusiveEventId` 限定物品只能由该事件发出。每条专属给出一条可重复领取的路径。
+- 材料填 `refine` 和 `grade`。只有成功撤离的新收获进 `stock`。地图 `useStock` 决定修行是否还需分阶用料，`upgradeDefs[].needs` 按当前等级取值，`upgradeQuote` 在付费时复查，优先用满足条件的最低阶。
+- 事件可以继续用固定 `refId`，或选 `eventPoolId`。指定池中按约定下集或重访、未读续集、未读首集、低访问次数短篇的次序处理。`after` 指向前集，同系列衔接。外传第一集需勾选 `sideStory` 并指定另一条系列的结局作为 `after`。每个结局至多开一条外传，解锁前见闻不展示这条线路。外传也可按原结局选项读取回顾。`recaps` 按前集选项序号取文案，改顺序须同步。每局记录已见池内事件。满足前置的未读章节和已读专属事件可约定一个，半途离开不取消，做出选择时兑现。选完就持久化，物品依旧要带出。若有检定则另记 `EventMemory.check` 的实得值和当时门槛，旧档不推断检定结果。选项可有气血或灵力代价、资源骰检定与失败反馈。概率由当前资源骰的实际面计算。`check.loanDieId` 可选配一枚同类资源骰，仅该次检定有效，预览和投掷共用 `checkDice`。`wearStyle` 限制已穿戴对应流派的一件装备，每篇至少留下一个无消耗无穿戴限制的选择。看过的流派短篇可从见闻展开重访。`localStories` 按当前地图各区奇遇点的并集去重，只统计无 `series` 的短篇。专属与流派篇取未读子集，和是否已成功撤离带走道具无关。点地点沿用选区，不改约定。
+- 旧存档保留原有地图进度与仓库。新增字段 `stock`、`encounters` 缺失时取空字典，`focus`、`revisit` 允许没有取值。浏览器中已存在的有效配置草稿优先。验收随包配置请开独立浏览器上下文，保存自己的草稿再决定是否清除它。
+- 变更后至少复查首次投骰与穿戴、完全格挡与破防、早期击杀、三把钥匙、隔路预告、满包、跨局续集、重访、升级、旧图与历史草稿，并验证错误前置与专属混入产出能被拦截。
 
 ---
 
@@ -654,16 +721,16 @@ flowchart LR
 3. 状态只有 `G`；数值 / 内容 / 地图只在 `src/data/game.json`；规则描述只在 `spec.ts`；`config.ts` 只是装配视图。
 4. 固定地图从起点全图可达（自由连通图，无层级 / 推进方向约束）；每圈至少一个撤离点；
    所有 `refId` / `lootRolls[].poolId` / `lootPools[].entries` / `rewards` 引用有效（由 `validateConfig()` 守住）。
-5. `explored`（跨局）/ `observed`（跨局）严格分离；世界只画这两类，小地图只画 `explored`，不泄露未探索格的拓扑与撤离点位置。
+5. `observed` 和 `explored` 跨局保留地形，`visited` 只在本趟公开内容。对照检查主地图、小地图、路签、营地足迹、门、日志和续集。
 6. 移动两步制，动画 `onDone` 之后才写 `pendingMp`。
 7. 骰面只有图标；`RollDieView` 必须带完整 `faces[6]` 与 `faceIndex`。
-8. 3D 定格正对只露一面；图标在 `animationend` 之后才淡入。
+8. 立方体投骰定格时按实际落面读数。玩家跳过和自然结束应得到相同结果。
 9. `compactBag()` 保留 `uid`；消耗品不进背包；装不下的留原地。
 10. `broughtUids` 用来避免保险库出发装备在结算时重复入库。
-11. 局外不允许 Esc 关弹窗；`case 'close'` 局外自动回营地。
+11. 强制选择不允许 Esc 关闭。关闭局外说明和重置确认会回营地。
 12. `spec.ts` 的 `GAME_SPEC` 是**模板字符串**。
 13. 编辑器草稿只在 `localStorage`，**导出定稿**才进 `src/data/game.json`；游戏启动时优先读草稿、草稿有错则回退随包配置。
-14. 格子内容由显式引用决定：逻辑层不得重新引入 `enemyForRing` / `randomEvent` / `rollLootIds` 之类的随机挑选。
+14. 每次抽取必须能追溯到显式引用的库。敌人、地形和连接由地图指定。
 
 ### 9.2 历史 bug 表（都修过了，别再踩）
 
@@ -671,8 +738,8 @@ flowchart LR
 |---|---|---|
 | 验证脚本读到的状态和页面不一致 | Vite HMR 后动态 `import()` 拿到**另一份模块实例** | 用 `window.__MISTFALL__*` 调试句柄，不动态 import 源码 |
 | 外圈 / Boss 门走不到 | 随机墙切断了连线 | 地图固定化后由 `validateConfig()` 的 BFS 可达性守住（8.6）；无层级 / 出入边约束 |
-| 幽灵越打越肉 | HP 随玩家 `maxHp` 等比放大 | `GhostDef.hpCap / attackCap` 硬上限（原 `min(24,…)` / `min(5,…)` 的防线保留为配置） |
-| 前期连续战斗致死 | 敌人数值过高 | 配置里压低的敌人数值 + 战斗骰池常驻两枚徒手基础骰 + 胜利回血 |
+| 幽灵越打越肉 | HP 随玩家 `maxHp` 等比放大 | `GhostDef.hpCap` 限制生命，`diceCap` 限制成长骰数量 |
+| 前期连续战斗致死 | 敌人配置与装备成长不匹配 | 检查敌方血量、骰池、基础骰替换、不同答题组合与胜利回血 |
 | 编辑器「清除草稿」后改动还在 | `defaultConfig()` 直接返回随包 JSON 对象引用，编辑器 mutate 污染了默认对象 | `defaultConfig()` 每次返回深拷贝；`resetDraft()` 不再立刻 `touch()` 写回草稿 |
 | 配置台「＋ 格子」新格压在旧格上 | 只按 `col+1 / 同 row` 放，未查空位 | 从目标列起找第一个空闲 `(col, row)`，最多向后找 5 列 |
 | 撤离后保险库装备被复制 | 出发带入的物品又被结算一次 | `RunState.broughtUids` 在 `finishRun()` 里跳过 |
@@ -685,16 +752,13 @@ flowchart LR
 | `spec.ts` 编译报错 | 在模板字符串里写了反引号，提前闭合 | 规格正文用裸文本，不写反引号 |
 | 动画期间输入串台 | 点击穿透到下层按钮 | `ui.ts: onClick` 在 `isRolling()` 时吞掉绝大多数 `data-act` |
 | 战斗 d12 检查时机不对 | 验证脚本在投骰前就断言 | 检查移到投骰后 |
-| 窄屏小地图标题竖排 | 标题栏元素换行 | `@media` 隐藏副标题 + `.btn.logbtn { white-space: nowrap }` |
+| 窄屏小地图标题换行 | 标题栏内容过多 | 小窗标题只放当前区域名和展开图标，控制与图例放在大图下方 |
 | 日志浮窗压住底部横条 | 初始定位在右下 | 挪到左侧中部 `(16,140)`，实测与四个关键 UI 零重叠 |
 | B 站视频无法逐帧复刻 | 只能取到标题 / 简介 | 按「微信摇骰子表情包」的效果自行实现，未逐帧照搬 |
 
-### 9.3 已知的代码残留（可清理，但要小心）
+### 9.3 旧资源
 
-`style.css` 第 35–77 行仍保留 `/* top bar */` 分区：顶栏 HTML 已删除，`#topbar` / `.brand` /
-`#hud-stats` / `.stat` / `.bar` / `#hud-actions` 都是**死规则**。
-但**同一段里的 `.btn` / `.btn.primary` / `.btn.ghost` / `.btn.tiny` / `.btn.logbtn` 仍被广泛使用**（日志按钮、
-弹窗、背包等），删分区时不要把 `.btn` 一起删掉。
+旧图仍可在资源库中查看。运行时跳过原先十张格图及默认主角、默认背景的旧引用。交接目录和增补图集在配置台受到保护。自定义图片可在资源库中管理。
 
 ### 9.4 明确的「不要做」清单
 
@@ -708,7 +772,7 @@ flowchart LR
 - ❌ 不要为了"更完整"擅自把第 11 节的简化项当成 bug 修掉。
 - ❌ 新增 DOM 文案时不要直接拼接未转义字符串；`ui.ts` 有 `esc()`，`renderLog()` 已用它。
 - ❌ 不要把数值 / 内容写回 `config.ts` 里"图省事"；配置台与 `game.json` 是唯一入口。
-- ❌ 不要在逻辑层恢复随机挑内容（现抽敌人 / 现抽事件 / 现抽掉落）；那会毁掉「节奏精确可控」。
+- ❌ 禁止跨池抽取或临时生成地图连接。池内抽样与前置规则见 8.12。
 
 ---
 
@@ -760,6 +824,7 @@ bat 只是包装：`chcp 65001` → `cd /d %~dp0` → `powershell -NoProfile -Ex
 | `window.__MISTFALL_ACT__` | `actions` 对象（直接调 `onStartRun` / `onExtract` 等） |
 | `window.__MISTFALL_ENTER__` | 手动重跑 `onEnter()` |
 | `window.__MISTFALL_IS_ROLLING__` / `window.__MISTFALL_SKIP_ROLL__` | 查 / 跳过动画 |
+| `window.__MISTFALL_SKIP_WALK__` / `window.__MISTFALL_SKIP_BATTLE__` | 分别结束落脚和战斗演出 |
 
 ### 10.4 检查清单
 
@@ -767,19 +832,19 @@ bat 只是包装：`chcp 65001` → `cd /d %~dp0` → `powershell -NoProfile -Ex
 - [ ] 浏览器控制台零 JS 报错
 - [ ] 完整走一遍：答题 → 营地 → 进图 → 投骰 → 选方向 → 搜集 → 战斗 → 撤退 / 绕开 → 撤离 → 结算 → 养成 → 再进图
 - [ ] 心法闭环：初始 0 槽 → 升级「心法容量」→ 装配心法 → 进图（局内只读）→ 战斗日志出现「心法 · XXX 触发」与敌人掷骰行
-- [ ] 掷骰动画：翻滚中正对留空、逐颗停稳淡入、定格只露一面、总点数正确、点击跳过不卡流程
-- [ ] 界面：无顶栏；左下红柱 / 右下紫柱随数值变化；小地图在右上最上；底部横条可见；日志窗口开关（按钮 / `L` / ✕ / `Esc`）全通
+- [ ] 六面与落点一致。双方挡下、穿透、未受攻击和击杀未反击都能分辨。
+- [ ] 气血灵力随数值变化。小地图、行路图、底部栏和音效开关可用。拖动、缩放、定位和关闭大图不消耗行动。
 - [ ] 条件按钮：离屏才出现「回到自身」、撤离点才出现「撤离」、局外不显示背包按钮
 - [ ] 760×640 窄屏无溢出、无重叠
 - [ ] 工程目录无临时脚本 / 截图残留（`.gitignore` 已列常见前缀）
 
 ### 10.5 配置台检查清单
 
-- [ ] `/editor/index.html` 打开后画布有 32 个节点、连线上有门标记、没有节奏视图，右侧校验显示「通过」；选中格子能编辑内部名称与备注且不泄露到游戏页
+- [ ] `/editor/index.html` 的画布节点数等于当前地图格子数。检查门、地块预览、配置校验和内部名称、备注的可见范围。
 - [ ] 顶部 / 左侧轴带每个行列间隙都有小 ＋，点击后坐标顺移、连线与门不变；空白处拖框可多选，拖选中格整组移动；把格子拖出最下面一行会自动追加行
-- [ ] 点格子出属性面板；改 `kind` 后 `refId` 下拉跟着换；加 / 删搜集库引用、改概率 / 是否刷新 / 上限 / 最大道具数量、加 / 删门与材料消耗行、改门的通行提示、拖拽改列 / 行都生效
+- [ ] 点格子出属性面板；改 `kind` 后 `refId` 下拉跟着换；加 / 删搜集库引用、改概率 / 是否刷新 / 上限 / 箱级 / 抽取次数、加 / 删门与材料消耗行、改门的通行提示、拖拽改列 / 行都生效
 - [ ] 门上配了「通行提示」后，投移动骰选被挡方向（画布 / 方向键 / 数字键 / 托盘按钮）会弹出该文案；留空只给短提示；弹窗里可直接开门，开门后方向变为可移动
-- [ ] 「道具库」页能配多组「道具 / 个数 / 权重」；道具页能改「搜集进度」；进图后每个格子的产出是重新预掷的，重新进图会变；`refresh=false` 的库刷出一次后跨局不再出现
+- [ ] 运行 `node tools/check-chests.mjs`，验证各地箱子、命中档位、重骰保留、一次性库、升阶与草稿迁移。手测无加成自动开箱、有加成点选重骰、灵力仅扣一次、满包免费拾回和清空后探查暗门。
 - [ ] 选中单格右上角出现 ＋，点它再点目标格即双向连线（Esc / 点自身可取消）；点连线可选中高亮，按 Delete 后两端 links 与门一起消失
 - [ ] 内容表（道具 / 骰子 / 颜色预设 / 心法 / 敌人 / 心魔 / 事件 / 词条 / 全局）可编辑，改动即时写 `localStorage` 草稿且状态变「未导出」
 - [ ] 内容表页主区不整体滚动；横滚条与常驻自绘滑块固定在视口底部、任何滚动位置都能直接拖；表头吸顶、id 列冻结；Shift + 滚轮可横滑；增删行后横纵位置保留
@@ -788,7 +853,7 @@ bat 只是包装：`chcp 65001` → `cd /d %~dp0` → `powershell -NoProfile -Ex
 - [ ] Ctrl+F 激活顶栏搜索；模糊搜 id / 中文名，定义与引用结果全部列出；点结果切到对应页并高亮行 / 选中地图格子；Esc 关闭
 - [ ] 中文 id 可写入草稿、不触发校验错误、可被搜索；只有 `.` 空格 `|` `>` 引号等字符会出「id 规范」提醒
 - [ ] 「导出定稿」下载 `game.json`；带校验错误时拒绝导出；「清除草稿」能回到随包默认；「清除游戏存档」二次确认后删掉 `mistfall-save-v1` 且不影响草稿
-- [ ] 「▶ 试玩」打开游戏页并读到草稿；**两次进图棋盘签名完全一致**（固定地图的核心断言）
+- [ ] 「▶ 试玩」读到草稿。两次进图的地块 ID、坐标、连线、门和关主一致。用多次出发验证随机组出现不同内容。回头走不重抽，未落地不能通过问号、图标、按钮或提示读出结果。
 - [ ] 草稿里制造一个错误引用，游戏页应回退到随包配置并在控制台告警，而不是崩溃
 
 ---
@@ -800,9 +865,9 @@ bat 只是包装：`chcp 65001` → `cd /d %~dp0` → `powershell -NoProfile -Ex
 | 真实异步 PVP | **没有后端**。用配置化的「心魔」代替：`GhostDef` 的强度匹配系数 + 硬上限 + 固定构筑，玩家仍需针对它做决策 | 快照上传 / 匹配换成 Supabase 或 Cloudflare Workers |
 | `道具.xlsx` | 仓库里有这个文件，**未接入**，只是原始策划资料（内容已迁入 `game.json: items`） | 需要时作为配置台导入的数据源 |
 | 配置台 | 纯前端独立页，草稿存 `localStorage`，导出靠下载 / File System Access | 若要做多人协作配置，再考虑后端 |
-| 美术 / 音效 | 地块、玩家立绘、场景底图已是 `public/art/` 图片美术；道具 / 敌人 / 心魔图标支持字形或 `art/` 图片，骰面支持按语义类型映射美术图（未配时退回 emoji / 字形）；无音效；原始素材在 `美术资源/`（未入库依赖） | 美术资源统一在编辑器「资源」页导入管理；角色仍只有一张基础立绘，装备分层仅程序角色有 |
+| 美术 / 音效 | 桃源纸片图集、场景与图标，Web Audio 合成音效支持开关 | 维护路径与资源覆盖见第 4 节 |
 | 移动端 | 只在 `@media (max-width: 760px)` 保证不溢出 / 不重叠，**未专门适配触屏** | 真机适配、指针事件与手势 |
-| 平衡 | 数值集中在 `game.json`，只做了一轮手感下调 | 按固定关卡逐层编排 + 实机多局调参（节奏视图已移除） |
+| 平衡 | 按版本记录在 `reports/taoyuan/` | 改动后复查固定路线和随机样本 |
 | 存档 | `localStorage`，无云同步、无账号 | 同上，随后端一起做 |
 | 净化 / 提纯链条 | 目前只体现在道具命名与「提纯祭坛」事件里，**没有独立的链条玩法** | 这是概念源头，Jam 竖切未展开 |
 
@@ -848,6 +913,46 @@ bat 只是包装：`chcp 65001` → `cd /d %~dp0` → `powershell -NoProfile -Ex
 | `0.18.1-click-move-links` | **移动交互简化 + 连线状态色**：去掉投移动骰后的底部结果托盘（`renderDice()` 对 move 直接隐藏，搜索骰托盘保留），改为直接点相连地块移动；`drawLinks()` 默认连线改灰色，投出移动力后（`pendingMp>0`）与当前格相连的可走连线变蓝并叠加缓慢流动的渐变流光（白色核心最亮、向两侧逐渐减弱回深蓝，约 3.9 秒一轮，从当前格流向目标格；明暗只由位置决定、不再随时间呼吸），移动结束恢复灰色；删除可走方向的箭头 / 数字圆标（`drawMoveArrows()` → `drawBlockedArrows()` 仅保留未开启门的虚线箭头提示） | 「投掷移动骰后把这个弹窗去掉，改成直接点击地块移动，地块之间的连线默认为灰色，投掷移动骰后，与当前地块相连的连线变为蓝色且有流动和呼吸效果，指示这是当前可以移动的方向」；后续微调「流动效果太硬，两个颜色做成渐变过渡、流动速度慢一些」 |
 | `0.18.2-observed-persist` | **已观察跨局持久化**：存档 v10 新增 `SaveData.observedTiles`（地图 id → 配置态格子 id）；`observeAround()` 把本格 / 相连 / 十字一格的 `observed` 地块经 `state.ts: markObserved()` 落盘，`instantiateBoard()` 按 `observedIds()` 恢复 `observed`；已观察但未探索的格子下局仍只显示「? 未知」 | 「已经观察到，但是未探索过的地块也要记录下来」 |
 | `0.19.0-bag-equipment` | **背包尺寸规则 + 五槽装备栏拖拽**：`EquipSlot` 改为 `weapon/armor/shoes/trinket/backpack`，`RunState.equipped` 直接存 `ItemInstance`（装备后不占背包格）；默认背包 3×3（`layout.bag`），`ItemDef.bagCols/bagRows` 让背包道具装备后替换尺寸（储物戒 5×5、新增粗布行囊 4×3 / 雾纹行囊 4×4），卸下恢复 3×3 且超出边界的道具经 `dropOverflowToFeet()` 丢在原地；去掉进图自动穿戴，改为装备栏拖拽穿戴（`ui.ts` pointer 拖拽 + `main.ts: onDropItem()`），拖出背包 / 点 ✕ 丢在当前脚下 `loot` 中；头部槽位与相关道具改为鞋子，校验 / 编辑器 / load 归一化同步 | 「背包规则调整，角色默认背包大小为3*3，角色可以装备道具来获得新的背包大小……背包上方加入一个装备栏，玩家最多装备一个武器，一个衣服，一个鞋子，一个饰品，和一个背包道具，道具拖入装备栏后才生效，拖入装备栏后不占用背包格子，如果把道具拖出背包，则把道具丢在原地」 |
+| `0.20.0-taoyuan` | 桃源纸片、逐次防守反馈、营地分区、输入锁和保险来源修复 | 交接手册与本轮需求 |
+| `0.21.0-taoyuan-content` | 存档 v11、三地路线、八支流派、分阶修行、前后集与专属装备、配置台校验 | 野外留空、预告回收、成长与连续剧 |
+| `0.21.1-waymarks` | 投骰路签、桥板与隔水标记、搜齐回顾和真实补给读数 | 第一轮桃溪实测 |
+| `0.21.2-packing` | 行前试排、留营清单、优先带入与整理腾位 | 第二轮跨区装包实测 |
+| `0.21.3-synergy` | 配套心法按件数增加档位，流派与心法面板显示四档实值。调整接招与消散文字位置。 | 第三轮混搭实走与同骰序对照 |
+| `0.21.4-forecast` | 三名关主有预告招式、独立整组骰与出招表。控制心法按封印数加攻。 | 第四轮跨流派复测 |
+| `0.21.5-journal` | 见闻可约下一集或重访专属，回看已选结局与检定，结算列出本趟故事。 | 第五轮风口双线与空袋回程 |
+| `0.21.6-encounters` | 新增八支流派各一篇三选一短篇，借骰检定、实际回复量与短篇重访。桃源共 44 篇、97 项选择。 | 第六轮徒手与成型配装实测 |
+| `0.21.7-fitting` | 仓库分款筛选与同栏替换，营地预演每栏首件，局内比较实际穿戴和骰面 | 第七轮实测。41 件库存找鞋要滚四屏，同一双鞋营地与实战蓄劲相差 8 点。 |
+| `0.21.8-training` | 修行加伤上限按地图配置，展示实得加成、出发气血和心法容量，保留追投与暴击 | 第八轮实测。满配连击过早跳过白虎的接招阶段。 |
+| `0.21.9-collection` | 按已知产地查看八流派装备，撤离对比各栏最高阶并可直达仓库 | 第九轮实测。缺武器和饰品时只能靠自己记住产地。 |
+| `0.21.10-forge` | 96 条普通装备升阶，仓库和保险库共用逐件确认，新旧骰面对看，价目可配置 | 第十轮实测。桃溪两次鞋池合计仅 12.1% 得到指定二阶鞋。 |
+| `0.21.11-return` | 六条末段返程路签，撤离提示未使用钥匙，免费暗门显示已知去向 | 第十一轮实测。云桥已能拿哨，仍容易在回仓前两步直接撤离。 |
+| `0.21.12-branches` | 连续剧前情解锁 24 条选择。已读前集可以重约，原选择编号保留。 | 第十二轮茶社双路线实测 |
+| `0.21.13-haul` | 撤离点与行囊按实例清点新收获，天梯口、桥头写明跨区与下趟落点，已胜关主改签。 | 第十三轮跨区实测 |
+| `0.21.14-sentries` | 夜班鼓亭、碑林、点名处的守卫加入预告招式，可见路牌按真实倍率显示范围。 | 第十四轮取宝支路实测 |
+| `0.21.15-icons` | 19 件随身物品使用独立图标，配置台按名称预览，修行、行囊与结算同形。 | 第十五轮小格识别实测 |
+| `0.21.16-footprints` | 营地足迹沿已走过的公开通路提示下一格，地图空心点与结算同步首次到达。 | 第十六轮补访支路 |
+| `0.21.17-sidestories` | 鲤鱼和追面完结后可从灵台向桃溪追两条外传，6 集、24 个选择与两件专属行囊。 | 第十七轮全图后重游 |
+| `0.21.18-guardlog` | 胜负与胜利日志显示累计抵挡，战报先看双方逐轮起盾、吸收、余盾及反击，再看骰池和实投。 | 第十八轮白虎全挡与短屏实测 |
+| `0.21.19-specialties` | 已走过的旧路轮换三种地方特产，营地提示地点，现场显示一投到手概率，用料按阶汇总。 | 第十九轮两种行囊同路比较 |
+| `0.21.20-touch` | 触屏从物品详情放下，窄屏搜集卡分行，小地图外的掉落提示不再截选路操作。 | 第二十轮 320 宽触控与铃锁仓回访 |
+| `0.21.21-localstories` | 见闻按地图统计各区短篇。未读中标出专属篇与流派篇，点已开放地点回出发准备页。 | 第二十一轮走遍地图后仍缺三件专属 |
+| `0.21.22-saves` | 配置缺失在仓装备或能力时只试玩标签页副本，随包入口可保留编辑器草稿直接进入。 | 第二十二轮新旧配置交叉回归 |
+| `0.21.23-static` | 随包版按页面基准解析营地和战场背景，静态配置台可直接浏览内置图集。 | 第二十三轮生产文件验证 |
+| `0.21.24-references` | 配置台区分内置分件和显式配置引用数，避免将默认背景标成闲置。 | 第二十四轮营地和资源页对照 |
+| `0.21.25-search` | 地块默认搜集并可切换移动，搜到才揭晓物品，行囊按实际占用显示单色进度条。存档 v12 记录实搜产地。 | 移动与搜集入口、行囊显示反馈 |
+| `0.21.26-treasure` | 放大朱漆宝箱，增加探身翻找、投骰、举起六色光球的动作，获得提示移到场景中央。 | 搜集动作与奖励反馈 |
+| `0.22.0-chests` | 地区限制原款，3 / 5 / 7 骰按最终命中数生成六档品质，支持选择重骰。低级箱原地翻找，中高级箱特写。 | 前期红品只用本地原款 |
+| `0.22.1-battle-ui` | 精简斗法开场、按钮和重复提示。流派按装备件数显示，战报保留触发来源，场上分开显示起盾、抵挡、失血和余盾。 | 当值小灯截图与多流派短屏复测 |
+| `0.22.2-weapons` | 小剑仙按武器栏流派切换待机、投骰、跃步、格挡、蓄势、出手和受击。见[动作图集和回放](美术资源/人物/小剑仙-四流派动作/生成记录.md)。 | 横竖屏换装、全挡、破盾和跳过 |
+| `0.23.0-combat-reroll` | 战斗开始横幅、自动投骰与旧版回合小结。默认撤退和战斗，选骰才出现重投。好事成双每场多 1 次，神仙替班每次重投当轮加 2 盾。 | 多选、跨轮、换战、追投、跳过演出与原结算对照 |
+| `0.23.1-dual-roll` | 左右同时投骰，上攻下守，交手时逐点格挡与失血。守卫、关主、旅人和强招均由实际骰面决定攻守。 | 桃源普通与强招骰池、旧草稿转换、封印、重投、击倒与横竖屏回放 |
+| `0.23.2-dice-faces` | 交手沿用攻守原骰，词条加成在起盾和战报中展示。主操作居中，撤退移到右下角并改红，跳过移至左下。 | 旅人战中两枚剑面加锋锐被画成四枚骰子，撤退与战斗并排容易误触。 |
+| `0.24.0-expedition` | 桃源分区重排宝箱、怪物、旅人和奇遇。只跨局记地形，落脚后才揭晓本趟内容。宝箱用搜集骰图标配数量。 | [随机探索与地形记忆](reports/taoyuan/随机探索与地形记忆.md) |
+| `0.25.0-momentum` | 移动力留存与补投、行囊红点、骰面优先的详情、装备逐阶加骰和敌方重新配装。 | [行囊、连续移动与战斗骰成长](reports/taoyuan/行囊与连续移动.md) |
+| `0.25.1-move-hud` | 原位显示移动力，补投、搜集保留余点，放大未探索地块的问号。 | [按钮显示与实测](reports/taoyuan/行囊与连续移动.md#按钮上的移动力) |
+| `0.25.2-rewards` | 精简战斗结算。获得提示增加停留下限、点击退场和上飘动效。 | [战后与奖励验证](reports/taoyuan/行路图与奖励反馈.md#领奖时间) |
+| `0.25.3-atlas` | 选路提示改用移动图标、费用与门锁。小地图可展开为行路图，移除日志入口与骰数。 | [行路图与选路验证](reports/taoyuan/行路图与奖励反馈.md) |
+| `0.25.4-move-display` | 移动力常驻主按钮上方，删除地名和门状态底卡，跟随镜头为下方捷径留出选路空间。 | [移动力显示与路口实测](reports/taoyuan/行囊与连续移动.md#主按钮上方的移动力) |
 
 **规律**：几乎每次大改都是「玩家感受」层面的反馈，而不是功能缺失。
 新增功能前先回到 `GAME_SPEC` 的「高层目标」两句话问一遍。
@@ -877,5 +982,5 @@ bat 只是包装：`chcp 65001` → `cd /d %~dp0` → `powershell -NoProfile -Ex
 
 > 这是一个**用玩家感受驱动、被反复推翻过的**竖切原型。
 > 数值 / 内容 / 固定地图在 `src/data/game.json`（用可视化配置台改），设计意图在 `spec.ts`，改法在本文；
-> 逻辑层不许碰表现层、不许重新随机挑内容，地图不许断路，移动必须两步，骰子必须自然停稳后才显图标；
+> 逻辑层不许碰表现层、池内随机要有明确的配置来源，地图不许断路，移动必须两步，骰子必须自然停稳后才显图标；
 > 编辑器草稿只在浏览器本地，导出定稿才进仓库；改完 `tsc` / `build` / 无头浏览器三连，再同步版本号。

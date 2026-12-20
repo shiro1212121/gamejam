@@ -1,6 +1,9 @@
-import { AFFIXES, AFFIX_MAP, BAG, BASE, EQUIP_SLOTS, ITEM_MAP, TECHNIQUE_MAP, UPGRADE_DEFS, itemSize } from './config';
+import { planBag } from './packing';
+import { AFFIXES, AFFIX_MAP, BAG, BASE, INITIAL_STASH, EQUIP_SLOTS, ITEM_MAP, TECHNIQUE_MAP, UPGRADE_DEFS, itemSize } from './config';
 import type { AffixDef, DoorCost, EquipSlot, ItemDef, ItemInstance, RunState, SaveData, TechniqueDef } from './types';
+import { STYLE_IDS } from './types';
 import { SAVE_KEY } from './data/keys';
+import { CONFIG_SOURCE, activeMap } from './data/load';
 
 let uidCounter = 0;
 export function newUid(): string {
@@ -16,13 +19,16 @@ export function defOf(inst: ItemInstance): ItemDef {
 
 function defaultSave(): SaveData {
   return {
-    version: 10,
+    version: 12,
     exploredTiles: {},
     observedTiles: {},
+    searchFinds: {},
     exhaustedLoot: {},
     openedDoors: {},
     discoveredDoors: {},
     materials: 12,
+    stock: {},
+    encounters: {},
     upgrades: { affix: 0, bag: 0, vault: 0, rare: 0, technique: 0 },
     techniques: [],
     stash: [],
@@ -36,11 +42,32 @@ function defaultSave(): SaveData {
   };
 }
 
+/** 配置台切到另一套表，不能让暂时缺少定义的装备被下一次自动保存抹掉。 */
+let trialKey='';
+export function temporaryProgress(){return !!trialKey;}
+function incompatible(data:SaveData) {
+  const missing=(ids:unknown,defs:object)=>Array.isArray(ids)&&ids.some(id=>typeof id==='string'&&id&&!Object.hasOwn(defs,id));
+  return [data.stash,data.vault].some(arr=>Array.isArray(arr)&&missing(arr.map(i=>i?.defId),ITEM_MAP))
+    ||missing(data.techniques,TECHNIQUE_MAP)||missing(data.affixes,AFFIX_MAP)||missing(data.initialAffixes,AFFIX_MAP);
+}
+
+function readProgress():SaveData | null {
+  const raw=localStorage.getItem(SAVE_KEY);
+  if(!raw)return null;
+  const saved=JSON.parse(raw) as SaveData;
+  if(!saved||!incompatible(saved))return saved;
+  trialKey=`${SAVE_KEY}:trial:${CONFIG_SOURCE}:${activeMap().id}`;
+  try {
+    const cached=sessionStorage.getItem(trialKey);
+    if(cached)return JSON.parse(cached) as SaveData;
+  } catch { /* 即使禁用了会话存储，也只试玩内存副本。 */ }
+  return saved;
+}
+
 function loadSave(): SaveData {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return defaultSave();
-    const parsed = JSON.parse(raw) as SaveData;
+    const parsed=readProgress();
+    if (!parsed) return defaultSave();
     // 玩法大改过几轮，旧存档里可能残留已经不存在的词条 / 道具，清洗一遍。
     // 仓库 / 保险库不存网格坐标（进图时会重新摆放），顺手剥掉 x/y。
     const cleanItems = (arr: unknown): ItemInstance[] =>
@@ -51,11 +78,23 @@ function loadSave(): SaveData {
     const cleanAffixes = (arr: unknown): string[] =>
       Array.isArray(arr) ? arr.filter(id => AFFIX_MAP[id as string]) as string[] : [];
     const base = defaultSave();
+    // 见闻只记录实际选择过的集数。保留暂时没启用的地图内容。
+    const encounters = Object.fromEntries(Object.entries(parsed.encounters || {}).filter(([id,e]) =>
+      id && e && Number.isSafeInteger(e.count) && e.count > 0 && Number.isSafeInteger(e.choice) && e.choice >= 0));
+    const stock = Object.fromEntries(Object.entries(parsed.stock || {}).filter(([grade,n]) =>
+      /^[1-4]$/.test(grade) && Number.isSafeInteger(n) && n >= 0));
     return {
       ...base, ...parsed,
-      version: 10,
+      version: 12,
+      stock, encounters,
+      // 旧存档只记得经过了哪里，不能据此推测已搜出哪些装备。
+      searchFinds: Object.fromEntries(Object.entries(parsed.searchFinds || {})
+        .filter(([,ids])=>Array.isArray(ids))
+        .map(([key,ids])=>[key,[...new Set(ids.filter(id=>typeof id==='string' && id))]])),
+      focus: STYLE_IDS.includes(parsed.focus) ? parsed.focus : undefined,
+      revisit: typeof parsed.revisit === 'string' ? parsed.revisit : undefined,
       // v6 新增：局外装配的心法。旧存档没有这个字段时回到空数组
-      techniques: cleanAffixes(parsed.techniques).filter(id => !!TECHNIQUE_MAP[id]),
+      techniques: Array.isArray(parsed.techniques) ? [...new Set(parsed.techniques.filter(id => typeof id === 'string' && !!TECHNIQUE_MAP[id]))] : [],
       // v5 新增：跨局已探索记录。旧存档没有这个字段，或字段被写坏，都要回到空对象
       exploredTiles: (() => {
         const src = parsed.exploredTiles;
@@ -118,7 +157,10 @@ function loadSave(): SaveData {
 }
 
 export function saveGame(): void {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(G.save)); } catch { /* 隐私模式下静默失败 */ }
+  try {
+    if(trialKey)sessionStorage.setItem(trialKey,JSON.stringify(G.save));
+    else localStorage.setItem(SAVE_KEY,JSON.stringify(G.save));
+  } catch { /* 不允许将临时副本回写到正式档。 */ }
 }
 
 export function resetSave(): void {
@@ -326,22 +368,33 @@ export function placeInBag(defId: string, uid?: string): ItemInstance | null {
   if (!spot) return null;
   const inst: ItemInstance = { uid: uid || newUid(), defId, x: spot.x, y: spot.y };
   G.run.bag.push(inst);
+  if (!uid) (G.run.unreadBag ??= []).push(inst.uid);
   return inst;
 }
 
-/** 整理背包：按面积从大到小重排，解决 2×2 / 1×2 造成的碎片空间 */
-export function compactBag(): void {
-  const items = [...G.run.bag].sort((a, b) => {
-    const sa = itemSize(defOf(a)), sb = itemSize(defOf(b));
-    return sb.w * sb.h - sa.w * sa.h || sb.h - sa.h;
+/** 营地与实际出发共用同一摆法。保险库件数、初始网格和穿戴后的扩容彼此独立。 */
+export function departurePlan(vault=G.save.vault){
+  const cols=BAG.cols,rows=BAG.rows+G.save.upgrades.bag;
+  const source=vault.length?vault.slice(0,vaultSlots()):INITIAL_STASH.map((defId,i)=>({defId,uid:'initial-'+i}));
+  const plan=planBag([],source,cols,rows);
+  return {...plan,cols,rows,left:[...plan.left,...vault.slice(vaultSlots())]};
+}
+
+export const floorKey=(index:number,unit:number)=>index+'#'+unit;
+/** 这里只生成用于试排的副本，脚下掉落原有 uid 由实际领取时保留。 */
+export function floorPlan(locked=true){
+  const t=G.run.board[G.run.cur];
+  const wanted=(t?.loot||[]).flatMap((it,index)=>{
+    if(ITEM_MAP[it.id]?.kind==='consumable')return [];
+    return Array.from({length:Math.max(1,it.count)},(_,i)=>({defId:it.id,uid:floorKey(index,i)}));
   });
-  G.run.bag = [];
-  for (const it of items) {
-    if (!placeInBag(it.defId, it.uid)) {
-      // 理论上不会；兜底保留（无坐标时渲染会落在左上角）
-      G.run.bag.push({ uid: it.uid, defId: it.defId });
-    }
-  }
+  return planBag(G.run.bag,wanted,bagCols(),bagRows(),locked);
+}
+
+export function compactBag(){
+  const plan=floorPlan(false);
+  G.run.bag=plan.carry;
+  return plan;
 }
 
 /** 把一件物品丢在当前脚下地块（进入该格的待搜集列表，之后还能再捡回来） */
@@ -349,8 +402,7 @@ export function dropInstanceAtFeet(inst: ItemInstance): boolean {
   if (!G.run.active) return false;
   const t = G.run.board[G.run.cur];
   if (!t) return false;
-  t.loot.push({ id: inst.defId, count: 1, need: t.searchProgress, rollKey: '' });
-  t.loot.sort((a, b) => a.need - b.need);
+  t.loot.push({ id: inst.defId, uid:inst.uid, count: 1, rollKey: '' });
   return true;
 }
 
@@ -509,14 +561,15 @@ export function markDoorDiscovered(mapId: string, key: string): void {
 
 /** 背包里是否凑齐开门要消耗的材料 */
 export function hasDoorCost(cost: DoorCost[]): boolean {
-  return cost.every(c => G.run.bag.filter(i => i.defId === c.id).length >= c.count);
+  return cost.every(c => G.run.bag.filter(i => (defOf(i)?.baseId || i.defId) === c.id).length >= c.count);
 }
 /** 真正扣掉材料；调用前必须先 hasDoorCost() */
 export function consumeDoorCost(cost: DoorCost[]): void {
   for (const c of cost) {
     let n = c.count;
     for (let i = G.run.bag.length - 1; i >= 0 && n > 0; i--) {
-      if (G.run.bag[i].defId !== c.id) continue;
+      const item = G.run.bag[i];
+      if ((defOf(item)?.baseId || item.defId) !== c.id) continue;
       G.run.bag.splice(i, 1);
       n -= 1;
     }

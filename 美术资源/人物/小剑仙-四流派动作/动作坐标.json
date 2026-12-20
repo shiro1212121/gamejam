@@ -1,0 +1,274 @@
+{
+  "fields": [
+    "left",
+    "top",
+    "rightExclusive",
+    "bottomExclusive",
+    "pivotX",
+    "standingHeight"
+  ],
+  "weaponByStyle": {
+    "combo": "sword",
+    "crit": "sword",
+    "ward": "mirror",
+    "counter": "mirror",
+    "poison": "talisman",
+    "seal": "talisman",
+    "fortune": "token",
+    "avatar": "token"
+  },
+  "cuts": [
+    {
+      "name": "sword",
+      "src": "art/character/taoyuan-weapons/sword-actions.png",
+      "idle": "art/character/taoyuan-weapons/sword.png",
+      "frames": {
+        "idle": [
+          0,
+          0,
+          1024,
+          1536,
+          545,
+          1536
+        ],
+        "toss": [
+          96,
+          8,
+          428,
+          506,
+          270,
+          496
+        ],
+        "step": [
+          564,
+          20,
+          942,
+          486,
+          760,
+          496
+        ],
+        "guard": [
+          70,
+          523,
+          438,
+          1014,
+          266,
+          492
+        ],
+        "wind": [
+          540,
+          545,
+          961,
+          997,
+          747,
+          493
+        ],
+        "attack": [
+          16,
+          1076,
+          507,
+          1492,
+          240,
+          490
+        ],
+        "hit": [
+          533,
+          1045,
+          953,
+          1523,
+          754,
+          495
+        ]
+      }
+    },
+    {
+      "name": "mirror",
+      "src": "art/character/taoyuan-weapons/mirror-actions.png",
+      "idle": "art/character/taoyuan-weapons/mirror.png",
+      "frames": {
+        "idle": [
+          0,
+          0,
+          1024,
+          1536,
+          545,
+          1536
+        ],
+        "toss": [
+          76,
+          3,
+          439,
+          510,
+          272,
+          506
+        ],
+        "step": [
+          531,
+          13,
+          952,
+          497,
+          779,
+          510
+        ],
+        "guard": [
+          60,
+          521,
+          456,
+          1020,
+          261,
+          502
+        ],
+        "wind": [
+          549,
+          521,
+          952,
+          1018,
+          773,
+          502
+        ],
+        "attack": [
+          21,
+          1038,
+          512,
+          1530,
+          252,
+          505
+        ],
+        "hit": [
+          518,
+          1038,
+          995,
+          1534,
+          778,
+          503
+        ]
+      }
+    },
+    {
+      "name": "talisman",
+      "src": "art/character/taoyuan-weapons/talisman-actions.png",
+      "idle": "art/character/taoyuan-weapons/talisman.png",
+      "frames": {
+        "idle": [
+          0,
+          0,
+          1024,
+          1536,
+          545,
+          1536
+        ],
+        "toss": [
+          62,
+          6,
+          445,
+          510,
+          262,
+          506
+        ],
+        "step": [
+          538,
+          23,
+          984,
+          491,
+          788,
+          501
+        ],
+        "guard": [
+          69,
+          517,
+          411,
+          1018,
+          257,
+          502
+        ],
+        "wind": [
+          517,
+          530,
+          997,
+          1000,
+          789,
+          505
+        ],
+        "attack": [
+          7,
+          1033,
+          507,
+          1527,
+          255,
+          510
+        ],
+        "hit": [
+          519,
+          1028,
+          969,
+          1527,
+          779,
+          505
+        ]
+      }
+    },
+    {
+      "name": "token",
+      "src": "art/character/taoyuan-weapons/token-actions.png",
+      "idle": "art/character/taoyuan-weapons/token.png",
+      "frames": {
+        "idle": [
+          0,
+          0,
+          1024,
+          1536,
+          545,
+          1536
+        ],
+        "toss": [
+          84,
+          4,
+          428,
+          506,
+          272,
+          501
+        ],
+        "step": [
+          557,
+          11,
+          972,
+          478,
+          783,
+          490
+        ],
+        "guard": [
+          84,
+          524,
+          406,
+          1022,
+          263,
+          496
+        ],
+        "wind": [
+          561,
+          512,
+          915,
+          1024,
+          748,
+          475
+        ],
+        "attack": [
+          26,
+          1051,
+          490,
+          1532,
+          260,
+          500
+        ],
+        "hit": [
+          542,
+          1045,
+          971,
+          1528,
+          781,
+          496
+        ]
+      }
+    }
+  ]
+}

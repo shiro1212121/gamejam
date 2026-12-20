@@ -16,6 +16,7 @@ export interface SearchHit {
   detail: string;
   mapId?: string;
   tileId?: string;
+  rowId?: string;
 }
 
 const PAGES: Record<string, string> = Object.fromEntries(SECTIONS.map(s => [s.key, s.label]));
@@ -40,18 +41,40 @@ export function buildIndex(c: GameConfig): SearchHit[] {
     const rows: any[] = (c as any)[sec.key] || [];
     for (const r of rows) def(r.id, rowTitle(r), `${sec.label} · 定义`, sec.key, `${sec.label}表里的 ${r.id}`);
   }
+  for(const p of c.eventPools||[])for(const id of p.events||[])ref(id,'事件池 '+p.name,'eventPools',{rowId:p.id});
+  for(const e of c.events||[]){
+    if(e.after)ref(e.after,'前集 · '+e.title,'events',{rowId:e.id});
+    for(const o of e.options||[]){
+      if(o.wearStyle)ref(o.wearStyle,'奇遇穿戴 · '+e.title,'events',{rowId:e.id});
+      if(o.check?.loanDieId)ref(o.check.loanDieId,'借骰 · '+e.title,'events',{rowId:e.id});
+      if(o.poolId)ref(o.poolId,'奇遇 · '+e.title,'events',{rowId:e.id});
+      for(const id of o.items||[])ref(id,e.title+' · '+o.label,'events',{rowId:e.id});
+    }
+  }
+  for(const s of c.styles||[])for(const id of [s.techniqueId,s.colorId,...s.bonusDice||[],...s.guardDice||[]])
+    ref(id,'流派 · '+s.name,'styles',{rowId:s.id});
+  for(const i of c.items||[])for(const id of [i.afterUnlock,i.styleId,i.exclusiveEventId,i.upgradeTo])
+    if(id)ref(id,'道具 · '+i.name,'items',{rowId:i.id});
   // ---- 地图 / 格子
   for (const m of c.maps || []) {
     def(m.id, m.name || m.id, '地图 · 定义', 'global', `${m.tiles.length} 个格子`);
     ref(m.startTileId, `地图 ${m.id} 的起点`, 'global');
     for (const [ring, id] of Object.entries(m.spawnByRing || {})) ref(id, `地图 ${m.id} 圈层 ${ring} 落点`, 'global');
     for (const t of m.tiles) {
-      def(t.id, t.name || t.id, `地图·${m.name} · 格子`, 'map',
+      def(t.id, t.name || t.label || t.id, `地图·${m.name} · 格子`, 'map',
         `第 ${t.col} 列 / 第 ${t.row} 行 · ${KIND_LABEL[t.kind] || t.kind}${t.note ? ` · ${t.note.split('\n')[0]}` : ''}`,
         { mapId: m.id, tileId: t.id });
       const at = `格子 ${t.id}（第 ${t.col} 列 / 第 ${t.row} 行）`;
       const mp = { mapId: m.id, tileId: t.id };
+      if(t.eventPoolId)ref(t.eventPoolId,at+' 的奇遇','map',mp);
+      for(const hit of m.landmarks||[])if(hit.from===t.id){
+        ref(hit.to,at+' 远眺的目标','map',mp);
+        for(const step of hit.returnPath||[])ref(step,at+' 末段回收路线','map',mp);
+      }
+      for(const r of t.rewardRolls||[])ref(r.poolId,at+' 的胜利奖池','map',mp);
       if (t.refId) ref(t.refId, `${at} 的 refId`, 'map', mp);
+      for (const id of t.enemyVariants || []) ref(id, `${at} 的备选敌人`, 'map', mp);
+      if (t.shuffleGroup) ref(t.shuffleGroup, `${at} 的随机组`, 'map', mp);
       for (const l of t.links || []) ref(l, `${at} 的连线`, 'map', mp);
       for (const [i, r] of (t.lootRolls || []).entries())
         ref(r.poolId, `${at} 的第 ${i + 1} 条搜集配置`, 'map', mp);
@@ -73,9 +96,9 @@ export function buildIndex(c: GameConfig): SearchHit[] {
   for (const d of c.diceDefs || []) {
     for (const id of c.items.filter(x => (x.diceIds || []).includes(d.id || '')).map(x => x.id))
       ref(d.id || '', `道具 ${id} 提供的骰子`, 'items');
-    for (const id of c.enemies.filter(x => (x.diceIds || []).includes(d.id || '')).map(x => x.id))
+    for (const id of c.enemies.filter(x => (x.diceIds || []).includes(d.id || '')||x.signature?.diceIds?.includes(d.id || '')).map(x => x.id))
       ref(d.id || '', `敌人 ${id} 的骰子`, 'enemies');
-    for (const id of c.ghosts.filter(x => (x.diceIds || []).includes(d.id || '')).map(x => x.id))
+    for (const id of c.ghosts.filter(x => (x.diceIds || []).includes(d.id || '')||x.powerDieId===d.id).map(x => x.id))
       ref(d.id || '', `心魔 ${id} 的额外骰子`, 'ghosts');
     d.faces.forEach((f, i) => { if (f.color) colorRefs.push({ id: f.color, where: `骰子 ${d.id} 第 ${i + 1} 面`, page: 'diceDefs' }); });
   }
@@ -85,11 +108,13 @@ export function buildIndex(c: GameConfig): SearchHit[] {
   for (const it of c.items || []) for (const id of it.diceIds || []) ref(id, `道具 ${it.id} 的 diceIds`, 'items');
   for (const e of c.enemies || []) {
     for (const id of e.diceIds || []) ref(id, `敌人 ${e.id} 的 diceIds`, 'enemies');
+    for (const id of e.signature?.diceIds || []) ref(id, `敌人 ${e.id} · ${e.signature.name} 的替换骰`, 'enemies');
     for (const id of e.rewards || []) ref(id, `敌人 ${e.id} 的固定奖励`, 'enemies');
   }
   for (const g of c.ghosts || []) {
     for (const id of g.gear || []) ref(id, `心魔 ${g.id} 的携带构筑`, 'ghosts');
     for (const id of g.diceIds || []) ref(id, `心魔 ${g.id} 的额外骰子`, 'ghosts');
+    if(g.powerDieId)ref(g.powerDieId,`心魔 ${g.id} 的成长骰`,'ghosts');
     for (const id of g.rewards || []) ref(id, `心魔 ${g.id} 的固定掉落`, 'ghosts');
   }
   for (const q of c.quiz || []) for (const a of q.a || []) ref(a.affix, `答题「${q.q}」的答案`, 'global');
@@ -190,7 +215,7 @@ export function jump(h: SearchHit): void {
     notify();
     requestAnimationFrame(() => focusTile(h.tileId!));
   } else {
-    setFocus(h.page, h.id);
+    setFocus(h.page, h.rowId || h.id);
   }
   close();
   const input = $('ed-search-input') as HTMLInputElement;

@@ -4,7 +4,8 @@ export type ItemKind = 'equipment' | 'material' | 'consumable';
 export type EquipSlot = 'weapon' | 'armor' | 'shoes' | 'trinket' | 'backpack';
 
 /** 骰面图标类型。null / 空面 = 什么都没有 */
-export type FaceKind = 'attack' | 'defense' | 'move' | 'search' | 'heal' | 'crit' | 'energy';
+export type FaceKind = 'attack' | 'defense' | 'move' | 'search' | 'heal' | 'crit' | 'energy'
+  | 'critUp' | 'poison' | 'seal' | 'star';
 /**
  * 骰子分两大类：
  *   战斗骰 combat  → attack 攻击骰 / defense 防御骰
@@ -19,9 +20,10 @@ export type DiceCategory = 'combat' | 'resource';
  */
 export interface DiceColorDef { id: string; name: string; hex: string; }
 
-/** 骰面上没有数字，只有「有没有图标 / 是什么图标」+ 一个预设颜色 */
+/** 复合面仍只有一个颜色，两个图标分别参与计算。 */
 export interface DiceFace {
   icon: FaceKind | null;
+  extra?: FaceKind;
   /** DiceColorDef.id；空面也可以带颜色（心法按颜色统计时仍然算数） */
   color?: string;
 }
@@ -36,6 +38,33 @@ export interface DiceDef {
   faces: DiceFace[];
 }
 
+export const STYLE_IDS = ['combo','crit','ward','counter','poison','seal','fortune','avatar'] as const;
+export type StyleId = typeof STYLE_IDS[number];
+export interface StyleDef {
+  id: StyleId;
+  name: string;
+  colorId: string;
+  desc: string;
+  unit: string;
+  /** 每多少次命中触发一次 */
+  threshold: number;
+  /** 一至四件的基础上限与第五档上限 */
+  caps: number[];
+  /** 配套心法额外提升几档，旧表缺省时直接到顶 */
+  trainingSteps?: number;
+  techniqueId: string;
+  /** 分阶追投骰或降神后的整套攻防骰 */
+  bonusDice?: string[];
+  guardDice?: string[];
+}
+export interface StyleRank {
+  def: StyleDef;
+  pieces: number;
+  grade: number;
+  trained: boolean;
+  limit: number;
+}
+
 export interface ItemDef {
   id: string;
   name: string;
@@ -44,14 +73,30 @@ export interface ItemDef {
   rarity: Rarity;
   desc: string;
   slot?: EquipSlot;
+  grade?: number;
+  /** 非宝箱奖励的默认光色。开箱品质只读本次最终命中的骰面数。 */
+  lootLevel?: number;
+  /** 开箱得到的同款品质版本，仍使用原款的地区品阶与升阶路线。 */
+  baseId?: string;
+  /** 由开箱品质计算，穿戴时节省灵力的概率（百分点）。 */
+  qualityManaSave?: number;
+  /** 穿戴时每箱增加的自选重骰次数。 */
+  chestRerolls?: number;
+  styleId?: StyleId;
+  /** 成功带回时另计同阶修行用料 */
+  refine?: boolean;
+  /** 持久开门后，钥匙战利品改给这一材料 */
+  afterUnlock?: string;
+  /** 普通装备升阶的目标。事件专属不能作为原件或成品。 */
+  upgradeTo?: string;
+  /** 仅允许该事件发放 */
+  exclusiveEventId?: string;
   /** 提供的骰子：引用 diceDefs 里的 id，一件装备可以带多枚 */
   diceIds?: string[];
   color?: string;
   materialValue?: number;
   /** 灵力丹：搜到即恢复灵力，不占背包 */
   manaRestore?: number;
-  /** 搜集这件道具所需的本格累计搜集进度（配置在道具上，不再写在格子上） */
-  searchNeed?: number;
   power?: number;
   /** 背包网格中占用的宽 / 高（格数）。不填则由 itemSize() 按 kind / slot 推断 */
   w?: number;
@@ -70,6 +115,7 @@ export interface AffixStats {
   hp?: number;
   move?: number;
   search?: number;
+  chestRerolls?: number;
   extraDie?: boolean;
   /** 行动时有概率不消耗灵力 */
   manaSave?: boolean;
@@ -109,6 +155,11 @@ export interface TechniqueEffect {
 }
 /** 心法：一次攻击掷骰满足条件，就释放额外效果 */
 export interface TechniqueDef {
+  /** 每场斗法增加的重骰次数，和每次重骰后当轮增加的盾。 */
+  combatRerolls?: number;
+  rerollShield?: number;
+  /** 装备心法后开箱的常驻效果，与斗法触发条件独立。 */
+  chestRerolls?: number;
   id: string;
   name: string;
   desc: string;
@@ -117,13 +168,22 @@ export interface TechniqueDef {
   effects: TechniqueEffect[];
 }
 
+/** 预告招式只替换当回合的骰池，基础攻与先后手保持不变。 */
+export interface SignatureDef {
+  name: string;
+  at: number;
+  period: number;
+  diceIds: string[];
+}
+
 export interface EnemyDef {
+  signature?: SignatureDef;
   id: string;
   name: string;
   icon: string;
   hp: number;
-  /** 基础攻击：叠加在敌人掷骰结果上（不再是固定攻击力） */
-  attack?: number;
+  /** 撤退时损失的气血，不参与掷骰或攻击。 */
+  retreatDamage?: number;
   /** 敌人的骰子：引用 diceDefs 里的 id；不填则用一枚基础攻击骰 */
   diceIds?: string[];
   /** 等级：越高，撤退后绕开所需移动力越多 */
@@ -139,26 +199,66 @@ export interface EventOption {
   label: string;
   effect: 'heal' | 'mana' | 'loot' | 'material' | 'damage' | 'nothing';
   value: number;
+  items?: string[];
+  poolId?: string;
+  hpCost?: number;
+  manaCost?: number;
+  reply?: string;
+  /** 穿戴至少一件对应装备即可。 */
+  wearStyle?: StyleId;
+  /** 仅当上集选了指定选项才出现。按配置顺序从 1 开始，和编辑器一致。 */
+  fromChoice?: number;
+  check?: { type: 'move' | 'search'; need: number; miss: string; loanDieId?:string };
 }
-export interface EventDef { id: string; title: string; text: string; options: EventOption[]; }
+export interface EventDef {
+  id: string; title: string; text: string; options: EventOption[];
+  series?: string;
+  /** 已选完上一集才可抽取。回顾按上一集的选择编号取用。 */
+  after?: string;
+  /** 外传第一集。前一集须是另一条连载的结局。 */
+  sideStory?: boolean;
+  recaps?: string[];
+}
+export interface EventPoolDef { id: string; name: string; events: string[]; }
+export interface EventMemory {
+  count: number;
+  choice: number;
+  /** 最后一次选择的检定记录。旧档没有结果，回看时不猜测。 */
+  check?: { score:number; need:number };
+}
 
 /** 道具库里的一组道具信息：一次抽中它就产出 count 件 itemId，weight 是被抽中的相对权重 */
 export interface LootPoolEntry { itemId: string; count: number; weight: number; }
 /** 道具库：多组道具信息，按权重随机抽一组 */
-export interface LootPoolDef { id: string; name: string; entries: LootPoolEntry[]; }
-/** 格子上的一条搜集配置：依次判断概率，命中就从道具库里抽取 */
+export interface LootPoolDef {
+  id: string; name: string; entries: LootPoolEntry[];
+  /** 仅调整装备的流派比重。fixed 表示有合适的流派就只从该支抽。 */
+  favor?: number | 'fixed';
+}
+/** 地块搜集配置，进图判断出现概率，开箱再抽取。 */
 export interface TileLootRoll {
   /** 道具库 id */
   poolId: string;
   /** 命中概率，0..100 */
   chance: number;
-  /** true = 每局重新进图都可再刷；false = 一旦刷出过，跨局永久不再出 */
+  /** true = 每局都可刷新，false = 实际开箱后跨局永久耗用 */
   refresh: boolean;
+  /** 每圈在已经踏足过的产地中轮换一次，须为最后一条固定材料。 */
+  rotating?: boolean;
   /** 这条配置最多抽取几次（留空 = 用地块剩余额度） */
   max?: number;
 }
-/** 本局预掷出来的待搜集道具：need 来自道具定义，rollKey 用于标记不刷新库的耗尽 */
-export interface BoardLootItem { id: string; count: number; need: number; rollKey: string; }
+export type ChestTier='low'|'medium'|'high';
+/** 进图只决定哪些库会出现。开箱前没有物品 ID 或已掷出的品质。 */
+export interface BoardChest {
+  tier:ChestTier;
+  draws:{poolId:string;key:string;rotating?:boolean;refresh:boolean}[];
+  opened:boolean;
+}
+/** 地上只有已揭晓的实物。手动放下和战利品溢出的 rollKey 为空。 */
+export interface BoardLootItem {
+  id: string; uid?: string; count: number; rollKey: string; rotating?:boolean;
+}
 
 /** 门的两种：普通门（两侧都看得见）/ 暗门（只在门所属地块被探索后才看得见） */
 export type DoorKind = 'normal' | 'secret';
@@ -191,6 +291,15 @@ export interface BoardDoor {
 
 /** 棋盘上的一个格子（大地块） */
 export interface BoardTile {
+  label?: string;
+  waymark?: string;
+  sign?: string;
+  eventPoolId?: string;
+  rewardRolls?: TileLootRoll[];
+  /** 本局亲自走到，区别于往局已见 */
+  visited?: boolean;
+  /** 本局在绕路或开门才能到的地块搜齐物品。后续丢物不撤销。 */
+  recovered?: boolean;
   id: number;
   /** 配置态稳定 id，用于跨局持久化「已探索」 */
   defId: string;
@@ -201,20 +310,15 @@ export interface BoardTile {
   ring: number;
   kind: TileKind;
   links: number[];
-  /** 已探索：本场或以往的探索曾经到过（跨局持久化，回头只需 1 点移动力） */
+  /** 只记地形与移动消耗。是否可以显示本局内容必须看 visited。 */
   explored: boolean;
   /** 已观察：到达某格后观察半径内的格子（跨局持久化，下局仍记得位置但不揭晓内容） */
   observed: boolean;
   /** 未探索时进入所需的移动力 */
   moveCost: number;
-  /** 已经投入、但还不够进去的移动力 */
-  moveProgress: number;
-  /** 该格累计的搜集进度 */
-  searchProgress: number;
-  /** 本局进图时预掷好的待搜集道具，按 need 升序 */
+  chest?: BoardChest;
+  /** 已经揭晓，随时可免费捡起。 */
   loot: BoardLootItem[];
-  /** 本格累计最多抽取几次（进图预掷时的上限快照） */
-  lootMax: number;
   /** 已经搜出来并拿走的物品 id */
   found: string[];
   /** 敌人 / 事件 / Boss 门是否已处理 */
@@ -239,6 +343,8 @@ export type TileKind = 'start' | 'empty' | 'enemy' | 'ghost' | 'event' | 'gate' 
 
 export interface RingDef {
   name: string;
+  /** 该地区宝箱可抽取的道具原型最高品阶，与白到红的品质独立。 */
+  chestGradeMax?:number;
   mul: number;
   color: string;
   glow: string;
@@ -251,6 +357,8 @@ export interface SaveData {
   exploredTiles: Record<string, string[]>;
   /** 跨局持久化的已观察（看到过、未必探索过）地块：地图 id → 配置态格子 id 列表 */
   observedTiles: Record<string, string[]>;
+  /** 随机地图仅记实际发现的装备、地区和获得方式。兼容原先按地块保存的搜集记录。 */
+  searchFinds: Record<string, string[]>;
   /** 不刷新的库一旦刷出过就跨局耗尽：地图 id → "格子id#配置序号" 列表 */
   exhaustedLoot: Record<string, string[]>;
   /** 已开启过的门跨局永久保留：地图 id → 门的稳定 key（`<host>><to>`）列表 */
@@ -258,6 +366,11 @@ export interface SaveData {
   /** 已通过搜集发现的暗门跨局永久保留：地图 id → 门的稳定 key 列表 */
   discoveredDoors: Record<string, string[]>;
   materials: number;
+  /** 按阶分开保存，避免加载其他地图时丢弃已有用料 */
+  stock: Record<string,number>;
+  focus?: StyleId;
+  encounters: Record<string,EventMemory>;
+  revisit?: string;
   upgrades: { affix: number; bag: number; vault: number; rare: number; technique: number };
   /** 局外装配的心法 id（受心法容量限制，初始为 0 槽） */
   techniques: string[];
@@ -280,10 +393,11 @@ export interface RollDieView {
   faceColorId?: string; faceColorHex?: string;
   /** 这枚骰子 6 个面的图标字符（空面为 '·'），供 3D 六面骰逐面还原 */
   faces: string[];
+  faceColors?: (string|undefined)[];
   /** 本次投中的是第几面（0..5）：3D 骰子定格时把这一面转到正面 */
   faceIndex: number;
 }
-export interface RollView { type: 'move' | 'search'; dice: RollDieView[]; total: number; note: string; found?: string[]; }
+export interface RollView { type: 'move' | 'search'; dice: RollDieView[]; total: number; note: string; found?: string[]; quality?:number; rerolls?:number; }
 
 export type DeathCause = 'combat' | 'starve' | 'event';
 
@@ -308,39 +422,132 @@ export interface RunState {
   maxRing: number;
   /** 网格背包：每个实例自带 x/y，占 w×h 格 */
   bag: ItemInstance[];
+  /** 本趟新入袋且尚未打开行囊查看的物品。 */
+  unreadBag?: string[];
   /** 出发时从保险库带进来的物品 uid */
   broughtUids: string[];
+  broughtIds?: string[];
   /** 已穿戴的装备（不占背包格；卸下 / 拖出时再处理去留） */
   equipped: Record<EquipSlot, ItemInstance | null>;
   affixes: string[];
   /** 本局带入的心法 id（局外装配，局内不可换） */
   techniques: string[];
   log: LogLine[];
+  eventIds?: string[];
+  /** 本趟首次走到的格子，跨局总数仍从原有探索记录计算。 */
+  firstSteps?: string[];
   step: number;
   /** 已投出、还没用掉的移动力；>0 表示等待选择方向 */
   pendingMp: number;
   lastRoll: RollView | null;
   outcome?: 'success' | 'dead';
   deathCause?: DeathCause;
-  summary?: { brought: number; lost: number; materials: number; bossRing: number };
+  summary?: ResultReport;
+  summit?: boolean;
 }
 
+
+/** 投骰时记录真实索引。演出只读本回合报告，不依赖战报文字或下一回合状态。 */
+export interface FaceResult {
+  bonus?: 'combo'|'crit';
+  sealed?: boolean;
+  divine?: boolean;
+  face: DiceFace;
+  diceName: string;
+  index: number;
+  die: DiceDef;
+}
+export interface Impact {
+  raw: number;
+  guard: number;
+  absorbed: number;
+  remaining: number;
+  loss: number;
+  hpBefore: number;
+  hpAfter: number;
+  acted: boolean;
+}
+export interface TurnReport {
+  rerolls?: number;
+  signature?: string;
+  /** 当轮词条对实际攻守图标的加成，供演出和战报共用。 */
+  faceBonus?: string;
+  turn: number;
+  hero: FaceResult[];
+  foe: FaceResult[];
+  before: {hero:number;foe:number;energy:number};
+  after: {hero:number;foe:number;energy:number};
+  heal: number;
+  energyGain: number;
+  burst: number;
+  triggered: {name:string;detail:string}[];
+  /** 普通攻击穿盾结算以后单独生效的蚀伤 */
+  venom?: { stacks:number; loss:number; hpAfter:number };
+  effects?: {name:string;detail:string}[];
+  strike: Impact;
+  counter: Impact;
+}
+export interface CollectionGain {
+  styleId:string;
+  held:number;
+  slots:{itemId:string;before:number}[];
+}
+
+export interface ResultReport {
+  collection?: CollectionGain[];
+  brought:number; lost:number; materials:number; bossRing:number;
+  stock?: Record<string,number>;
+  summit?: boolean;
+  recovered?: string[];
+  eventIds?: string[];
+  /** 本趟首次走到的格子，跨局总数仍从原有探索记录计算。 */
+  firstSteps?: string[];
+  gainedIds:string[]; keptIds:string[]; lostIds:string[];
+}
+
+/** 只在当场战斗保留数字与结果，避免复制每枚骰子。 */
+export interface GuardRecord {
+  turn:number; signature?:string;
+  hero:Impact; foe:Impact;
+  icons:number; passive:number; technique:number;
+  venom:number; spent:number; charge:number;
+}
+
+/** 掷骰只改变待定的手牌。确认出手后才追投、计入心法和战斗状态。 */
+export interface CombatRoll {
+  hero: FaceResult[];
+  foe: FaceResult[];
+  rerolls: number;
+  changed: number[];
+}
 export interface CombatState {
+  /** 只属于当前遭遇。不写入探索或营地存档。 */
+  rerollsLeft: number;
+  pending?: CombatRoll;
+  guardLog?:GuardRecord[];
+  foeId: string;
+  report?: TurnReport;
+  styles?: StyleRank[];
+  charge?: number;
+  poison?: number;
+  stars?: number;
+  divineTurns?: number;
   enemyName: string;
   enemyIcon: string;
   enemyHp: number;
   enemyMaxHp: number;
-  /** 基础攻击：叠加在敌人掷骰结果上 */
-  enemyAttack: number;
+  /** 仅在玩家主动撤退时使用。战斗攻击、格挡只认实际骰面。 */
+  retreatDamage: number;
   /** 敌人的骰子池：每回合也掷骰决定打多少 / 挡多少 */
   enemyDice: DiceDef[];
-  enemyLastRoll: { face: DiceFace; diceName: string }[];
+  signature?: Omit<SignatureDef,'diceIds'> & { dice:DiceDef[] };
+  enemyLastRoll: FaceResult[];
   enemyShield: number;
   playerShield: number;
   energy: number;
   turn: number;
   dice: DiceDef[];
-  lastRoll: { face: DiceFace; diceName: string }[];
+  lastRoll: FaceResult[];
   /** 本局生效的心法名称（战斗弹窗展示） */
   techniqueNames: string[];
   lines: string[];

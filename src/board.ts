@@ -3,14 +3,14 @@ import {
   ITEM_MAP, RINGS, activeMap, diceByIds, diceCategory,
 } from './config';
 import {
-  G, addLog, bonuses, defOf, discoveredDoorKeys, emptyEquipped, exploredIds, markExplored, markObserved,
+  G, addLog, bonuses, defOf, discoveredDoorKeys, emptyEquipped, equippedInstances, exploredIds, markExplored, markObserved,
   observedIds, openedDoorKeys,
 } from './state';
-import { rollTileLoot } from './loot';
+import { unopened } from './loot';
+import { dealContents } from './expedition';
 import type {
-  BoardDoor, BoardTile, DiceDef, DiceType, FaceKind, RollDieView, RunState,
+  BoardDoor, BoardTile, DiceDef, DiceType, FaceKind, ItemDef, RollDieView, RunState,
 } from './types';
-import type { MapTileDef } from './data/types';
 
 // ---------------------------------------------------------------- 圈层
 /** 兼容旧调用：列号 → 圈层，改由当前固定地图决定（位置与圈层无推进关系，仅按坐标取参考） */
@@ -26,6 +26,11 @@ export function ringName(r: number): string {
 
 export function curTile(): BoardTile {
   return G.run.board[G.run.cur];
+}
+
+/** 地块位置可以跨局记住，名字里可能有内容提示，本趟落脚后才公开。 */
+export function locationLabel(t: BoardTile): string {
+  return t.visited ? t.label || `${t.col}列${t.row}行` : '未探地块';
 }
 
 export function tileById(id: number): BoardTile | undefined {
@@ -80,6 +85,12 @@ export function pendingDiscoverDoor(tileId: number): BoardDoor | undefined {
     d.hostId === tileId && d.discoverBySearch && !d.discovered);
 }
 
+/** 按钮和快捷键共用。已找到的物品可以免费拾回，清空地块后才搜暗门。 */
+export function searchTarget(tile: BoardTile): 'loot' | 'door' | undefined {
+  if (unopened(tile)) return 'loot';
+  if (!tile.loot.length && pendingDiscoverDoor(tile.id)) return 'door';
+}
+
 /** 未开启的门，这条连接不可进入 */
 export function linkBlocked(a: number, b: number): boolean {
   const d = doorForLink(a, b);
@@ -92,13 +103,6 @@ export function linkVisible(a: number, b: number): boolean {
   if (!b0[a] || !b0[b] || !tileKnown(b0[a]) || !tileKnown(b0[b])) return false;
   const d = doorForLink(a, b);
   return !d || doorVisible(d);
-}
-
-/** 当前格相邻的、能看得见的门（给底部横条与画布点击用） */
-export function adjacentDoors(): BoardDoor[] {
-  if (!G.run.active) return [];
-  const cur = G.run.cur;
-  return G.run.doors.filter(d => (d.hostId === cur || d.toId === cur) && doorVisible(d));
 }
 
 export function doorByKey(key: string): BoardDoor | undefined {
@@ -114,11 +118,11 @@ export function doorCostLabel(cost: { id: string; count: number }[]): string {
 
 // ---------------------------------------------------------------- 固定地图装配
 /**
- * 从配置里的固定地图装配出一局棋盘。这里**没有任何随机**：
- * 拓扑、圈层、格子类型、移动消耗、敌人 / 心魔 / 事件引用、战利品全部来自 game.json。
+ * 从配置里的固定地图装配出一局棋盘。
+ * 路网和记忆绑定在地块上，遭遇只在本趟有效。搜集骰落定后才抽物品，奇遇抵达时抽，战利品胜利时抽。
  * 连通性 / 每圈撤离点 / Boss 门单通道由 data/validate.ts 在编辑器里守住。
  */
-function tierOfTile(d: MapTileDef): number {
+function tierOfTile(d: Pick<BoardTile,'kind'|'refId'|'ring'>): number {
   if (d.kind === 'gate' || d.kind === 'enemy') {
     const e = ENEMY_MAP[d.refId || ''];
     if (e) return e.tier;
@@ -137,30 +141,27 @@ export function instantiateBoard(startRing: number): RunState {
   const everExplored = new Set(exploredIds(map.id));
   const everObserved = new Set(observedIds(map.id));
 
+  const dealt=dealContents(map);
   const board: BoardTile[] = map.tiles.map((d, i) => ({
     id: i,
     defId: d.id,
+    label: d.label, waymark:d.waymark, sign: d.sign,
     col: d.col,
     row: d.row,
     x: BOARD.originX + d.col * BOARD.colGap,
     y: BOARD.originY + d.row * BOARD.rowGap,
     ring: d.ring,
-    kind: d.kind,
+    ...dealt.get(d.id)!,
     links: d.links.map(id => index.get(id)).filter((v): v is number => v !== undefined),
     explored: everExplored.has(d.id),
     observed: everObserved.has(d.id),
     moveCost: d.moveCost,
-    moveProgress: 0,
-    searchProgress: 0,
-    loot: rollTileLoot(d, map.id),
-    lootMax: Math.floor(d.lootMax || 0),
+    loot: [],
     found: [],
     cleared: false,
-    tier: tierOfTile(d),
+    tier: tierOfTile({...dealt.get(d.id)!,ring:d.ring}),
     pocket: !!d.pocket,
-    ...(d.refId ? { refId: d.refId } : {}),
     ...(d.art ? { art: d.art } : {}),
-    ...(d.rewards ? { rewards: [...d.rewards] } : {}),
   }));
 
   // 门：开启状态、搜集发现状态都跨局永久保留；只装配「to 确实在这格 links 里」的门
@@ -235,9 +236,10 @@ export function instantiateBoard(startRing: number): RunState {
   run.maxHp = BASE.maxHp + b.hp;
   run.hp = run.maxHp;
 
+  curTile().visited=true;
+  run.firstSteps=everExplored.has(curTile().defId)?[]:[curTile().defId];
   observeAround(curTile());
-  addLog(`你在${ringName(run.ring)}睁开眼。只看得见相连的地块和十字方向一格，更远的地方什么都看不见。`, 'key');
-  addLog('灵力支撑着每一次移动、搜集和战斗。灵力耗尽后，每动一次都要拿命来换。', 'key');
+  addLog(`从${ringName(run.ring)}出发。`, 'key');
   return run;
 }
 
@@ -267,7 +269,7 @@ export function dirLabel(from: BoardTile, to: BoardTile): string {
 /** 进入某格还需要多少移动力 */
 export function entryCost(t: BoardTile): number {
   if (t.explored) return 1;
-  return Math.max(1, t.moveCost - t.moveProgress);
+  return Math.max(1, t.moveCost);
 }
 
 export function moveOptions(): MoveOption[] {
@@ -282,6 +284,12 @@ export function moveOptions(): MoveOption[] {
       label: dirLabel(from, to),
     };
   });
+}
+
+/** 已有余力时只在存在走得通、但点数不够的路时允许补投。 */
+export function canRollMove(): boolean {
+  const r = G.run;
+  return r.pendingMp === 0 || moveOptions().some(o => r.board[o.id].ring <= r.maxRing && o.cost > r.pendingMp);
 }
 
 /**
@@ -320,19 +328,28 @@ export function equippedDice(): DiceDef[] {
   return out;
 }
 
-/** 取某一类骰子；没装备该类骰子时用 3 图标 / 3 空 的基础骰 */
-export function dicePool(type: DiceType): DiceDef[] {
-  const out = equippedDice().filter(d => d.type === type);
+/** 取某类骰子，没有可用骰时使用对应基础骰。只计与行动匹配的图标。 */
+export function dicePool(type: DiceType, gearDice: DiceDef[] = equippedDice()): DiceDef[] {
+  const out = gearDice.filter(d => d.type === type);
   if (bonuses().extraDie) out.push({ ...BARE_DICE[type], name: '赌徒', color: '#c77bff' });
   if (!out.length) out.push(BARE_DICE[type]);
   return out;
 }
 
-/** 战斗骰池 = 装备里的所有战斗骰 + 两枚徒手基础骰（攻击 / 格挡）
- *  徒手基础骰始终在，保证新手就算全带资源骰也打得过前期的弱怪。 */
-export function combatDicePool(): DiceDef[] {
-  const out = equippedDice().filter(d => diceCategory(d.type) === 'combat');
-  out.push(BARE_DICE.attack, BARE_DICE.defense);
+/** 试穿与实战共用。武器提供攻击骰、衣服提供防御骰时，分别替换对应的徒手骰。 */
+export function combatDicePool(gear: ItemDef[] = equippedInstances().map(defOf)): DiceDef[] {
+  const out: DiceDef[] = [];
+  let armed=false, clothed=false;
+  for(const item of gear) {
+    for(const die of diceByIds(item.diceIds)) {
+      if(diceCategory(die.type)!=='combat')continue;
+      if(item.slot==='weapon' && die.type==='attack')armed=true;
+      if(item.slot==='armor' && die.type==='defense')clothed=true;
+      out.push(die);
+    }
+  }
+  if(!armed)out.push(BARE_DICE.attack);
+  if(!clothed)out.push(BARE_DICE.defense);
   if (bonuses().extraDie) out.push({ ...BARE_DICE.attack, name: '赌徒', color: '#c77bff' });
   return out;
 }
@@ -354,6 +371,7 @@ export function rollIconDice(pool: DiceDef[], wanted: FaceKind): { views: RollDi
       hit,
       faces: die.faces.map(f => f.icon ? FACE_ICON[f.icon] : FACE_ICON.blank),
       faceIndex,
+      faceColors: die.faces.map(f => f.color),
       faceColorId: face.color,
       faceColorHex: face.color ? DICE_COLOR_MAP[face.color]?.hex : undefined,
     });
@@ -361,9 +379,9 @@ export function rollIconDice(pool: DiceDef[], wanted: FaceKind): { views: RollDi
   return { views, total };
 }
 
-/** 资源行动：投该类资源骰，返回移动力 / 搜集进度（图标数 + 基数 + 词条） */
-export function rollResource(type: 'move' | 'search'): { views: RollDieView[]; total: number; icons: number } {
-  const { views, total: icons } = rollIconDice(dicePool(type), type);
+/** 移动、暗门及奇遇检定使用基数和词条。宝箱只统计最终骰面，见 ChestRoll。 */
+export function rollResource(type: 'move' | 'search', pool=dicePool(type)): { views: RollDieView[]; total: number; icons: number } {
+  const { views, total: icons } = rollIconDice(pool, type);
   const bonus = type === 'move' ? bonuses().move : bonuses().search;
   const base = type === 'move' ? BASE.moveRollBase : BASE.searchRollBase;
   return { views, total: icons + base + bonus, icons };

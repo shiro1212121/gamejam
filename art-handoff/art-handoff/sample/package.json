@@ -1,0 +1,12 @@
+{
+  "name": "projectroll-art-sample",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "stills": "node motion.cjs proof 0.77 2.63 5.64 6.6 15.3 17.15 18.78 19.62 32.85 34.85",
+    "video": "node motion.cjs movie 0 36 preview && ffmpeg -loglevel error -y -i work/preview.mp4 -i ../reference/mix.wav -i chapters.txt -map 0:v:0 -map 1:a:0 -map_chapters 2 -map_metadata 2 -c:v copy -c:a aac -b:a 224k -movflags +faststart final/preview.mp4"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "0.1.100"
+  }
+}

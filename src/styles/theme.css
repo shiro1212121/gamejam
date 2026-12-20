@@ -1,0 +1,73 @@
+:root{
+  color-scheme:light;
+  --ink:#24253e;--muted:#536368;--paper:#fffaf0;--jade:#186a54;--red:#ae343d;--gold:#ffc665;
+  --sand:#ffedc9;--tape:#d7b27a;--sea:#e0efd9;--shadow:#753c36;--hair:#e5cf9f;
+  --line:2.5px solid var(--ink);--round:22px;--rise:0 3px 0 #74483f,0 6px 12px #65382b1c;
+  --display:'STKaiti','KaiTi','FZKai-Z03','Microsoft YaHei UI','PingFang SC',sans-serif;
+  font-family:'Microsoft YaHei UI','Microsoft YaHei','PingFang SC','Noto Sans CJK SC',system-ui,sans-serif;
+  font-size:clamp(14px,1.12vw,18px);
+  font-weight:500;
+  line-height:1.5;
+  color:var(--ink);background-color:#b2deab;
+}
+*{box-sizing:border-box;scrollbar-color:#bd9560 transparent;scrollbar-width:thin}
+[hidden],.hidden{display:none!important}
+body,h1,h2,h3,p,figure{margin:0}
+html,body,#app,#main,#stage,#world{width:100%;height:100%;overflow:hidden}
+body,button,canvas{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;padding:0;border:none;background:none;display:inline-flex;align-items:center;justify-content:center;gap:.45em;font-weight:750;transition:transform .13s,box-shadow .13s,background-color .13s}
+button:disabled{cursor:default}
+button:focus-visible,summary:focus-visible{outline:3px solid #147672;outline-offset:3px}
+button:active:not(:disabled){transform:translateY(2px)}
+canvas,img,svg{display:block}
+.piece,.art-icon,.emblem{width:2.25em;height:2.25em;object-fit:contain;flex:0 0 auto;pointer-events:none}
+h1,h2,h3{font-weight:900;line-height:1.25}
+h1,h2{font-family:var(--display)}
+h1{font-size:clamp(30px,3.1vw,56px);letter-spacing:.04em}
+h2{font-size:clamp(25px,2.34vw,40px)}
+h3{font-size:1.09rem}
+p{line-height:1.68}
+b,strong{font-weight:800}
+small,.dim{color:var(--muted);font-size:.88em}
+kbd{font-family:inherit;font-weight:700;font-size:.73em;line-height:1;color:inherit;opacity:.85}
+.hazard,.warn,.danger-text,.low,.caution{color:var(--red)!important}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.row.end{justify-content:flex-end;margin-top:24px}
+.text-btn{color:var(--jade);font-size:.94em;padding:.25em .5em;border-radius:9px;white-space:nowrap}
+.text-btn:hover{background:#f6deab85}
+.btn,.map-button,.act-btn,.sign{
+  background:var(--paper);border:var(--line);color:var(--ink);box-shadow:var(--rise);border-radius:var(--round)
+}
+.btn{border-radius:28px;padding:.58em 1.25em;min-height:40px;white-space:nowrap;box-shadow:0 3px 0 var(--shadow),inset 0 2px 0 #fff8}
+.btn.tiny{font-size:.9em;min-height:34px;padding:.46em 1em}
+.btn.major{font-size:1.14em;min-height:50px;gap:.85em}
+.btn.major span{font:800 1.5em/.9 system-ui}
+.btn.primary,.act-btn.extract{color:#fffdf0;background:var(--jade);box-shadow:0 3px 0 #174540,inset 0 2px 0 #74c3a7}
+.btn.danger{background:#be4339;color:white;box-shadow:0 3px 0 #71302d,inset 0 2px 0 #e78463}
+:is(.btn,.map-button,.act-btn):hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.08)}
+:is(.btn,.map-button,.act-btn):active:not(:disabled){transform:translateY(2px);box-shadow:none}
+:is(.btn,.map-button,.act-btn):disabled{color:#536368;background:#e8e7dc;box-shadow:0 2px 0 #6e5944}
+.btn small{color:inherit}
+.ornament{
+  position:relative;background-color:var(--paper);
+  border:3px solid var(--ink);box-shadow:0 6px 0 var(--shadow),0 14px 30px #52312825,inset 0 0 0 5px var(--paper),inset 0 0 0 7px var(--hair);
+  border-radius:clamp(22px,2vw,34px)
+}
+[data-rarity=common]{--quality:#dcc68c;--glow:#fff4d5}
+[data-rarity=rare]{--quality:#58ad9d;--glow:#def5e6}
+[data-rarity=epic]{--quality:#b286c5;--glow:#f8e4fa}
+#modal-root:empty{display:none}
+#modal-root{position:absolute;inset:0;z-index:20}
+.veil{position:absolute;inset:0;display:grid;place-items:center;background:rgba(56,67,61,.26);backdrop-filter:blur(4px)}
+.sheet{width:min(535px,95vw);max-height:94vh;overflow:auto;padding:clamp(24px,2.4vw,44px);animation:appear .18s ease-out both}
+.sheet.wide{width:min(1030px,96vw)}
+@keyframes appear{from{transform:translateY(10px);opacity:.25}to{transform:translateY(0);opacity:1}}
+@keyframes bloom{from{transform:scale(.96);opacity:.2}to{transform:scale(1);opacity:1}}
+#stage-toast{
+  position:fixed;bottom:clamp(104px,16vh,186px);left:50%;transform:translate(-50%,6px);max-width:92vw;
+  padding:9px 20px;opacity:0;pointer-events:none;z-index:80;text-align:center;color:#fff9df;font-weight:700;
+  background:#27283eec;border:2px solid var(--paper);border-radius:22px;box-shadow:0 3px 0 #3d31398c;transition:opacity .14s,transform .14s
+}
+#stage-toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important}}

@@ -1,10 +1,104 @@
 import defaults from './game.json';
+import { migrateExpedition } from './migrateExpedition';
+import { migrateMomentum } from './migrateMomentum';
+import { chestCap, defaultQuality, defaultTier } from './chestRules';
 import { validateConfig } from './validate';
 import type { GameConfig } from './types';
 
 /** 编辑器草稿：只在浏览器本地生效，导出定稿后才会进仓库 / 随包发布 */
 export const DRAFT_KEY = 'soushenbang-config-draft-v1';
 export const SCHEMA_VERSION = 1;
+
+/** 无效资源面原本就不命中，转成空面时保留面色和命中率。 */
+export function cleanMoveFaces(die:GameConfig['diceDefs'][number]){
+  if(!Array.isArray(die?.faces))return;
+  for(const f of die.faces){
+    if(f.icon!=='move')f.icon=null;
+    delete f.extra;
+  }
+}
+
+/** 旧草稿的固定攻击按期望值换成可见的六面骰。只迁移一次，不覆盖自定义骰面。 */
+function migrateCombatDice(c:GameConfig) {
+  const source=defaults as GameConfig;
+  const seal=c.styles?.find(s=>s.id==='seal');
+  if(seal?.desc==='每个封面让一枚敌骰失效，先封高伤再封盾。固定攻击仍会打来。'){
+    seal.desc=source.styles.find(s=>s.id==='seal')!.desc;
+  }
+  const stockDie='ty_enemy_bash';
+  const oldEnemies=(c.enemies||[]) as (GameConfig['enemies'][number]&{attack?:number})[];
+  const oldGhosts=(c.ghosts||[]) as (GameConfig['ghosts'][number]&{attackBase?:number;attackPerPower?:number;attackCap?:number})[];
+  for(const g of oldGhosts){
+    // 仅靠携带装备和显式骰池的旅人不需要另外配成长骰。
+    if(g.attackBase===undefined){
+      g.diceBase??=0;
+      g.dicePerPower??=0;
+      g.diceCap??=0;
+    }
+  }
+  if(!oldEnemies.some(e=>e.attack!==undefined)&&!oldGhosts.some(g=>g.attackBase!==undefined))return;
+  if(!c.diceDefs.some(d=>d.id===stockDie))c.diceDefs.push(structuredClone(source.diceDefs.find(d=>d.id===stockDie)!));
+  const previous:Record<string,string>={
+    ty_enemy_drum:'attack,attack,crit,crit,attack+attack,attack+defense',
+    ty_enemy_wall:'defense,defense,defense,defense,defense+defense,attack+defense',
+    ty_enemy_crash:'attack,crit,crit+defense,attack+crit,crit+attack,crit+crit',
+  };
+  for(const d of c.diceDefs){
+    if(!d.id||!previous[d.id]||!Array.isArray(d.faces))continue;
+    if(d.faces.map(f=>[f.icon,f.extra].filter(Boolean).join('+')).join(',')!==previous[d.id])continue;
+    if(d.faces.some(f=>f.color))continue;
+    d.faces=structuredClone(source.diceDefs.find(x=>x.id===d.id)!.faces);
+  }
+  for(const e of oldEnemies){
+    if(e.attack===undefined)continue;
+    const count=Math.round(e.attack*(e.boss?1:c.rings?.[e.ring??0]?.mul??1));
+    if(!Number.isSafeInteger(count)||count<0||count>256)throw new Error(e.id+' 旧攻击值无法转换为战斗骰');
+    const extra=Array<string>(count).fill(stockDie);
+    e.diceIds=[...(e.diceIds||[]),...extra];
+    if(e.signature?.diceIds)e.signature.diceIds.push(...extra);
+    e.retreatDamage??=Math.max(1,Math.round(count*.6));
+    delete e.attack;
+  }
+  for(const g of oldGhosts){
+    if(g.attackBase===undefined)continue;
+    g.powerDieId??=stockDie;
+    // 兼容旧版先取整再减半取整的强度档位。
+    g.diceBase??=g.attackBase/2+.25;
+    g.dicePerPower??=(g.attackPerPower??0)/2;
+    g.diceCap??=Math.round((g.attackCap??0)/2);
+    delete g.attackBase;delete g.attackPerPower;delete g.attackCap;
+  }
+}
+
+/** 只迁移已知的旧桃源库。保留草稿自配的权重、数量、刷新方式和新选的库。 */
+function migrateTaoyuanChests(c:GameConfig){
+  const map=c.maps.find(m=>m.id==='taoyuan');
+  if(!map)return;
+  const stock=(defaults as GameConfig).maps.find(m=>m.id===map.id);
+  const old:Record<string,string[][]>={
+    a10:[['ty_trinket_II']],a12:[['ty_weapon_II']],
+    b9:[['ty_get_ty_star','ty_get_ty_star_two']],b10:[['ty_armor_III'],['ty_trinket_III']],
+  };
+  for(const t of map.tiles||[]){
+    const ref=stock?.tiles.find(a=>a.id===t.id&&a.ring===t.ring);
+    if(!ref?.chestTier||!t.lootRolls?.length)continue;
+    t.chestTier??=ref.chestTier;
+    for(const [i,r] of t.lootRolls.entries()){
+      if(!old[t.id]?.[i]?.includes(r.poolId))continue;
+      const id=ref.lootRolls?.[i]?.poolId;
+      if(id==='ty_trinket_I'&&!c.lootPools.some(p=>p.id===id)){
+        const entries=c.lootPools.find(p=>p.id==='ty_trinket_A')?.entries.filter(e=>
+          c.items.some(item=>item.id===e.itemId&&item.grade===1));
+        if(entries?.length)c.lootPools.push({id,name:'Ⅰ · 饰品定向',entries:structuredClone(entries),favor:'fixed'});
+      }
+      if(id&&c.lootPools.some(p=>p.id===id))r.poolId=id;
+    }
+  }
+  const net=c.items.find(i=>i.id==='ty_story_net');
+  const art=c.techniques.find(t=>t.id==='art_fortune');
+  if(net)net.chestRerolls??=1;
+  if(art)art.chestRerolls??=1;
+}
 
 /**
  * 结构归一化：旧草稿（v0.8.x）里 ItemDef 还是单个内嵌 dice、没有骰子库 / 颜色预设 / 心法。
@@ -16,6 +110,8 @@ function normalizeConfig(c: GameConfig): GameConfig {
   if (!Array.isArray(any.diceDefs)) any.diceDefs = [];
   if (!Array.isArray(any.techniques)) any.techniques = [];
   if (!Array.isArray(any.lootPools)) any.lootPools = [];
+  if (any.styles === undefined) any.styles = [];
+  if (any.eventPools === undefined) any.eventPools = [];
   if (!any.dice) any.dice = { bare: {} };
   if (!any.dice.bare) any.dice.bare = {};
   if (!any.balance) any.balance = {};
@@ -28,7 +124,9 @@ function normalizeConfig(c: GameConfig): GameConfig {
     });
   }
   const colorIds = new Set<string>(any.diceColors.map((x: any) => x?.id));
-  const fallbackColor = colorIds.has('ash') ? 'ash' : (any.diceColors[0]?.id || '');
+  // 新数据的流派色只来自显式着色，不能把徒手骰和空面染成首行的流派。
+  const explicit = any.styles?.length > 0;
+  const fallbackColor = explicit ? '' : colorIds.has('ash') ? 'ash' : (any.diceColors[0]?.id || '');
   const iconColor: Record<string, string> = {
     attack: 'red', defense: 'azure', move: 'jade', search: 'gold',
     heal: 'jade', crit: 'violet', energy: 'violet',
@@ -38,9 +136,12 @@ function normalizeConfig(c: GameConfig): GameConfig {
     def.faces = def.faces.slice(0, 6).map((f: any) => {
       const icon = f?.icon ?? null;
       const want = f?.color || iconColor[icon] || 'ash';
-      return { icon, ...(colorIds.has(want) ? { color: want } : fallbackColor ? { color: fallbackColor } : {}) };
+      const extra = f?.extra != null ? { extra:f.extra } : {};
+      if (explicit) return { icon, ...extra, ...(f?.color ? {color:f.color} : {}) };
+      return { icon, ...extra, ...(colorIds.has(want) ? { color: want } : fallbackColor ? { color: fallbackColor } : {}) };
     });
     while (def.faces.length < 6) def.faces.push({ icon: null, ...(fallbackColor ? { color: fallbackColor } : {}) });
+    if(def.type==='move')cleanMoveFaces(def);
   };
   for (const d of Object.values(any.dice.bare) as any[]) paint(d);
   for (const d of any.diceDefs) paint(d);
@@ -69,20 +170,40 @@ function normalizeConfig(c: GameConfig): GameConfig {
     if (!Array.isArray(it.diceIds)) it.diceIds = [];
   }
   for (const e of any.enemies || []) {
-    if (typeof e.attack !== 'number') e.attack = 0;
     if (!Array.isArray(e.diceIds)) e.diceIds = [];
   }
+  migrateCombatDice(c);
   for (const t of any.techniques) {
     if (!t.condition) t.condition = { kind: 'always' };
     if (!Array.isArray(t.effects)) t.effects = [];
   }
 
-  // 旧草稿（v0.9.x）：格子上写死 loot[{id,need}]，没有道具库 / 搜集进度在道具上。
-  // 把每格旧掉落折成一个专属道具库 + 一条 100% 的搜集配置，保持默认体验不塌。
-  for (const it of any.items || []) {
-    if (typeof it.searchNeed !== 'number')
-      it.searchNeed = it.kind === 'consumable' ? 3 : it.kind === 'material' ? 6 : 5;
+  // 只给没有斗法重骰字段的旧草稿补默认值，保留玩家显式设定的 0 和自配心法。
+  if(any.balance.combatRerolls===undefined){
+    const source=defaults as GameConfig;
+    any.balance.combatRerolls=source.balance.combatRerolls;
+    for(const t of c.techniques){
+      const original=source.techniques.find(x=>x.id===t.id);
+      if(original?.combatRerolls)t.combatRerolls??=original.combatRerolls;
+      if(original?.rerollShield)t.rerollShield??=original.rerollShield;
+    }
   }
+  // 旧道具进度退役，暗门仍使用自己的 searchNeed。只补齐草稿没有的规则。
+  const oldSearch=any.balance.chestQualityByHits===undefined;
+  if(oldSearch)any.balance.chestQualityByHits=[...defaultQuality];
+  for(const it of any.items||[])delete it.searchNeed;
+  for(const [index,ring] of (any.rings||[]).entries())ring.chestGradeMax??=chestCap(ring,index);
+  if(oldSearch){
+    migrateTaoyuanChests(c);
+    const gambler=any.affixes?.find((a:any)=>a.id==='gambler');
+    if(gambler?.desc==='行动时额外投 1 枚同类基础骰')gambler.desc='移动、斗法与检定额外投 1 枚基础骰。开箱骰数由箱子决定。';
+    const scout=any.affixes?.find((a:any)=>a.id==='scout');
+    if(scout?.stats?.search===1){
+      scout.stats.chestRerolls??=1;
+      if(scout.desc==='投出的搜集进度 +1')scout.desc='每箱可自选重骰 1 次。暗门与眼力检定 +1。';
+    }
+  }
+  // 早期自定义地图直接在地块存放物品，转成等价的候选库。
   const poolIds = new Set<string>(any.lootPools.map((p: any) => p?.id).filter(Boolean));
   // 旧草稿（v0.11.x）用 layer/lane 表示地图坐标；现在是纯位置 col（列）/ row（行），无层级语义。
   const board = any.layout?.board;
@@ -120,6 +241,7 @@ function normalizeConfig(c: GameConfig): GameConfig {
       }
       if (!Array.isArray(t.lootRolls)) t.lootRolls = [];
       if (typeof t.lootMax !== 'number') t.lootMax = 0;
+      if(t.lootRolls.length&&t.chestTier===undefined)t.chestTier=defaultTier(t.ring);
       for (const r of t.lootRolls) {
         if (typeof r.chance !== 'number') r.chance = 100;
         if (typeof r.refresh !== 'boolean') r.refresh = true;
@@ -131,6 +253,8 @@ function normalizeConfig(c: GameConfig): GameConfig {
       }
     }
   }
+  migrateExpedition(c,defaults as GameConfig);
+  migrateMomentum(c,defaults as GameConfig);
   return c;
 }
 
@@ -170,12 +294,19 @@ export function isDraftDirty(c: GameConfig = readDraft() || defaultConfig()): bo
   return exportConfig(c) !== exportConfig(defaultConfig());
 }
 
+/** 随包入口只切换本页的配置来源，不会清除或覆盖编辑器草稿。 */
+export const USE_BUNDLE=typeof location!=='undefined'&&new URLSearchParams(location.search).get('config')==='bundled';
+
 function resolve(): { config: GameConfig; source: 'draft' | 'default' } {
-  const draft = readDraft();
+  const draft = USE_BUNDLE ? null : readDraft();
   if (draft) {
-    const errors = validateConfig(draft).filter(x => x.level === 'error');
-    if (!errors.length) return { config: draft, source: 'draft' };
-    console.warn('[config] 本地草稿有错，已回退到随包配置：', errors.slice(0, 5));
+    try {
+      const errors = validateConfig(draft).filter(x => x.level === 'error');
+      if (!errors.length) return { config: draft, source: 'draft' };
+      console.warn('[config] 本地草稿有错，已回退到随包配置：', errors.slice(0, 5));
+    } catch (e) {
+      console.warn('[config] 本地草稿结构不完整，已回退到随包配置。', e);
+    }
   }
   return { config: defaultConfig(), source: 'default' };
 }

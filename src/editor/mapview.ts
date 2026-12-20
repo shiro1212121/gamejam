@@ -1,3 +1,5 @@
+import { tilePath } from '../art/refs';
+import { chestCap, chestTiers, defaultTier } from '../data/chestRules';
 import { state, touch, map, tile, selected, newId } from './store';
 import {
   TILE_KINDS, KIND_LABEL, KIND_COLOR, refOptions, itemOptions, poolOptions, poolLabels,
@@ -213,19 +215,27 @@ export function selectInRect(x0: number, y0: number, x1: number, y1: number): vo
 }
 
 
+/** 箱子在数据里借用 empty 地块，画布上直接标出其等级，便于检查随机组。 */
+function prototypeName(t:MapTileDef){
+  if(t.kind==='empty'&&t.lootRolls?.length&&t.lootMax>0)
+    return chestTiers[t.chestTier??defaultTier(t.ring)]?.name||'宝箱';
+  return KIND_LABEL[t.kind]||t.kind;
+}
+
 /** 单个格子的 SVG；内部名称 / 备注改动后只替换这一个节点，避免整页重绘吞掉输入焦点 */
 export function tileNodeSvg(t: MapTileDef): string {
   const sel = selectionIds().includes(t.id);
   const isFrom = t.id === state.linkFrom;
-  const label = KIND_LABEL[t.kind] || t.kind;
-  const sub = t.refId || (t.lootRolls?.length ? `道具库 ×${t.lootRolls.length}` : '');
+  const label = prototypeName(t);
+  const sub = t.eventPoolId || t.refId || (t.lootRolls?.length ? `道具库 ×${t.lootRolls.length}` : '');
   const name = (t.name || '').trim();
   const note = (t.note || '').trim();
   // 主标签：有内部名称就显示名称，否则退回类型；备注用原生 tooltip + 角标 ✎ 提示
   const main = name || label;
-  const foot = name ? [label, sub].filter(Boolean).join(' · ') : sub;
-  const tip = (name || note)
-    ? `<title>${esc([name && `名称：${name}`, `类型：${label}`, note && `备注：${note}`, `id：${t.id}`].filter(Boolean).join('\n'))}</title>`
+  const group=t.shuffleGroup && `${t.shuffleGroup} ${t.spawnChance??100}%`;
+  const foot = group ? `${label} · ${group}` : name ? [label, sub].filter(Boolean).join(' · ') : sub;
+  const tip = (name || note || group)
+    ? `<title>${esc([name && `名称：${name}`, `类型：${label}`,group&&'随机组 '+group,sub,...(t.enemyVariants||[]), note && `备注：${note}`, `id：${t.id}`].filter(Boolean).join('\n'))}</title>`
     : '';
   return `<g class="ed-node ${sel ? 'sel' : ''}" data-tile="${esc(t.id)}" transform="translate(${px(t)},${py(t)})">${tip}
     <rect width="${NW}" height="${NH}" rx="8" fill="${KIND_COLOR[t.kind] || '#2c4350'}"
@@ -249,7 +259,7 @@ export function refreshTileVisual(): void {
   const g = document.querySelector(`#ed-map-svg .ed-node[data-tile="${t.id}"]`);
   if (g) g.outerHTML = tileNodeSvg(t);
   const h = document.querySelector('.ed-props h3');
-  if (h) h.innerHTML = `格子 ${esc(t.id)} <span class="ed-hint">${t.name ? esc(clip(t.name.trim(), 12)) + ' · ' : ''}${KIND_LABEL[t.kind]}</span>`;
+  if (h) h.innerHTML = `格子 ${esc(t.id)} <span class="ed-hint">${t.name ? esc(clip(t.name.trim(), 12)) + ' · ' : ''}${esc(prototypeName(t))}</span>`;
 }
 
 // ---------------------------------------------------------------- 画布相机
@@ -351,6 +361,13 @@ export function renderProps(): string {
   const m = map();
   const banner = selectionBanner();
   if (!t) return `${banner}<h3>格子属性</h3><div class="none">在左侧画布点一个格子。<br /><br />地图名称与落点：<div style="margin-top:10px">
+    <label class="ed-f"><span>分阶修行</span>${inputHtml('map.useStock',m.useStock,'bool')}</label>
+    <div class="ed-f"><span>装备升阶</span><button class="ed-btn" data-ed-act="toggle-forge">${m.forgeCosts?'移除升阶价目':'启用升阶与分阶修行'}</button>
+      ${m.forgeCosts?[0,1,2].map(i=>`<div style="margin-top:5px">${i+1}→${i+2} 阶　材料 ${inputHtml('map.forgeCosts.'+i+'.cost',m.forgeCosts[i]?.cost,'number','style="width:48px"')}　
+        同阶用料 ${inputHtml('map.forgeCosts.'+i+'.count',m.forgeCosts[i]?.count,'number','style="width:48px"')}</div>`).join(''):''}
+      <div class="ed-hint">成品在「道具」表的升阶成品列中指定。只可升到同栏、同派的下一阶。</div>
+    </div>
+    <label class="ed-f"><span>稀有属性每级回合加伤上限</span>${inputHtml('map.rareAttackLimit',m.rareAttackLimit,'number','min="1" placeholder="留空不限制"')}</label>
     <label class="ed-f"><span>地图名称</span>${inputHtml('map.name', m.name, 'text')}</label>
     <label class="ed-f"><span>起点</span>${selectHtml('map.startTileId', m.startTileId, m.tiles.map(x => x.id))}</label>
     ${[0, 1, 2].map(r => `<label class="ed-f"><span>圈层 ${r} 落点</span>${selectHtml(`map.spawnByRing.${r}`, m.spawnByRing?.[r] || '', m.tiles.map(x => x.id), 'optional')}</label>`).join('')}
@@ -364,8 +381,21 @@ export function renderProps(): string {
       <label class="ed-f"><span>道具库</span>${selectHtml(`tile.lootRolls.${i}.poolId`, r.poolId || '', pools)}</label>
       <label class="ed-f"><span>概率 %</span>${inputHtml(`tile.lootRolls.${i}.chance`, r.chance ?? 100, 'number', 'style="width:70px"')}</label>
       <label class="ed-f"><span>是否刷新</span>${inputHtml(`tile.lootRolls.${i}.refresh`, r.refresh !== false, 'bool')}</label>
+      <label class="ed-f" title="回访时从本区入场的随机箱或到过的固定格中轮换一个。放在搜集列表最后，固定一份修行用料，100% 刷新，上限 1。为前面的库设上限并留出一份总额度。"><span>回访特产 · 每区一处</span>${inputHtml(`tile.lootRolls.${i}.rotating`, r.rotating, 'bool')}</label>
       <label class="ed-f"><span>本库上限</span>${inputHtml(`tile.lootRolls.${i}.max`, r.max, 'number', 'style="width:70px" placeholder="留空 = 用剩余额度"')}</label>
     </div>`).join('');
+  const rewards=(t.rewardRolls||[]).map((r,i)=>`<div class="ed-loot-roll">
+    <div class="ed-loot-roll-head"><b>胜利抽取 ${i+1}</b><button class="ed-x" data-ed-act="del-reward" data-i="${i}">✕</button></div>
+    <label class="ed-f"><span>奖池</span>${selectHtml(`tile.rewardRolls.${i}.poolId`,r.poolId,pools,'text',poolNames)}</label>
+    <label class="ed-f"><span>概率 %</span>${inputHtml(`tile.rewardRolls.${i}.chance`,r.chance,'number')}</label></div>`).join('');
+  const notes=(m.landmarks||[]).map((h,i)=>h.from!==t.id?'':`<div class="ed-loot-roll">
+    <div class="ed-loot-roll-head"><b>远眺</b><button class="ed-x" data-ed-act="del-lead" data-i="${i}">✕</button></div>
+    <label class="ed-f"><span>目标</span>${selectHtml(`map.landmarks.${i}.to`,h.to,m.tiles.filter(x=>x!==t).map(x=>x.id),'text',Object.fromEntries(m.tiles.map(x=>[x.id,x.id+' '+(x.label||'')])) )}</label>
+    <label class="ed-f"><span>障碍</span>${selectHtml(`map.landmarks.${i}.kind`,h.kind,['gap','door'],'text',{gap:'隔断',door:'上锁'})}</label>
+    ${textareaHtml(`map.landmarks.${i}.hint`,h.hint,'placeholder="绕行提示"')}
+    <label class="ed-f"><span>末段回收路线</span>${inputHtml(`map.landmarks.${i}.returnPath`,h.returnPath,'idlist','placeholder="从沿路地名到目标的格子 ID，逗号分隔"')}</label>
+  </div>`).join('');
+  const encounters=state.config.eventPools||[];
   const chips = (t.links || []).map(id => `<span class="ed-chip" data-ed-act="unlink" data-id="${esc(id)}" title="点一下断开连线">${esc(id)} ✕</span>`).join('');
   const materialIds = state.config.items.filter(i => i.kind === 'material').map(i => i.id);
   const firstMaterial = materialIds[0] || '';
@@ -387,27 +417,44 @@ export function renderProps(): string {
         ${textareaHtml(`tile.doors.${i}.message`, d.message, 'placeholder="例如：石门上刻着一行被雾磨淡的字…"')}
       </div>
     </div>`).join('');
-  return `${banner}<h3>格子 ${esc(t.id)} <span class="ed-hint">${t.name ? esc(clip(t.name.trim(), 12)) + ' · ' : ''}${KIND_LABEL[t.kind]}</span></h3>
+  return `${banner}<h3>格子 ${esc(t.id)} <span class="ed-hint">${t.name ? esc(clip(t.name.trim(), 12)) + ' · ' : ''}${esc(prototypeName(t))}</span></h3>
     <label class="ed-f"><span>内部名称</span>${inputHtml('tile.name', t.name, 'optional', 'placeholder="只给编排者看"')}</label>
     <div class="ed-note-row"><span>备注 · 记录这个格子的用途（不会显示给玩家）</span>
       ${textareaHtml('tile.note', t.note, 'placeholder="例如：外圈第一个资源点，用来教会玩家搜集…"')}
     </div>
+    <label class="ed-f"><span>公开地名</span>${inputHtml('tile.label',t.label,'optional')}</label>
+    <label class="ed-f" title="仅本趟亲临过的目标显示。建议九字内。"><span>选路短签</span>${inputHtml('tile.waymark',t.waymark,'optional')}</label>
+    <div class="ed-note-row"><span>路条 · 玩家到达时显示</span>${textareaHtml('tile.sign',t.sign)}</div>
+    <div class="ed-hint">可见地标 <button class="ed-btn" data-ed-act="add-lead" ${m.tiles.length<2?'disabled':''}>＋ 目标</button></div>
+    ${notes}
     <label class="ed-f"><span>列 col</span>${inputHtml('tile.col', t.col, 'number')}</label>
     <label class="ed-f"><span>行 row</span>${inputHtml('tile.row', t.row, 'number')}</label>
     <label class="ed-f"><span>圈层 ring</span>${inputHtml('tile.ring', t.ring, 'number')}</label>
     <label class="ed-f"><span>类型 kind</span>${selectHtml('tile.kind', t.kind, TILE_KINDS, 'text', KIND_LABEL)}</label>
-    <label class="ed-f"><span>地块样式</span>${assetSelectHtml('tile.art', t.art, 'tiles', '（无 · 用默认样式）')}</label>
-    ${t.art ? `<div class="ed-art-preview-row">${assetPreviewHtml(t.art, 'ed-art-preview tile')}</div>` : ''}
+    <label class="ed-f"><span>随机组</span>${inputHtml('tile.shuffleGroup',t.shuffleGroup,'text','placeholder="留空固定"')}</label>
+    ${t.shuffleGroup?`<label class="ed-f"><span>内容出现率 %</span>${inputHtml('tile.spawnChance',t.spawnChance??100,'number','min="0" max="100"')}</label>
+      <div class="ed-hint">画布显示配置原型。出发时同区同组交换内容，同区同级的随机箱还会互换掉落库。道路、地名、门和消耗留在原地。角色到达才揭晓。</div>`:''}
+    ${t.kind==='enemy'?`<label class="ed-f"><span>备选敌人</span>${inputHtml('tile.enemyVariants',t.enemyVariants,'idlist','placeholder="同区敌人 ID，逗号分隔"')}</label>
+      <div class="ed-hint">备选与下方引用的敌人等概率出现，沿用本份战胜奖励。</div>`:''}
+    <label class="ed-f"><span>地块样式</span>${assetSelectHtml('tile.art', t.art, 'tiles', '（按地图与格子编号选桃源格）')}</label>
+    <div class="ed-art-preview-row">${assetPreviewHtml(tilePath(state.config,m.id,t.id,t.art),'ed-art-preview tile')}</div>
+    <div class="ed-hint">格面 640×396 · 中心 (320, 176)。未探索时只露中性纹样。</div>
     <label class="ed-f"><span>移动消耗</span>${inputHtml('tile.moveCost', t.moveCost, 'number')}</label>
     <label class="ed-f" title="仅编辑器标记：把只有一个相邻格的端点画成紫色虚线，不影响通行（所有连线都双向可走）"><span>支线端点</span>${inputHtml('tile.pocket', t.pocket, 'bool')}</label>
     ${refs.length ? `<label class="ed-f"><span>引用 refId</span>${selectHtml('tile.refId', t.refId || '', [''].concat(refs), 'optional')}</label>` : ''}
-    <label class="ed-f"><span>战斗奖励</span>${inputHtml('tile.rewards', t.rewards, 'idlist')}</label>
-    <div style="margin-top:10px;color:var(--ed-dim);font-size:11px">搜集配置 · 进图时一次性预掷</div>
-    <label class="ed-f"><span>最大道具数量</span>${inputHtml('tile.lootMax', t.lootMax ?? 0, 'number', 'style="width:70px"')}</label>
-    <div class="ed-hint" style="margin:2px 0 6px;line-height:1.5">本格本局最多抽取几次；按顺序判断概率，累计达到就停止后续库，每次重新进图重新计算。<br>「本库上限」留空会抽满剩余额度，后面的库就不再参与。</div>
+    ${t.kind==='event'?`<label class="ed-f"><span>随机事件池</span>
+      ${selectHtml('tile.eventPoolId',t.eventPoolId,['',...encounters.map(x=>x.id)],'optional',Object.fromEntries(encounters.map(x=>[x.id,x.name+' · '+x.id])))}</label>`:''}
+    ${['enemy','ghost','gate'].includes(t.kind)?`<label class="ed-f"><span>固定奖励</span>${inputHtml('tile.rewards',t.rewards,'idlist')}</label>
+      <div class="ed-hint">获胜后每条独立抽取一次 <button class="ed-btn" data-ed-act="add-reward">＋ 奖池</button></div>
+      ${rewards}`:''}
+    <div style="margin-top:10px;color:var(--ed-dim);font-size:11px">搜集配置 · 当地原款最高 ${chestCap(state.config.rings[t.ring],t.ring)} 阶</div>
+    <label class="ed-f"><span>宝箱等级</span>${selectHtml('tile.chestTier',t.chestTier??defaultTier(t.ring),Object.keys(chestTiers),'text',
+      Object.fromEntries(Object.entries(chestTiers).map(([id,d])=>[id,d.name+' · '+d.dice+' 骰'])))}</label>
+    <label class="ed-f"><span>每箱最多抽取次数</span>${inputHtml('tile.lootMax', t.lootMax ?? 0, 'number', 'style="width:70px"')}</label>
+    <div class="ed-hint" style="margin:2px 0 6px;line-height:1.5">进图按顺序判定各库是否出现和抽取次数。「本库上限」留空会占满剩余额度。<br>投完骰子后才在地区上限内抽物品，全箱共用最终品质。低级箱就地翻找，中高级箱播放特写。</div>
     <div style="color:var(--ed-dim);font-size:11px">道具库引用（按顺序）<button class="ed-btn" style="margin-left:6px;padding:3px 8px" data-ed-act="add-loot-roll">＋ 库</button></div>
-    ${rollRows || '<div class="ed-hint">无 · 这一格不会刷出可搜集的东西</div>'}
-    <div class="ed-hint" style="margin:6px 0;line-height:1.5">关掉「是否刷新」：刷出过一次就跨局永久不再出现。搜集进度在「道具」页的道具上配。</div>
+    ${rollRows || '<div class="ed-hint">此配置未提供宝箱</div>'}
+    <div class="ed-hint" style="margin:6px 0;line-height:1.5">关掉「是否刷新」后，实际开过箱才会永久耗用该库。可在全局页配置命中品质和地区上限。</div>
     <div style="margin-top:12px;color:var(--ed-dim);font-size:11px">连线（点 chip 断开，或点画布上的连线后按 Delete）</div>
     <div class="ed-chips">${chips || '<span class="ed-hint">无 · 点格子右上角 ＋ 再点目标格来连线</span>'}</div>
     <div style="margin-top:12px;color:var(--ed-dim);font-size:11px">
@@ -453,6 +500,13 @@ export function handleMapClick(act: string, ds: DOMStringMap): boolean {
       { id: 'a0', col: 0, row: 1, ring: 0, kind: 'start', links: [], moveCost: 1, lootRolls: [], lootMax: 0 },
     ] });
     state.mapId = id; state.selectedTileId = 'a0';
+  } else if(act==='toggle-forge'){
+    if(m.forgeCosts)delete m.forgeCosts;
+    else {
+      m.useStock=true;
+      const sample=state.config.maps.find(o=>o.forgeCosts?.length===3)?.forgeCosts;
+      m.forgeCosts=[0,1,2].map(i=>({...sample?.[i]||{cost:1,count:1}}));
+    }
   } else if (act === 'use-map') {
     state.config.meta.activeMapId = m.id;
   } else if (act === 'del-map') {
@@ -491,6 +545,8 @@ export function handleMapClick(act: string, ds: DOMStringMap): boolean {
     const t = selected();
     if (!t) return true;
     m.tiles = m.tiles.filter(x => x.id !== t.id);
+    if(m.landmarks)m.landmarks=m.landmarks.filter(h=>h.from!==t.id&&h.to!==t.id);
+    for(const h of m.landmarks||[])if(h.returnPath?.includes(t.id))delete h.returnPath;
     for (const x of m.tiles) {
       x.links = x.links.filter(id => id !== t.id);
       x.doors = (x.doors || []).filter(d => d.to !== t.id);
@@ -536,6 +592,17 @@ export function handleMapClick(act: string, ds: DOMStringMap): boolean {
     const d = selected()?.doors?.[Number(ds.i)];
     if (!d) return true;
     d.cost.splice(Number(ds.j), 1);
+  } else if (act==='add-reward') {
+    const t=selected();if(!t)return true;
+    (t.rewardRolls||=[]).push({poolId:state.config.lootPools[0]?.id||'',chance:100,refresh:true,max:1});
+  } else if (act==='del-reward') {
+    selected()?.rewardRolls?.splice(Number(ds.i),1);
+  } else if (act==='add-lead') {
+    const t=selected();if(!t)return true;
+    const other=m.tiles.find(x=>Math.abs(t.col-x.col)+Math.abs(t.row-x.row)===1&&!t.links.includes(x.id))||m.tiles.find(x=>x!==t);
+    if(other)(m.landmarks||=[]).push({from:t.id,to:other.id,kind:'gap',hint:'沿别的路绕过去看看。'});
+  } else if (act==='del-lead') {
+    m.landmarks?.splice(Number(ds.i),1);
   } else if (act === 'add-loot-roll') {
     const t = selected();
     if (!t) return true;

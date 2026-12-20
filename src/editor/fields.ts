@@ -47,6 +47,8 @@ export function convert(el: HTMLInputElement | HTMLSelectElement, kind: string):
     return el.value === '' || Number.isNaN(n) ? undefined : n;
   }
   if (kind === 'idlist') return el.value.split(/[,，\s]+/).map(s => s.trim()).filter(Boolean);
+  if (kind === 'recaps') return el.value.trim()?el.value.trim().split(/\r?\n/):undefined;
+  if (kind === 'favor') return el.value.trim()==='fixed'?'fixed':el.value.trim()?Number(el.value):undefined;
   if (kind === 'optional') return el.value === '' ? undefined : el.value;
   if (kind === 'face') return el.value === '' ? null : el.value;
   return el.value;
@@ -56,7 +58,7 @@ export function inputHtml(path: string, value: any, kind: string, extra = ''): s
   if (kind === 'bool') return `<input type="checkbox" data-bind="${path}" data-kind="bool" ${value ? 'checked' : ''} ${extra} />`;
   if (kind === 'number') return `<input type="number" step="any" data-bind="${path}" data-kind="number" value="${value ?? ''}" ${extra} />`;
   if (kind === 'color') return `<input type="color" data-bind="${path}" data-kind="text" value="${value || '#8fa0ac'}" ${extra} />`;
-  if (kind === 'idlist') return `<input type="text" data-bind="${path}" data-kind="idlist" value="${esc((value || []).join(', '))}" placeholder="道具 id，逗号分隔" ${extra} />`;
+  if (kind === 'idlist') return `<input type="text" data-bind="${path}" data-kind="idlist" value="${esc((value || []).join(', '))}" ${extra.includes('placeholder=')?'':'placeholder="道具 id，逗号分隔"'} ${extra} />`;
   return `<input type="text" data-bind="${path}" data-kind="${kind}" value="${esc(value ?? '')}" ${extra} />`;
 }
 export function selectHtml(path: string, value: any, options: string[], kind = 'text', labels?: Record<string, string>): string {

@@ -1,0 +1,569 @@
+{
+  "schemaVersion": 1,
+  "title": "搜神榜 · 桃源美术交接",
+  "base": ".",
+  "description": "路径相对 art-handoff/。锚点原点在原始图片左上，向右和向下为正。UV 是归一化坐标，Px 是原图像素。若有 anchorBySceneUV 则按地图或战斗取值。空景由镜头布局。",
+  "tilePlacement": {
+    "centerPx": [
+      320,
+      176
+    ],
+    "stepAbsPx": [
+      302,
+      170
+    ]
+  },
+  "count": 32,
+  "images": [
+    {
+      "path": "assets/scenes/meadow.png",
+      "name": "桃源地图空景",
+      "source": "成片原图",
+      "width": 1672,
+      "height": 941,
+      "alpha": false,
+      "note": "按镜头等比适配，棋路和人物另放。",
+      "sha256": "2e973ca55fe514adcdadd51e61c8f0cd874abcb40ca78e09804c7a469a08ebb3"
+    },
+    {
+      "path": "assets/scenes/court.png",
+      "name": "桃源斗法台空景",
+      "source": "成片原图",
+      "width": 1671,
+      "height": 941,
+      "alpha": false,
+      "note": "左方小剑仙，右方白虎，中间留骰区。",
+      "sha256": "687924ed23258973c1cef72b1068fa5d0384245543faa06207ca25bd914cfaf2"
+    },
+    {
+      "path": "assets/cast/girl.png",
+      "name": "小剑仙 · 待机",
+      "source": "成片原图",
+      "width": 1024,
+      "height": 1536,
+      "alpha": true,
+      "note": "纵轴对齐图片底边，按姿势另加离地量。",
+      "sha256": "83fd04e07ef5aa714dd56c7b2e8a53f096b5c0e2707e77c84235997a2d83d72c",
+      "facing": "right",
+      "anchorUV": [
+        0.54,
+        1
+      ]
+    },
+    {
+      "path": "assets/cast/g1.png",
+      "name": "小剑仙 · 掷骰",
+      "source": "成片动作切图",
+      "width": 368,
+      "height": 610,
+      "alpha": true,
+      "note": "地图与斗法横锚点不同，按场景选用。",
+      "sha256": "bb84908f58f0d035afc8c5c67c2c96c60fb3453ec9a76e554c7e478ea65311eb",
+      "facing": "right",
+      "anchorUV": [
+        0.503,
+        1
+      ],
+      "anchorBySceneUV": {
+        "map": [
+          0.503,
+          1
+        ],
+        "battle": [
+          0.521,
+          1
+        ]
+      }
+    },
+    {
+      "path": "assets/cast/g2.png",
+      "name": "小剑仙 · 跃步",
+      "source": "成片动作切图",
+      "width": 396,
+      "height": 578,
+      "alpha": true,
+      "note": "纵轴对齐图片底边，按姿势另加离地量。",
+      "sha256": "d31a2733b31f68f4617c1caa4a18a0006b2bf334868ab5b08243ff097758712e",
+      "facing": "right",
+      "anchorUV": [
+        0.51,
+        1
+      ]
+    },
+    {
+      "path": "assets/cast/g3.png",
+      "name": "小剑仙 · 突刺",
+      "source": "成片动作切图",
+      "width": 593,
+      "height": 529,
+      "alpha": true,
+      "note": "纵轴对齐图片底边，按姿势另加离地量。",
+      "sha256": "cbba709a4e1365df4c3bd203739c0bc1e4c29e2e4ceddb8404c2c52e9f06585c",
+      "facing": "right",
+      "anchorUV": [
+        0.454,
+        1
+      ]
+    },
+    {
+      "path": "assets/cast/g4.png",
+      "name": "小剑仙 · 架剑",
+      "source": "成片动作切图",
+      "width": 421,
+      "height": 605,
+      "alpha": true,
+      "note": "纵轴对齐图片底边，按姿势另加离地量。",
+      "sha256": "d77225d440d78034e978924d7014698088f0573365aaaca37cc07987ef9bd7a1",
+      "facing": "right",
+      "anchorUV": [
+        0.475,
+        1
+      ]
+    },
+    {
+      "path": "assets/cast/tiger.png",
+      "name": "白虎 · 待机",
+      "source": "成片原图",
+      "width": 1254,
+      "height": 1254,
+      "alpha": true,
+      "note": "地图与斗法横锚点不同，按场景选用。",
+      "sha256": "5f6d74217f7e1f12c0a8763ce8cf739797e826f14a053e88f07adb9ca0ebbbb9",
+      "facing": "left",
+      "anchorUV": [
+        0.42,
+        1
+      ],
+      "anchorBySceneUV": {
+        "map": [
+          0.42,
+          1
+        ],
+        "battle": [
+          0.407,
+          1
+        ]
+      }
+    },
+    {
+      "path": "assets/cast/t1.png",
+      "name": "白虎 · 掷骰",
+      "source": "成片动作切图",
+      "width": 573,
+      "height": 576,
+      "alpha": true,
+      "note": "纵轴对齐图片底边，按姿势另加离地量。",
+      "sha256": "5d119ca674c7a0cd50bf50548e07fdacc55847ed16c40f17388a4c4a220b0ff8",
+      "facing": "left",
+      "anchorUV": [
+        0.49,
+        1
+      ]
+    },
+    {
+      "path": "assets/cast/t2.png",
+      "name": "白虎 · 格挡",
+      "source": "成片动作切图",
+      "width": 511,
+      "height": 577,
+      "alpha": true,
+      "note": "纵轴对齐图片底边，按姿势另加离地量。",
+      "sha256": "e0221049ae0fe9d04b0f1735e21beb39642856a73b5c71beb53b7ce42595298d",
+      "facing": "left",
+      "anchorUV": [
+        0.426,
+        1
+      ]
+    },
+    {
+      "path": "assets/cast/t3.png",
+      "name": "白虎 · 飞扑",
+      "source": "成片动作切图",
+      "width": 629,
+      "height": 530,
+      "alpha": true,
+      "note": "纵轴对齐图片底边，按姿势另加离地量。",
+      "sha256": "58b05f4f021df44a387a81c8f15a58bb8d487a1c3dfee7a82fa4f03c3425c88c",
+      "facing": "left",
+      "anchorUV": [
+        0.46,
+        1
+      ]
+    },
+    {
+      "path": "assets/cast/t4.png",
+      "name": "白虎 · 受击",
+      "source": "成片动作切图",
+      "width": 575,
+      "height": 582,
+      "alpha": true,
+      "note": "纵轴对齐图片底边，按姿势另加离地量。",
+      "sha256": "6696e9489835ef8e2eb0ee2273d2ef5e9e88d9c3570294d1ae7c27cebfed2912",
+      "facing": "left",
+      "anchorUV": [
+        0.52,
+        1
+      ]
+    },
+    {
+      "path": "assets/tiles/01-blossom.png",
+      "name": "花枝",
+      "source": "样片程序导出静帧",
+      "width": 640,
+      "height": 396,
+      "alpha": true,
+      "note": "锚点位于格面中心。相邻格的斜向像素间距为 302 × 170。",
+      "sha256": "48746e3e53df8e6bb82fb46e80a7957b7488f0f4fdaaed8ea453a6403cf53fa9",
+      "anchorPx": [
+        320,
+        176
+      ],
+      "anchorUV": [
+        0.5,
+        0.44444444
+      ]
+    },
+    {
+      "path": "assets/tiles/02-dew.png",
+      "name": "露珠双叶",
+      "source": "样片程序导出静帧",
+      "width": 640,
+      "height": 396,
+      "alpha": true,
+      "note": "锚点位于格面中心。相邻格的斜向像素间距为 302 × 170。",
+      "sha256": "de32e69e43698df8b5d8e292ea90983f3f03d51fc0de4f9efaf16380f66b3620",
+      "anchorPx": [
+        320,
+        176
+      ],
+      "anchorUV": [
+        0.5,
+        0.44444444
+      ]
+    },
+    {
+      "path": "assets/tiles/03-grass.png",
+      "name": "青草",
+      "source": "样片程序导出静帧",
+      "width": 640,
+      "height": 396,
+      "alpha": true,
+      "note": "锚点位于格面中心。相邻格的斜向像素间距为 302 × 170。",
+      "sha256": "58563d6dde6bd515af4da8a10ed1b7b1d0b69806e02aa5b53b2dd0e74794284a",
+      "anchorPx": [
+        320,
+        176
+      ],
+      "anchorUV": [
+        0.5,
+        0.44444444
+      ]
+    },
+    {
+      "path": "assets/tiles/04-cloud.png",
+      "name": "卷云",
+      "source": "样片程序导出静帧",
+      "width": 640,
+      "height": 396,
+      "alpha": true,
+      "note": "锚点位于格面中心。相邻格的斜向像素间距为 302 × 170。",
+      "sha256": "947142edaecd3c096a7092932c6891716cdd56c1298416b1d670a420d545f2cd",
+      "anchorPx": [
+        320,
+        176
+      ],
+      "anchorUV": [
+        0.5,
+        0.44444444
+      ]
+    },
+    {
+      "path": "assets/dice/jade-move.png",
+      "name": "青玉 · 云靴",
+      "source": "样片程序导出静帧",
+      "width": 512,
+      "height": 512,
+      "alpha": true,
+      "note": "落定立体骰，已关闭脚下投影。锚点对齐骰子投影中心。",
+      "sha256": "987c7d34124db97f630557c8608f4998cb4eea332aec0337c95949a1468b0f89",
+      "anchorPx": [
+        256,
+        256
+      ],
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "path": "assets/dice/jade-search.png",
+      "name": "青玉 · 寻宝镜",
+      "source": "样片程序导出静帧",
+      "width": 512,
+      "height": 512,
+      "alpha": true,
+      "note": "落定立体骰，已关闭脚下投影。锚点对齐骰子投影中心。",
+      "sha256": "09afd38414afd2b36b90e12db34d405a60a141f67cd71d1e2259f323300db199",
+      "anchorPx": [
+        256,
+        256
+      ],
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "path": "assets/dice/jade-atk.png",
+      "name": "青玉 · 剑",
+      "source": "样片程序导出静帧",
+      "width": 512,
+      "height": 512,
+      "alpha": true,
+      "note": "落定立体骰，已关闭脚下投影。锚点对齐骰子投影中心。",
+      "sha256": "cf19fe8759aafe72b4cd45bbe8861be7c151cfc319043a6f1149b45c1cd68268",
+      "anchorPx": [
+        256,
+        256
+      ],
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "path": "assets/dice/jade-def.png",
+      "name": "青玉 · 盾",
+      "source": "样片程序导出静帧",
+      "width": 512,
+      "height": 512,
+      "alpha": true,
+      "note": "落定立体骰，已关闭脚下投影。锚点对齐骰子投影中心。",
+      "sha256": "9a5e181dfc0ea91c70592c8b25bfc550fed8b5676d938b836a7d98f497920e54",
+      "anchorPx": [
+        256,
+        256
+      ],
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "path": "assets/dice/red-atk.png",
+      "name": "朱砂 · 剑",
+      "source": "样片程序导出静帧",
+      "width": 512,
+      "height": 512,
+      "alpha": true,
+      "note": "落定立体骰，已关闭脚下投影。锚点对齐骰子投影中心。",
+      "sha256": "4d7062ea78221876a6c8711a652f8e6465fc1fce04cfdc756d2a75be8e363a24",
+      "anchorPx": [
+        256,
+        256
+      ],
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "path": "assets/dice/red-def.png",
+      "name": "朱砂 · 盾",
+      "source": "样片程序导出静帧",
+      "width": 512,
+      "height": 512,
+      "alpha": true,
+      "note": "落定立体骰，已关闭脚下投影。锚点对齐骰子投影中心。",
+      "sha256": "892fa3f61a8e305811211333b904d936e49a6c6e85cfd8277dce34311d0d261f",
+      "anchorPx": [
+        256,
+        256
+      ],
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "path": "assets/dice/red-blank.png",
+      "name": "朱砂 · 空面",
+      "source": "样片程序导出静帧",
+      "width": 512,
+      "height": 512,
+      "alpha": true,
+      "note": "落定立体骰，已关闭脚下投影。锚点对齐骰子投影中心。",
+      "sha256": "480d59c8e2f62a231dbd8d559588cd51141d89a3a49a58c65a36a558f8bc7a5b",
+      "anchorPx": [
+        256,
+        256
+      ],
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "path": "assets/props/chest-closed.png",
+      "name": "宝箱 · 闭合",
+      "source": "样片程序导出静帧",
+      "width": 672,
+      "height": 672,
+      "alpha": true,
+      "note": "底部对齐，开闭状态共用锚点。",
+      "sha256": "dfd983a086da6c12776a79223d065ed34b5e6bb187cd0f0092d2b6a15326d5e3",
+      "anchorPx": [
+        336,
+        552
+      ],
+      "anchorUV": [
+        0.5,
+        0.82142857
+      ]
+    },
+    {
+      "path": "assets/props/chest-open.png",
+      "name": "宝箱 · 已开",
+      "source": "样片程序导出静帧",
+      "width": 672,
+      "height": 672,
+      "alpha": true,
+      "note": "底部对齐，开闭状态共用锚点。",
+      "sha256": "332057e080303709a498394ec8d9c071f0edff5be33c397c872cb723bdfde0d3",
+      "anchorPx": [
+        336,
+        552
+      ],
+      "anchorUV": [
+        0.5,
+        0.82142857
+      ]
+    },
+    {
+      "path": "assets/props/ring.png",
+      "name": "储物戒",
+      "source": "样片程序导出静帧",
+      "width": 512,
+      "height": 512,
+      "alpha": true,
+      "note": "戒指中心",
+      "sha256": "8f3227940dea5d903e1cc8ed3bee37ad6899199109cdb2fba5f676cb77af13da",
+      "anchorPx": [
+        256,
+        256
+      ],
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "path": "assets/props/bag.png",
+      "name": "行囊",
+      "source": "样片程序导出静帧",
+      "width": 512,
+      "height": 512,
+      "alpha": true,
+      "note": "图标中心",
+      "sha256": "86c84b279ba0a1e3b8003d21741b8f5be12a0bde9d93eaee1ef6185e192d5ce6",
+      "anchorPx": [
+        256,
+        256
+      ],
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "path": "assets/props/gate.png",
+      "name": "飞升门",
+      "source": "样片程序导出静帧",
+      "width": 960,
+      "height": 1080,
+      "alpha": true,
+      "note": "门底平台中心，含门字、光晕与投影。",
+      "sha256": "e798d226df01b1a9ce7fe1451f085fa0aeebe4ec29b306fa262be1f88abb96e0",
+      "anchorPx": [
+        480,
+        854
+      ],
+      "anchorUV": [
+        0.5,
+        0.79074074
+      ]
+    },
+    {
+      "path": "assets/hud/heart.png",
+      "name": "气血",
+      "source": "样片程序导出静帧",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "note": "",
+      "sha256": "430c7df125f9b75a0081d4a3400dee09c581319d9463e010dfef8a2234a12b3e",
+      "anchorPx": [
+        128,
+        128
+      ],
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "path": "assets/hud/spirit.png",
+      "name": "灵力",
+      "source": "样片程序导出静帧",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "note": "",
+      "sha256": "d04f1f6e60b469a8b3b25edd73933f4a24512c4447b2a3ec3f955409f7cba8e4",
+      "anchorPx": [
+        128,
+        128
+      ],
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "path": "assets/hud/arrow.png",
+      "name": "选路箭头",
+      "source": "样片程序导出静帧",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "note": "朝右，按目标方向旋转。",
+      "sha256": "3afaefcabcd86e52386bbf11f02cf3a1e47b6ca08b6b6d4b531ab45ecd4111a6",
+      "anchorPx": [
+        128,
+        128
+      ],
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "path": "assets/hud/alert.png",
+      "name": "遭遇提示",
+      "source": "样片程序导出静帧",
+      "width": 256,
+      "height": 256,
+      "alpha": true,
+      "note": "",
+      "sha256": "242e8522afe29af92c30b7bc41eb2d2467e8884fe28c15f1f3e826802f87e856",
+      "anchorPx": [
+        128,
+        128
+      ],
+      "anchorUV": [
+        0.5,
+        0.5
+      ]
+    }
+  ]
+}

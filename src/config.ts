@@ -1,8 +1,9 @@
 import { CONFIG, activeMap } from './data/load';
+import { registerChestQualities } from './data/chestRules';
 import type { GameConfig } from './data/types';
 import type {
   ItemDef, AffixDef, EnemyDef, EventDef, RingDef, EquipSlot, DiceDef,
-  DiceColorDef, DiceFace, DiceType, FaceKind, TechniqueDef, LootPoolDef,
+  DiceColorDef, DiceFace, DiceType, FaceKind, TechniqueDef, LootPoolDef, StyleDef,
 } from './types';
 
 /**
@@ -35,7 +36,7 @@ export const DICE_TYPE_COLOR: Record<DiceType, string> = {
   attack: '#ff7a72', defense: '#6fb7ff', move: '#57d9c8', search: '#f0b560',
 };
 
-/** 徒手基础骰：3 个图标面 + 3 个空面（可在配置的 dice.bare 里改） */
+/** 未穿戴对应装备时使用的基础骰。 */
 export const BARE_DICE = CONFIG.dice.bare;
 
 /** 骰面颜色预设：心法条件按这里的 id 统计颜色 */
@@ -57,13 +58,19 @@ export const LOOT_POOL_MAP: Record<string, LootPoolDef> = Object.fromEntries(LOO
 export const TECHNIQUES: TechniqueDef[] = CONFIG.techniques;
 export const TECHNIQUE_MAP: Record<string, TechniqueDef> = Object.fromEntries(TECHNIQUES.map(t => [t.id, t]));
 
+export const STYLES = CONFIG.styles || [];
+export const STYLE_MAP: Record<string,StyleDef> = Object.fromEntries(STYLES.map(x=>[x.id,x]));
+export const EVENT_POOL_MAP = Object.fromEntries((CONFIG.eventPools || []).map(p=>[p.id,p]));
+
 export const FACE_LABEL: Record<FaceKind | 'blank', string> = {
   attack: '攻击', defense: '防御', move: '移动', search: '搜集',
   heal: '治疗', crit: '暴击', energy: '能量', blank: '空',
+  critUp:'暴伤', poison:'蚀', seal:'封', star:'星',
 };
 export const FACE_ICON: Record<FaceKind | 'blank', string> = {
   attack: '⚔', defense: '⛨', move: '➜', search: '⌕',
   heal: '✚', crit: '✦', energy: '◇', blank: '·',
+  critUp:'✷', poison:'蚀', seal:'封', star:'★',
 };
 /** 骰面美术：语义图标 → public 下的图片路径（编辑器「资源」页配置，缺省用上面的符号） */
 export const DICE_FACE_ART: Partial<Record<FaceKind, string>> = CONFIG.assets?.diceFaces || {};
@@ -102,6 +109,7 @@ export function itemSize(d: ItemDef): { w: number; h: number } {
 // ---------------------------------------------------------------- 内容表
 export const ITEMS: ItemDef[] = CONFIG.items;
 export const ITEM_MAP: Record<string, ItemDef> = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+registerChestQualities(ITEMS,ITEM_MAP,DICE_MAP,CONFIG.balance.qualityManaSave);
 export const MANA_PILL = 'mana_pill';
 
 export const AFFIXES: AffixDef[] = CONFIG.affixes;
@@ -124,11 +132,12 @@ export function fleeCostOf(tier: number): number {
 }
 
 export const UPGRADE_DEFS: {
+  needs?: {grade:number; count:number}[];
   key: 'affix' | 'bag' | 'vault' | 'rare' | 'technique';
   name: string; desc: string; max: number; cost: (lv: number) => number;
 }[] = BASE.upgradeDefs.map(u => ({
   key: u.key, name: u.name, desc: u.desc, max: u.max,
-  cost: (lv: number) => u.costBase + lv * u.costStep,
+  needs: u.needs, cost: (lv: number) => u.costBase + lv * u.costStep,
 }));
 
 export const SLOT_LABEL: Record<EquipSlot, string> = {

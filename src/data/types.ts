@@ -1,6 +1,6 @@
 import type {
   AffixDef, DiceColorDef, DiceDef, DoorCost, DoorKind, EnemyDef, EventDef, FaceKind, ItemDef,
-  LootPoolDef, Rarity, RingDef, TechniqueDef, TileKind, TileLootRoll,
+  LootPoolDef, Rarity, RingDef, TechniqueDef, TileKind, TileLootRoll, EventPoolDef, StyleDef,
 } from '../types';
 
 /** 心魔（异步对手）实体：固定的名称、强度匹配参数、构筑与掉落 */
@@ -14,10 +14,11 @@ export interface GhostDef {
   hpBase: number;
   hpPerPower: number;
   hpCap: number;
-  /** attack = min(attackCap, attackBase + 玩家强度 * attackPerPower) */
-  attackBase: number;
-  attackPerPower: number;
-  attackCap: number;
+  /** 按玩家强度追加实际投出的战斗骰。 */
+  powerDieId?: string;
+  diceBase: number;
+  dicePerPower: number;
+  diceCap: number;
   /** 携带构筑的道具 id（心魔骰子缺省由这些道具的骰子组成） */
   gear: string[];
   /** 心魔额外指定的骰子 id；不填则用携带构筑上的骰子 */
@@ -53,6 +54,20 @@ export interface DoorDef {
 
 /** 地图上的一个格子（配置态）。运行时 BoardTile 由它装配而来 */
 export interface MapTileDef {
+  /** 同一地图、同一圈层、同一组的内容在出发时重排。留空固定在原格。 */
+  shuffleGroup?: string;
+  /** 整份内容的入场概率。未入场时留一个普通空格。 */
+  spawnChance?: number;
+  /** 普通敌人的同档候选，与 refId 等概率选一。 */
+  enemyVariants?: string[];
+  /** 向玩家公开的地名和路条，独立于 name 和 note。 */
+  label?: string;
+  /** 本趟到过之后，回看方向时显示的短路签。 */
+  waymark?: string;
+  sign?: string;
+  eventPoolId?: string;
+  /** 战胜后才抽的奖池，每条只抽一次，不占地块搜集次数 */
+  rewardRolls?: TileLootRoll[];
   id: string;
   /** 网格列号（横向 x），只是位置，不表示推进顺序 */
   col: number;
@@ -73,20 +88,36 @@ export interface MapTileDef {
   note?: string;
   /**
    * 地块美术：public 下的图片路径（如 art/tiles/taoyuan.png）。
-   * 缺省时渲染层按 kind 取兜底图；地块图按 2:1 等距菱形台面绘制，锚点在图片 (0.5, 0.55)。
+   * 缺省时由地图与地块 ID 固定挑选桃源格面。锚点和间距见 src/art/taoyuan.json。
    */
   art?: string;
   /** 战胜后奖励，覆盖敌人 / 心魔的默认奖励 */
   rewards?: string[];
   /** 搜集配置：按顺序判断概率的多个道具库引用 */
   lootRolls?: TileLootRoll[];
+  chestTier?: import('../types').ChestTier;
   /** 本格本局最多抽取几次道具（达到后停止后续所有库的判断） */
   lootMax?: number;
   /** 本格上的门：每条指向一个相邻格 */
   doors?: DoorDef[];
 }
 
+export interface Landmark {
+  from: string;
+  to: string;
+  kind: 'gap' | 'door';
+  hint: string;
+  /** 临近目标的一段顺路提示。最后一项是目标，未发现的边不提前显示。 */
+  returnPath?: string[];
+}
 export interface MapDef {
+  landmarks?: Landmark[];
+  /** 这一地图产出分阶用料，修行时需要按阶支付 */
+  useStock?: boolean;
+  /** 稀有属性每级在一轮中最多追加多少伤害。留空继续按图标累加。 */
+  rareAttackLimit?: number;
+  /** 普通装备按原阶级索引的一至三阶升阶价。只消耗同阶专用料。 */
+  forgeCosts?: {cost:number;count:number}[];
   id: string;
   name: string;
   startTileId: string;
@@ -102,6 +133,8 @@ export interface UpgradeDefData {
   max: number;
   costBase: number;
   costStep: number;
+  /** 每级用料需求，省略则仅消耗通用材料 */
+  needs?: {grade:number; count:number}[];
 }
 
 /** 随包发布 / 编辑器导出的唯一配置事实来源 */
@@ -114,9 +147,15 @@ export interface GameConfig {
     vaultSlots: number; affixSlots: number; maxHp: number;
     manaMax: number; manaCostMove: number; manaCostSearch: number;
     manaCostCombat: number; manaCostFlee: number;
+    /** 每场斗法共享的自选重骰次数。 */
+    combatRerolls: number;
     manaStarveDamage: number; manaPillRestore: number;
     fleeMoveBase: number; fleeMovePerTier: number;
     moveRollBase: number; searchRollBase: number;
+    /** 下标为 0~7 个搜集面，值为 1~6 的开箱品质。 */
+    chestQualityByHits:number[];
+    /** 无战斗骰的开箱装备每提升一品增加的省灵力概率（百分点）。 */
+    qualityManaSave:number;
     rarePowerPerLevel: number; basePower: number; rareShareCap: number;
     upgradeDefs: UpgradeDefData[];
     initialStash: string[];
@@ -126,9 +165,9 @@ export interface GameConfig {
       cols: number; rowCount: number; colGap: number; rowGap: number;
       originX: number; originY: number; tileSize: number;
       gateCols: number[]; pocketChance: number;
-      /** 玩家立绘：public 下的图片路径；缺省时不画图像，回退到程序化小人 */
+      /** 玩家立绘：public 下的图片路径；缺省使用桃源小剑仙 */
       heroArt?: string;
-      /** 场景底图：public 下的图片路径（png / webp）；缺省时用程序化暗底 */
+      /** 场景底图：public 下的图片路径（png / webp）；缺省使用桃源空景 */
       sceneArt?: string;
     };
     view: { tiles: number; minScale: number; maxScale: number; dragLimit: number };
@@ -140,6 +179,8 @@ export interface GameConfig {
   diceColors: DiceColorDef[];
   /** 骰子库：装备 / 敌人 / 心魔都按 id 引用这里，一件装备可引用多枚 */
   diceDefs: DiceDef[];
+  styles?: StyleDef[];
+  eventPools?: EventPoolDef[];
   /** 道具库：库里多组「道具 / 个数 / 权重」，格子上的搜集配置按 id 引用 */
   lootPools: LootPoolDef[];
   items: ItemDef[];
@@ -157,6 +198,9 @@ export interface GameConfig {
    */
   assets?: {
     diceFaces?: Partial<Record<FaceKind, string>>;
+    theme?: string;
+    overrides?: Record<string,string>;
+    portraits?: Record<string,string>;
   };
 }
 

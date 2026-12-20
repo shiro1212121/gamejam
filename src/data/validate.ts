@@ -1,3 +1,7 @@
+import { isItemSign } from '../art/itemSigns';
+import { checkContent } from './checkContent';
+import { catalog } from '../art/refs';
+import { castSheets } from '../art/cast';
 import type { GameConfig, MapDef } from './types';
 import type { FormulaTerm, TechniqueCondition, TechniqueDef } from '../types';
 
@@ -11,7 +15,7 @@ const EFFECTS = ['heal', 'mana', 'loot', 'material', 'damage', 'nothing'];
 const KINDS = ['start', 'empty', 'enemy', 'ghost', 'event', 'gate', 'extract'];
 const ITEM_KINDS = ['equipment', 'material', 'consumable'];
 const SLOTS = ['weapon', 'armor', 'shoes', 'trinket', 'backpack'];
-const FACE_KINDS = ['attack', 'defense', 'move', 'search', 'heal', 'crit', 'energy'];
+const FACE_KINDS = ['attack', 'defense', 'move', 'search', 'heal', 'crit', 'energy', 'critUp', 'poison', 'seal', 'star'];
 const DICE_TYPES = ['attack', 'defense', 'move', 'search'];
 const CMP = ['>=', '==', '<='];
 const OPS = ['+', '-', '*', '/'];
@@ -54,6 +58,8 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
   const diceIds = ids(c.diceDefs, '骰子');
   const poolIds = ids(c.lootPools, '道具库');
   ids(c.techniques, '心法');
+  ids(c.styles ?? [], '流派');
+  ids(c.eventPools ?? [], '事件池');
   const ringCount = Array.isArray(c.rings) ? c.rings.length : 0;
 
   // ---- 骰面颜色预设 / 骰子库 / 基础骰
@@ -61,37 +67,41 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
     if (!col.name) err('颜色预设', `${col.id} 没有名称`);
     if (!/^#[0-9a-fA-F]{6}$/.test(col.hex || '')) err('颜色预设', `${col.id} 的色值必须是 #rrggbb`);
   }
-  const checkFaces = (scope: string, id: string, faces: any) => {
+  const checkFaces = (scope: string, id: string, faces: any, type:string) => {
     if (!Array.isArray(faces) || faces.length !== 6) { err(scope, `${id} 必须是 6 面（3D 骰动画依赖）`); return; }
     faces.forEach((f: any, i: number) => {
+      if(type==='move'&&((f.icon!=null&&f.icon!=='move')||f.extra!=null))
+        err(scope,`${id} 第 ${i+1} 面只能是移动或空面，不能带副图标`);
       if (f.icon != null && !FACE_KINDS.includes(f.icon)) err(scope, `${id} 第 ${i + 1} 面图标非法：${f.icon}`);
+      if (f.extra!=null && (!f.icon||!FACE_KINDS.includes(f.extra))) err(scope, `${id} 第 ${i + 1} 面的第二图标非法`);
       if (f.color && !colorIds.has(f.color)) err(scope, `${id} 第 ${i + 1} 面引用了不存在的颜色预设 ${f.color}`);
     });
   };
   for (const d of c.diceDefs || []) {
     if (!d.name) err('骰子', `${d.id} 没有名称`);
     if (!DICE_TYPES.includes(d.type)) err('骰子', `${d.id} 的类型非法：${d.type}`);
-    checkFaces('骰子', d.id, d.faces);
+    checkFaces('骰子', d.id, d.faces, d.type);
   }
   for (const type of ['attack', 'defense', 'move', 'search'] as const) {
     const d = c.dice?.bare?.[type];
     if (!d || d.faces?.length !== 6) err('骰面', `基础骰 ${type} 必须是 6 面`);
-    else checkFaces('骰面', `基础骰 ${type}`, d.faces);
+    else checkFaces('骰面', `基础骰 ${type}`, d.faces,type);
   }
 
   // ---- 道具 / 词条 / 答题
-  const checkDiceRefs = (scope: string, id: string, list: any) => {
+  const combatDiceIds=new Set((c.diceDefs||[]).filter(d=>d.type==='attack'||d.type==='defense').map(d=>d.id));
+  const checkDiceRefs = (scope: string, id: string, list: any,combatOnly=false) => {
     if (!Array.isArray(list)) return;
-    for (const did of list) if (!diceIds.has(did)) err(scope, `${id} 引用了不存在的骰子 ${did}`);
+    for (const did of list) {
+      if (!diceIds.has(did)) err(scope, `${id} 引用了不存在的骰子 ${did}`);
+      else if(combatOnly&&!combatDiceIds.has(did))warn(scope,`${id} 的 ${did} 是资源骰，战斗时会忽略`);
+    }
   };
   for (const it of c.items || []) {
     if (!it.name) err('道具', `${it.id} 没有名称`);
     if (!ITEM_KINDS.includes(it.kind)) err('道具', `${it.id} 的 kind 非法：${it.kind}`);
     if (it.kind === 'equipment' && it.slot && !SLOTS.includes(it.slot)) err('道具', `${it.id} 的 slot 非法`);
     checkDiceRefs('道具', it.id, it.diceIds);
-    if (it.searchNeed !== undefined && !(it.searchNeed >= 0))
-      err('道具', `${it.id} 的搜集进度 searchNeed 必须 ≥0`);
-    if (it.searchNeed === undefined) warn('道具', `${it.id} 没有配置搜集进度，搜集到它时按 0 处理`);
     for (const k of ['w', 'h'] as const) {
       if (it[k] !== undefined && (it[k]! < 1 || it[k]! > 4)) err('道具', `${it.id} 的 ${k} 应在 1..4`);
     }
@@ -177,16 +187,19 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
 
   // ---- 敌人 / 心魔 / 事件
   for (const e of c.enemies || []) {
-    if (!(e.hp > 0) || !((e.attack ?? 0) >= 0)) err('敌人', `${e.id} 的 hp / 基础攻击非法`);
-    checkDiceRefs('敌人', e.id, e.diceIds);
+    if (!(e.hp > 0) || !Number.isSafeInteger(e.retreatDamage??1) || (e.retreatDamage??1)<0) err('敌人', `${e.id} 的生命值或撤退扣血非法`);
+    checkDiceRefs('敌人', e.id, e.diceIds,true);
     if (!e.diceIds?.length) warn('敌人', `${e.id} 没有配置骰子，战斗时会退回徒手基础骰`);
     for (const id of (e as any).rewards || []) if (!itemIds.has(id)) err('敌人', `${e.id} 奖励引用了不存在的道具 ${id}`);
   }
   for (const g of c.ghosts || []) {
     for (const id of g.gear || []) if (!itemIds.has(id)) err('心魔', `${g.id} 构筑引用了不存在的道具 ${id}`);
     for (const id of g.rewards || []) if (!itemIds.has(id)) err('心魔', `${g.id} 掉落引用了不存在的道具 ${id}`);
-    checkDiceRefs('心魔', g.id, g.diceIds);
-    if (!(g.hpCap > 0) || !(g.attackCap >= 0)) err('心魔', `${g.id} 的强度上限非法`);
+    checkDiceRefs('心魔', g.id, g.diceIds,true);
+    if (!(g.hpCap > 0) || ![g.diceBase,g.dicePerPower,g.diceCap].every(x=>Number.isFinite(x)&&x>=0)
+      || !Number.isSafeInteger(g.diceCap) || g.diceCap>256) err('心魔', `${g.id} 的生命上限、成长骰系数或数量上限非法`);
+    if(g.powerDieId&&!combatDiceIds.has(g.powerDieId))
+      err('心魔', `${g.id} 的成长骰必须是战斗骰`);
   }
   for (const ev of c.events || []) {
     if (!ev.options?.length) err('事件', `${ev.id} 没有选项`);
@@ -197,6 +210,8 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
   if (!c.maps?.length) err('地图', '至少要有一张地图');
   if (c.meta?.activeMapId && !mapIds.has(c.meta.activeMapId)) err('地图', `activeMapId 指向不存在的地图 ${c.meta.activeMapId}`);
   for (const m of c.maps || []) validateMap(m, c, { err, warn, itemIds, enemyIds, ghostIds, eventIds, poolIds, ringCount });
+
+  if(!out.some(i=>i.level==='error'))checkContent(c,err,warn);
 
   // ---- 美术路径（只校验格式，不校验文件是否存在：编辑器里可能先填后放图）
   const heroArt = c.layout?.board?.heroArt;
@@ -212,8 +227,22 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
   ];
   for (const [scope, id, def] of iconFields) {
     const icon = def?.icon;
+    if (typeof icon === 'string' && icon.startsWith('item/') && (scope!=='道具'||!isItemSign(icon)))
+      err(scope, `${id} 的内置道具图标无效：${icon}`);
     if (typeof icon === 'string' && icon.startsWith('art/') && !isArtPath(icon))
       err(scope, `${id} 的图标路径非法：${icon}`);
+  }
+  for(const group of ['overrides','portraits'] as const){
+    const vals=c.assets?.[group];
+    if(vals===undefined)continue;
+    if(!vals||typeof vals!=='object'||Array.isArray(vals)){err('美术资源',`assets.${group} 必须是对象`);continue;}
+    for(const [key,value] of Object.entries(vals)){
+      if(value===undefined||value==='')continue;
+      if(group==='overrides'&&!Object.hasOwn(catalog,key))err('美术资源',`未定义的部件 ${key}`);
+      if(group==='portraits'&&!enemyIds.has(key)&&!ghostIds.has(key))warn('美术资源',`立绘没有对应敌人或旅人 ${key}`);
+      if(!isArtPath(value))err('美术资源',`部件 ${key} 的路径无效 ${value}`);
+      else if(group==='overrides'&&castSheets[value])err('美术资源',`${key} 需要单幅立绘，请把四姿势图集配置到敌人或旅人`);
+    }
   }
   const diceFaces = c.assets?.diceFaces;
   if (diceFaces !== undefined) {
@@ -221,6 +250,7 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
       err('美术资源', 'assets.diceFaces 必须是对象');
     } else {
       for (const [kind, p] of Object.entries(diceFaces)) {
+        if (typeof p==='string'&&p.startsWith('art/dice/taoyuan/'))err('美术资源',`${kind} 需要平面图案，不能使用整骰`);
         if (!FACE_KINDS.includes(kind)) err('美术资源', `骰面美术引用了非法骰面类型 ${kind}`);
         if (p !== undefined && p !== '' && !isArtPath(p)) err('美术资源', `骰面 ${kind} 的美术路径非法：${p}`);
       }
@@ -277,9 +307,9 @@ function validateMap(
     if (t.kind === 'gate' && t.refId && !enemyIds.has(t.refId)) err(scope, `${t.id} 引用了不存在的 Boss ${t.refId}`);
     if (t.kind === 'event' && t.refId && !eventIds.has(t.refId)) err(scope, `${t.id} 引用了不存在的事件 ${t.refId}`);
     if (['enemy', 'ghost', 'gate'].includes(t.kind) && !t.refId) warn(scope, `${t.id}（${t.kind}）没有指定 refId`);
-    if (t.kind === 'event' && !t.refId) err(scope, `${t.id} 是事件格，必须指定 refId`);
-    if (t.lootMax !== undefined && !(t.lootMax >= 0)) err(scope, `${t.id} 的最大道具数量必须 ≥0`);
-    if ((t.lootRolls?.length || 0) && !(t.lootMax > 0)) warn(scope, `${t.id} 配了道具库但最大道具数量为 0，本局不会刷出任何东西`);
+    if (t.kind === 'event' && !t.refId && !t.eventPoolId) err(scope, `${t.id} 是事件格，必须指定事件或事件池`);
+    if (t.lootMax !== undefined && (!Number.isSafeInteger(t.lootMax)||t.lootMax<0)) err(scope, `${t.id} 的每箱抽取次数必须是非负整数`);
+    if ((t.lootRolls?.length || 0) && !(t.lootMax > 0)) warn(scope, `${t.id} 配了道具库但抽取次数为 0，本局不会出现宝箱`);
     for (const [i, r] of (t.lootRolls || []).entries()) {
       if (!poolIds.has(r.poolId)) err(scope, `${t.id} 第 ${i + 1} 条搜集配置引用了不存在的道具库 ${r.poolId}`);
       if (!(r.chance >= 0 && r.chance <= 100)) err(scope, `${t.id} 第 ${i + 1} 条搜集配置的概率应在 0..100`);
@@ -306,7 +336,7 @@ function validateMap(
       const linkKey = [t.id, d.to].sort().join('|');
       if (doorLinks.has(linkKey)) err(scope, `${t.id} ↔ ${d.to} 这条连线上定义了多扇门`);
       doorLinks.add(linkKey);
-      if (!d.cost?.length) warn(scope, `${t.id} → ${d.to} 的门没有配置材料消耗（点了就能开）`);
+      if (d.kind!=='secret' && !d.cost?.length) warn(scope, `${t.id} → ${d.to} 的门没有配置材料消耗（点了就能开）`);
       for (const cst of d.cost || []) {
         if (!itemIds.has(cst.id)) err(scope, `${t.id} 的门消耗了不存在的道具 ${cst.id}`);
         else if (c.items.find(i => i.id === cst.id)?.kind !== 'material')

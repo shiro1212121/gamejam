@@ -1,0 +1,80 @@
+/* 共用六面骰。骰体的任何祖先都不设 filter。 */
+.settled,.roll-die{display:inline-grid;position:relative;place-items:center;vertical-align:middle;flex:none;width:var(--die,40px);height:var(--die,40px);--surface:#318c63;--shine:#8ed6a1}
+.verm{--surface:#b13b41;--shine:#f58774}
+.settled>.piece{width:115%;height:115%;max-width:none;object-fit:contain;position:absolute;left:-7%;top:-7%}
+.die-tint{position:absolute;right:0;bottom:0;border-radius:50%;background:var(--tint);width:31%;aspect-ratio:1;border:1.5px solid var(--paper);box-shadow:0 0 0 1px var(--ink)}
+.d3-face,.drawn-face{
+ display:grid;place-items:center;background-color:var(--surface);border:var(--edge,2px) solid var(--ink);border-radius:22%;
+ box-shadow:inset 0 .14em 0 var(--shine),inset 0 -.17em 0 #2a1b312b;color:#fffae1;
+ background-image:radial-gradient(circle at 0% 0%,#ffe087 0 13%,#e2a446 14% 18%,transparent 19%),
+ radial-gradient(circle at 100% 100%,#ffe087 0 13%,#e2a446 14% 18%,transparent 19%),
+ radial-gradient(circle at 100% 0%,#ffe087 0 13%,#e2a446 14% 18%,transparent 19%),
+ radial-gradient(circle at 0% 100%,#ffe087 0 13%,#e2a446 14% 18%,transparent 19%);
+}
+.drawn-face{width:85%;height:85%;transform:rotate(10deg);box-shadow:inset 0 2px 0 var(--shine),3px 3px var(--ink),0 0 0 2px var(--paper)}
+.face-design,.d3-face img,.drawn-face img{width:100%;height:100%;display:block;object-fit:contain}
+/* 移动骰的旋转侧面、落面、绕行和装备预览使用同一个空面标记。 */
+:is(.move-faces,.escape-dice) .empty-face svg{display:none}
+:is(.move-faces,.escape-dice) :is(.d3-face.empty-face,.empty-face .drawn-face){
+  --surface:#658d7d;--shine:#9bbda6
+}
+:is(.move-faces,.escape-dice) :is(.d3-face.empty-face,.empty-face .drawn-face)::after{
+  content:"空";font:900 calc(var(--die,40px) * .5)/1 var(--display);color:#fff9da
+}
+#roll-layer{position:fixed;inset:0;z-index:40;display:none;cursor:pointer;touch-action:manipulation}
+#roll-layer.active{display:grid;place-items:center}
+.roll-stage{display:grid;justify-items:center;gap:12px;transform:translateY(4%);pointer-events:none}
+.roll-name,.roll-total,.roll-stage small{padding:6px 20px;color:var(--ink);font-weight:800;background:var(--paper);border:2px solid var(--ink);border-radius:80px;box-shadow:0 3px 0 #795344;line-height:1.5}
+.roll-name{font-size:16px}
+.roll-stage small{background:#27304cda;color:var(--paper);border:none;padding:4px 12px;font-size:13px;box-shadow:none}
+.roll-total{font-size:20px;animation:revealRoll .18s var(--wait) both}
+.roll-total b{color:var(--jade);font-size:24px}
+.roll-dice{display:flex;flex-wrap:wrap;justify-content:center;max-width:83vw;gap:12px;margin:20px 0;--die:clamp(42px,min(12vh,calc(70vw / var(--count))),115px)}
+.roll-die{perspective:calc(var(--die)*8);--span:575ms;--edge:calc(var(--die)*.041)}
+.dice-ground{position:absolute;border-radius:100%;top:96%;left:3%;width:94%;height:16%;background:#39263355;animation:ghostToss var(--span) var(--delay) both}
+.d3-toss{position:absolute;inset:5%;transform-style:preserve-3d;animation:toss var(--span) var(--delay) linear both}
+.d3-cube{position:absolute;inset:0;display:block;transform-style:preserve-3d;animation:spinRoll var(--span) var(--delay) linear both}
+.d3-face{position:absolute;inset:0;--z:calc(var(--die)*.428);backface-visibility:hidden}
+.face-0{transform:translateZ(var(--z))}
+.face-1{transform:rotateY(90deg) translateZ(var(--z))}
+.face-2{transform:rotateY(180deg) translateZ(var(--z))}
+.face-3{transform:rotateY(-90deg) translateZ(var(--z))}
+.face-4{transform:rotateX(90deg) translateZ(var(--z))}
+.face-5{transform:rotateX(-90deg) translateZ(var(--z))}
+.roll-die>.settled{opacity:0;animation:dieRest .06s calc(var(--delay) + var(--span) - 45ms) forwards}
+@keyframes revealRoll{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+@keyframes dieRest{to{opacity:1}}
+@keyframes ghostToss{0%{opacity:0;transform:translateY(38%)}30%{opacity:.32}60%,87%,100%{opacity:1;transform:none}73%{opacity:.7}}
+@keyframes toss{
+ 0%{transform:translate3d(calc(var(--turn)*42%),130%,0) scale(.54);opacity:0}
+ 9%{transform:translate3d(calc(var(--turn)*27%),-14%,0) scale(.9);opacity:1}
+ 24%{transform:translate3d(calc(var(--turn)*17%),-78%,0) scale(1.15)}
+ 32%{transform:translate3d(calc(var(--turn)*12%),-89%,0) scale(1.21)}
+ 39%{transform:translate3d(calc(var(--turn)*8%),-79%,0) scale(1.17)}
+ 51%{transform:translate3d(calc(var(--turn)*5%),-46%,0) scale(1.06)}
+ 60%{transform:translate3d(calc(var(--turn)*3%),0,0)}
+ 73%{transform:translate3d(0,-23%,0)}
+ 87%{transform:none}
+ 92%{transform:translate3d(0,-5%,0);opacity:1}
+ 100%{transform:none;opacity:0}
+}
+@keyframes spinRoll{
+ 0%{transform:rotateX(375deg) rotateY(calc(var(--turn)*270deg)) rotateZ(72deg)}
+ 60%{transform:rotateX(46deg) rotateY(calc(var(--turn)*39deg)) rotateZ(22deg)}
+ 73%{transform:rotateX(-24deg) rotateY(calc(var(--turn)*-15deg)) rotateZ(3deg)}
+ 87%{transform:rotateX(15deg) rotateY(-9deg) rotateZ(11deg)}
+ 100%{transform:rotateX(-7deg) rotateY(-12deg) rotateZ(9deg)}
+}
+@media(prefers-reduced-motion:reduce){
+ .d3-toss,.dice-ground{display:none}
+ .roll-die>.settled,.roll-total{opacity:1;animation:none}
+}
+
+/* 第二个图标贴在左下，骰面颜色在右下。阵营仍由整颗骰子的玉色和朱色区分。 */
+.double-face{position:absolute;left:-6%;bottom:-3%;width:53%;aspect-ratio:1;border:1.5px solid var(--ink);border-radius:32%;background:var(--paper);color:var(--surface);overflow:hidden}
+.double-face svg{transform:scale(1.36)}
+.die-result{display:inline-grid;position:relative;place-items:center;flex:none}
+.die-result>b{position:absolute;top:-12%;right:-13%;padding:.1em;border:1.5px solid var(--ink);border-radius:32%;color:var(--ink);background:var(--gold);font:900 clamp(9px,calc(var(--die)*.37),16px)/1 var(--body,sans-serif)}
+.die-result.divine{border-radius:32%;box-shadow:0 0 .35em #8c47dd;background:#e6cbff}
+.die-result.sealed>b{background:#463549;color:#ffefca;top:36%;right:15%;width:85%;text-align:center;transform:rotate(-20deg);border-color:#e1bca3}
+.die-result.sealed>.settled,.battle[data-phase=brace] .sealed .settled{filter:grayscale(.9);opacity:.58}

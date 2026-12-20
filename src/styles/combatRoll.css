@@ -1,0 +1,205 @@
+/* 战斗开始横幅只在开场使用。折角、金边和题字跟随同一条缎带展开。 */
+.battle-ribbon{
+  width:clamp(300px,49vw,760px);max-width:94vw;position:relative;isolation:isolate;
+  filter:drop-shadow(0 4px 0 #67353192);animation:openDuel 1080ms both;
+}
+.battle-ribbon svg{width:100%;height:auto}
+.battle-ribbon strong{
+  position:absolute;inset:0 0 21%;display:grid;place-items:center;
+  color:#fff8da;letter-spacing:.13em;text-indent:.13em;white-space:nowrap;
+  font:900 clamp(23px,4vw,64px)/1 var(--display);text-shadow:0 2px #743133,1px 1px #743133;
+}
+@keyframes openDuel{
+  0%{opacity:0;transform:scale(.56,.82) translateY(-14%)}
+  16%{opacity:1;transform:scale(1.055,1.02)}
+  26%,76%{opacity:1;transform:scale(1)}
+  86%{opacity:1;transform:scale(1.02)}
+  100%{opacity:0;transform:translateY(-18%) scale(.98)}
+}
+
+/* 两边共用中间的攻、守印。纸偶在交手时越过计数栏，投骰时退到骰子下方。 */
+.battle{background:#b4e2d5 var(--court) center/cover no-repeat}
+#duel{pointer-events:none}
+#duel-head,.duel-actions{z-index:4}
+#duel-caption{z-index:3}
+.battle-tools{z-index:5}
+.battle:is([data-phase=brace],[data-phase=strike],[data-phase=counter],[data-phase=venom],[data-phase=release]) #duel{z-index:2}
+.battle[data-phase=choose] #duel-display{pointer-events:auto;z-index:1}
+.battle[data-phase=choose] #duel-head{pointer-events:none}
+.combat-board{
+  display:grid;gap:calc(var(--gap) + 4px);width:min(48vw,980px);
+  color:var(--ink);font-weight:900;user-select:none;-webkit-tap-highlight-color:transparent;
+}
+.duel-lane{
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr) var(--seal) minmax(0,1fr);align-items:center;
+  padding:var(--pad) 0;border-radius:calc(var(--seal)*.46);
+  background:linear-gradient(90deg,#e0f7da,#fff9df 27%,#fff7df 73%,#ffe2ca);
+  border:2px solid var(--ink);box-shadow:0 3px 0 #39203980,inset 0 0 0 2px #fff9ea,inset 0 0 0 3px #e7b567;
+}
+.duel-half{position:relative;display:flex;align-items:center;min-width:0;padding-right:var(--pad)}
+.duel-half.hero{flex-direction:row-reverse;padding-right:0;padding-left:var(--pad)}
+.lane-seal{
+  display:grid;place-items:center;width:var(--seal);height:var(--seal);
+  background:#ba343b;color:#fff9dc;border:2px solid var(--ink);border-radius:100%;
+  box-shadow:inset 0 0 0 1.5px #ffda87,inset 0 -4px 0 #762737,0 2px 0 var(--ink);
+  font:900 calc(var(--seal)*.57)/1 var(--display);text-shadow:0 2px 0 #631a2659;
+}
+.guard .lane-seal{background:#1b8165;box-shadow:inset 0 0 0 1.5px #f4d986,inset 0 -4px 0 #0c534c,0 2px 0 var(--ink)}
+.lane-count{width:var(--count-w);text-align:center;flex:none;font:900 calc(var(--count-w)*.61)/1 var(--display);font-variant-numeric:tabular-nums}
+.other{
+  background:none;box-shadow:none;border-color:transparent;padding:0;
+  grid-template-columns:minmax(0,1fr) calc(var(--pad) * 2) minmax(0,1fr)
+}
+.other .lane-seal{height:0;background:none;border:none;box-shadow:none}
+.other .duel-half{padding:0 calc(var(--pad)*.8)}
+.linked-guard{pointer-events:auto}
+.linked-guard .face-design{
+  background:#fffae3;border-radius:50%;box-shadow:0 0 0 1.4px currentColor;
+  color:var(--jade);width:69%;height:69%
+}
+.foe .linked-guard .face-design{color:var(--red)}
+.linked-guard[aria-pressed=true] .face-design{background:var(--gold);box-shadow:0 0 0 2px #78421c}
+.hidden-link{visibility:hidden}
+.duel-dice{
+  display:flex;flex-wrap:wrap;align-items:center;gap:var(--gap);min-width:0;
+  --die:calc(.91 * var(--slot));
+}
+.hero .duel-dice{flex-direction:row-reverse}
+.other .duel-dice:not(:empty){
+  padding:calc(var(--pad) * .72);border-radius:calc(var(--slot)*.42);
+  background:#fff9e0e8;box-shadow:0 0 0 1.8px var(--ink),0 4px 0 #32213877;
+}
+.slot{
+  position:relative;display:grid;place-items:center;flex:none;touch-action:manipulation;
+  width:var(--slot);height:var(--slot);padding:0;border-radius:27%;line-height:1;
+}
+.slot:disabled{opacity:1}
+.landed{display:grid;place-items:center;pointer-events:none}
+.slot .settled,.slot .roll-die,.pick-badge{pointer-events:none}
+.battle .empty-face:not(.verm) .drawn-face{--surface:#658d7d;--shine:#9bbda6}
+.battle .empty-face:not(.verm) .drawn-face svg{display:none}
+.battle .empty-face:not(.verm) .drawn-face::after{
+  content:"空";font:900 calc(var(--die) * .5)/1 var(--display);color:#fff9da;
+}
+.enemy-move{
+  position:absolute;right:1.2%;top:calc(100% + 8px);display:block;
+  background:#fff4cf;border:2px solid var(--ink);border-radius:100px;padding:.23em .85em;
+  font-weight:900;color:var(--red);font-size:clamp(12px,1.18vw,19px);box-shadow:0 2px 0 #4c28336b;
+}
+#duel-head:has(.foe .shield-row:not(.no-guard)) .enemy-move{display:none}
+.tries{
+  position:absolute;bottom:calc(100% + clamp(9px,1.62vh,22px));left:50%;transform:translateX(-50%);
+  font-weight:800;font-size:clamp(13px,1.22vw,21px);white-space:nowrap;
+  background:var(--paper);border:2px solid var(--ink);border-radius:2em;
+  line-height:1.3;padding:.38em 1.1em;color:var(--ink);box-shadow:0 3px 0 #7b463c78;
+}
+.tries strong{color:var(--jade);font-size:1.15em}
+.pick-note:not(:empty)::after{content:' · '}
+.reroll-gain{color:var(--jade);margin-left:.7em;padding-left:.7em;border-left:1px solid #e6b679}
+.battle[data-phase=choose] .pick-die{transition:transform .13s ease-out,background .14s,box-shadow .14s}
+@media(hover:hover) {
+  .pick-die:enabled:hover{background:#ffe3a1;transform:translateY(-6%)}
+}
+.pick-die[aria-pressed=true],.pick-die[aria-pressed=true]:hover{
+  transform:translateY(-9%);z-index:2;background:#ffce6c;box-shadow:0 0 0 2px #78421c,0 3px 0 #b97b36;
+}
+.pick-badge{
+  display:none;position:absolute;top:-9%;right:-8%;width:42%;aspect-ratio:1;
+  border:1.5px solid var(--ink);border-radius:50%;background:var(--gold);
+}
+.pick-die[aria-pressed=true] .pick-badge{display:block}
+.pick-badge::before{
+  content:'';width:30%;height:53%;display:block;position:absolute;left:34%;top:15%;
+  border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(40deg);
+}
+.battle .duel-actions .reroll-btn{background:var(--gold);animation:showRetry .16s ease-out}
+/* 撤退独占右下角。跳过演出放左侧，连点不会退回上一格。 */
+.battle>.retreat{
+  position:absolute;z-index:4;
+  right:max(clamp(10px,2vw,26px),env(safe-area-inset-right));
+  bottom:max(clamp(10px,2.2vh,23px),env(safe-area-inset-bottom));
+  min-width:clamp(88px,8vw,126px);min-height:44px;padding:.48em 1em;gap:.32em;
+  font-size:clamp(15px,1.12vw,19px);background:#b62e3b;color:#fffaf0;
+  box-shadow:0 3px 0 #6c2330,inset 0 2px 0 #f37f6b;
+}
+.retreat svg{width:1.18em;height:1.18em;pointer-events:none}
+.battle[data-phase=choose] .duel-actions .major{min-width:clamp(160px,18vw,300px)}
+@keyframes showRetry{from{transform:translateY(6px);opacity:.4}}
+.battle-log .turn-summary{width:100%;min-width:0;max-width:100%;border-radius:12px;box-shadow:none}
+.battle-log .turn-side{padding:.6em}
+.battle-log .turn-side header{font-size:13px}
+.battle-log .turn-dice{--die:24px}
+.battle-log .turn-effects{max-width:100%;font-size:12px;box-shadow:none;margin-top:4px}
+.battle-log[open]{position:relative;z-index:6}
+
+/* 飞行位置、落地和攻守数值由同一个演出时钟驱动。 */
+.flight{position:absolute;inset:0;display:none;place-items:center;pointer-events:none}
+.is-flying{z-index:8}
+.is-flying .flight{display:grid}
+.is-flying .landed,.flight .settled,.flight .dice-ground{visibility:hidden}
+.flight .d3-toss,.flight .d3-cube,.flight .settled,.flight .dice-ground{animation:none}
+.flight::before,.slot.touching::after{
+  content:'';position:absolute;inset:-25%;border-radius:50%;
+  background:radial-gradient(circle, #fffaac 0 16%,#ffe68096 32%,transparent 70%);
+}
+.foe .flight::before{background:radial-gradient(circle,#fffacf,#ff9376ab 40%,transparent 68%)}
+.slot.touching::after{
+  background:none;pointer-events:none;inset:0;border:2px solid #ffe06d;box-shadow:0 0 8px #fff48c;
+  animation:duelRing .22s ease-out both;
+}
+.pick-die.just-landed:not([aria-pressed=true]){animation:duelGold .78s ease-out}
+@keyframes duelRing{from{opacity:.94;transform:scale(.6)}to{opacity:0;transform:scale(1.62)}}
+@keyframes duelGold{from{box-shadow:0 0 0 2px #d68519,0 0 0 5px #ffdc6d}to{box-shadow:none}}
+.exchanging .duel-dice{transition:opacity .15s ease-out}
+.exchanging .duel-dice.spent{opacity:.38}
+.lane-count.tick{animation:scoreTick .175s ease-out}
+.lane-count.scored:not(.tick){animation:scoreNext .175s ease-out}
+@keyframes scoreTick{35%{transform:scale(1.21);color:#b64a26}}
+@keyframes scoreNext{35%{transform:scale(1.21);color:#b64a26}}
+
+@media(max-width:960px) and (min-width:601px){.combat-board{width:53vw}}
+@media(max-width:760px){
+  .battle-ribbon{width:min(86vw,414px)}
+  .battle-ribbon strong{font-size:min(7.2vw,34px)}
+}
+@media(min-width:601px) and (max-width:800px) and (min-height:501px){
+  .battle[data-phase=choose] .duel-actions{bottom:max(9%,calc(3% + 46px))}
+  .battle[data-phase=choose] .duel-actions .btn{min-width:clamp(122px,20vw,144px);min-height:48px}
+}
+@media(max-width:600px){
+  .combat-board{width:94vw}
+  .battle[data-phase=choose] .duel-actions{bottom:max(9.4%,calc(64px + env(safe-area-inset-bottom)))}
+  .battle[data-phase=choose] .duel-actions .btn{min-width:clamp(124px,30vw,144px)}
+  .battle[data-phase=choose] .duel-actions .major{min-width:clamp(144px,36vw,174px)}
+  .battle>.retreat{padding:.4em .87em}
+  .battle-ribbon{width:min(88vw,414px)}
+  .tries{font-size:12px;padding:.25em .8em;bottom:calc(100% + 10px)}
+  .enemy-move{font-size:11px;padding:.16em .72em;top:calc(100% + 5px)}
+}
+@media(max-width:600px) and (max-height:680px){
+  .battle[data-phase=choose] .duel-actions .btn{min-height:44px}
+}
+@media(max-width:355px){
+  .tries{font-size:11px;padding-inline:.6em}
+  .reroll-gain{margin-left:.4em;padding-left:.4em}
+}
+@media(max-height:500px) and (min-width:460px){
+  .battle-ribbon{width:52vw}
+  .battle-ribbon strong{font-size:4.2vw}
+  .battle[data-phase=ready] #duel-display{top:50%}
+  .combat-board{width:54vw}
+  .duel-lane{border-radius:15px;box-shadow:0 2px 0 #39203980}
+  .lane-seal{font-size:calc(var(--seal)*.6);border-width:1.5px}
+  .battle[data-phase=choose] .duel-actions{bottom:3%;gap:6px}
+  .battle[data-phase=choose] .duel-actions .btn{min-width:clamp(82px,17vw,132px);min-height:37px;padding:5px 8px;font-size:15px}
+  .battle[data-phase=choose] .duel-actions .major{min-width:clamp(112px,22vw,174px);min-height:42px;font-size:17px}
+  .battle>.retreat{min-width:74px;min-height:37px;padding:4px 10px;font-size:14px}
+  #duel-caption:not(:empty){width:max-content;max-width:52vw;white-space:normal;text-align:center;font-size:12px;bottom:5%}
+  .battle-tools{bottom:3%;left:1%}
+  .battle-log summary{font-size:11px}
+  .tries{font-size:11px;bottom:calc(100% + 6px);padding:.12em .8em}
+}
+@media(prefers-reduced-motion:reduce){
+  .battle-ribbon,.battle[data-phase=ready] #duel{animation:none}
+  .pick-die,.pick-die.just-landed,.battle .duel-actions .reroll-btn{animation:none;transition:none}
+}

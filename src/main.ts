@@ -1,24 +1,37 @@
 import './style.css';
+import { forge } from './forge';
+import { carriedHaul } from './haul';
+import { collectionGains, rememberGear } from './collection';
+import { vaultExchange } from './equipment';
+import { play } from './presentation/audio';
 import {
-  BASE, BOARD, INITIAL_STASH, ITEM_MAP, QUIZ, RINGS, SLOT_LABEL, TECHNIQUE_MAP, UPGRADE_DEFS, fleeCostOf,
+  BASE, BOARD, INITIAL_STASH, ITEM_MAP, QUIZ, RINGS, SLOT_LABEL, STYLE_MAP, TECHNIQUE_MAP, UPGRADE_DEFS, fleeCostOf,
 } from './config';
 import {
   G, addLog, affixSlots, availableAffixes, bagCols, bagRows, bonuses, compactBag, consumeDoorCost, createEmptyRun, defOf,
-  dropFromBag, equipFromBag, equippedInstances, equippedSlotOf, hasDoorCost, makeItem, markDoorDiscovered, markDoorOpened,
-  markExplored, placeInBag, resetSave, saveGame, techniqueSlots, unequipSlot, upgradeCapReached, vaultSlots,
+  departurePlan, equippedInstances, floorKey, floorPlan, placeInstanceInBag,
+  dropFromBag, equipFromBag, equippedSlotOf, hasDoorCost, makeItem, markDoorDiscovered, markDoorOpened,
+  markExplored, placeInBag, resetSave, saveGame, techniqueSlots, unequipSlot, vaultSlots,
 } from './state';
 import {
-  blockedOptions, curTile, doorByKey, doorCostLabel, entryCost, instantiateBoard, linkBlocked,
-  moveOptions, observeAround, pendingDiscoverDoor, ringName, rollResource,
+  blockedOptions, canRollMove, combatDicePool, curTile, doorByKey, doorCostLabel, entryCost, instantiateBoard, linkBlocked, locationLabel,
+  moveOptions, observeAround, pendingDiscoverDoor, ringName, rollResource, searchTarget,
 } from './board';
-import { startCombat, rollTurn } from './combat';
+import { bookedEvent, canBook, checkDice, costProblem, encounterAt, eventPlaceLabel, rememberChoice, nextChapter } from './encounters';
+import { ChestRoll } from './chestRoll';
+import { chestTiers, qualityName } from './data/chestRules';
+import { openTileChest, takePool, victoryDrops } from './loot';
+import { leads,roadHint } from './landmarks';
+import { payUpgrade, stockSummary } from './progression';
+import { startCombat, prepareCombatRoll, rerollCombat, rollTurn } from './combat';
+import { guardSummary } from './defense';
 import {
   consumeClickSuppressed, focusPlayer, initRender, pickDoor, pickMoveByDir, pickMoveTarget,
-  resizeAll, screenToWorld, startRenderLoop, view,
+  resizeAll, screenToWorld, startRenderLoop, view, walk, isTraveling, finishTravel, openChest,
 } from './render';
 import * as UI from './ui';
 import type {
-  BoardDoor, BoardLootItem, BoardTile, CombatState, DeathCause, EquipSlot, EventDef, FleeCheckState, RunState,
+  BoardLootItem, BoardTile, CombatState, DeathCause, EquipSlot, EventDef, FleeCheckState, RunState,
 } from './types';
 
 let quizAnswers: string[] = [];
@@ -36,31 +49,28 @@ function restoreMana(n: number): number {
   return G.run.mana - before;
 }
 
-/**
- * 把一件物品自动放进网格背包；放不下就留在当前格（need = 当前搜集进度，
- * 下次回来一搜即可再捡）。返回是否放进去。
- */
+/** 放不下的战利品留在原地，随时可以免费拾回。 */
 function placeOrDrop(id: string): boolean {
   if (placeInBag(id)) return true;
   const d = ITEM_MAP[id];
   const t = curTile();
-  t.loot.push({ id, count: 1, need: t.searchProgress, rollKey: '' });
-  t.loot.sort((a, b) => a.need - b.need);
+  t.loot.push({ id, count: 1, rollKey: '' });
   addLog(`${d ? d.name : '战利品'} 放不下，留在了这一格，回来还能捡。`, 'bad');
   return false;
 }
 
-/**
- * 逐件领取「本格累计搜集进度已达标」的道具。
- * 一个条目可能带 count 件，放不下的件数留在原地，下次搜索 / 整理背包后还能捡。
- */
-function collectReadyLoot(t: BoardTile): { got: string[]; restored: string[]; blocked: number } {
-  const got: string[] = [], restored: string[] = [], remaining: BoardLootItem[] = [];
+/** 开箱只结算新抽到的物品。整理后免费拾取时按脚下实物的网格方案入包。 */
+function collectReadyLoot(t:BoardTile,drawn?:BoardLootItem[]) {
+  const retry=!drawn,input=drawn??t.loot;
+  const got:string[]=[],restored:string[]=[],remaining:BoardLootItem[]=retry?[]:[...t.loot];
+  const newLeft:{id:string;count:number}[]=[];
+  const slots=retry?new Map(floorPlan().packed.map(i=>[i.uid,i])):null;
+  const hadChest=input.some(i=>i.rollKey);
   let blocked = 0;
-  for (const entry of t.loot) {
-    if (entry.need > t.searchProgress) { remaining.push(entry); continue; }
+  for (const [index,entry] of input.entries()) {
     const d = ITEM_MAP[entry.id];
     if (!d) continue;
+    if (!retry) rememberGear(t.defId,entry.id,'搜集');
     let left = Math.max(1, Math.floor(entry.count));
     while (left > 0) {
       if (d.kind === 'consumable') {
@@ -68,16 +78,28 @@ function collectReadyLoot(t: BoardTile): { got: string[]; restored: string[]; bl
         got.push(entry.id); t.found.push(entry.id); left -= 1;
         continue;
       }
-      if (!placeInBag(entry.id)) { blocked += left; break; }
+      if(slots){
+        const spot=slots.get(floorKey(index,Math.max(1,entry.count)-left));
+        const item=entry.uid?{uid:entry.uid,defId:entry.id}:makeItem(entry.id);
+        if(!spot||!placeInstanceInBag(item,{x:spot.x,y:spot.y})){
+          blocked+=left;break;
+        }
+        if(!entry.uid)(G.run.unreadBag??=[]).push(item.uid);
+      }else if (!placeInBag(entry.id, entry.uid)) { blocked += left; break; }
       got.push(entry.id); t.found.push(entry.id); left -= 1;
     }
     if (left > 0) {
+      if(!retry)newLeft.push({id:entry.id,count:left});
       remaining.push({ ...entry, count: left });
       addLog(`${d.name} ×${left} 放不下，留在了这一格。整理背包或丢几件再捡。`, 'bad');
     }
   }
-  t.loot = remaining.sort((a, b) => a.need - b.need);
-  return { got, restored, blocked };
+  t.loot = remaining;
+  if(hadChest&&!t.recovered&&!remaining.some(i=>i.rollKey)&&leads().some(x=>x.target===t)){
+    t.recovered=true;
+    addLog(`在${t.label||'岔路尽头'}搜齐了箱中物品。记得撤离带回。`,'key');
+  }
+  return { got, restored, blocked, newLeft };
 }
 
 interface GrantResult {
@@ -91,7 +113,7 @@ interface GrantResult {
   restored: number;
 }
 
-/** 一次性发放战利品：弹 tips + 自动装入网格背包 + 装不下留原地 */
+/** 一次性发放战利品。装不下的留在原地，待界面切换完成后统一提示。 */
 function grantLoot(ids: string[]): GrantResult {
   const gained: string[] = [], left: string[] = [];
   let gear = 0, pills = 0, restored = 0;
@@ -107,8 +129,12 @@ function grantLoot(ids: string[]): GrantResult {
     if (placeOrDrop(id)) { gear += 1; gained.push(id); }
     else left.push(id);
   }
-  if (gained.length) UI.showLootTips(gained);
   return { gained, gear, left, pills, restored };
+}
+
+function showGrant(loot:GrantResult){
+  if(loot.left.length)openReplaceBag(loot.left.length);
+  if(loot.gained.length)UI.showLootTips(loot.gained);
 }
 
 /** 装不下时自动打开背包，提示替换 / 整理 */
@@ -119,13 +145,15 @@ function openReplaceBag(count: number): void {
 
 /**
  * 消耗灵力。灵力已经为 0 时，这次行动改为掉血 —— 直到死亡。
- * 拾荒词条有概率让这一手不消耗灵力。
+ * 拾荒与装备的省灵力概率相加，一次行动只判定一次。
  */
 function spendMana(cost: number): { starved: boolean; dead: boolean } {
   const r = G.run;
   if (!r.active) return { starved: false, dead: false };
-  if (bonuses().manaSave && Math.random() < 0.25) {
-    addLog('拾荒：这一手没耗灵力。', 'good');
+  if (cost===0 && r.mana>0) return { starved:false,dead:false };
+  const saveChance=(bonuses().manaSave?25:0)+equippedInstances().reduce((n,it)=>n+(defOf(it).qualityManaSave||0),0);
+  if (saveChance>0 && Math.random()*100 < saveChance) {
+    addLog('这一手省下了灵力。', 'good');
     return { starved: false, dead: false };
   }
   const wasEmpty = r.mana <= 0;
@@ -150,18 +178,19 @@ function checkStarveDeath(res: { dead: boolean }): boolean {
 }
 
 function canAct(): boolean {
-  return G.run.active && !modalOpen() && !combat && !UI.isRolling();
+  return G.run.active && !modalOpen() && !combat && !currentEvent && !fleeCheck && !UI.isRolling() && !isTraveling();
 }
 
 // ---------------------------------------------------------------- 移动
 /**
  * 严格两步，不再有一步到位：
- *   ① 点左下角大圆形「移动」按钮 → 播放掷骰动画 → 定格后得到「已投出 N 点移动力」
- *   ② 玩家再选一个方向（直接点地块 / 数字键 / 方向键；可走方向的连线会变蓝流动）才真正移动
+ *   ① 点「移动」按钮 → 播放掷骰动画 → 定格后得到「已投出 N 点移动力」
+ *   ② 玩家再选一个方向（直接点地块 / 数字键 / 方向键）才真正移动
  * 单路也不自动走 —— 「再决定往哪个地块移动」这一步必须存在。
  */
 function doMoveRoll(): void {
   if (!canAct()) return;
+  if (!canRollMove()) { UI.toast('移动力足够，点相连的地块继续走'); return; }
   const r = G.run;
 
   const { views, total, icons } = rollResource('move');
@@ -169,16 +198,16 @@ function doMoveRoll(): void {
   const note = `= ${icons} 个 ➜ 图标 + ${BASE.moveRollBase}${bonus ? ` + ${bonus} 词条` : ''}`;
 
   UI.playDiceRoll({
-    type: 'move', views, total, label: '移动力',
+    type: 'move', views, total, label: icons?'移动力':bonus?'移动力（基础与词条）':'基础移动力',
     onDone: () => {
-      if (!r.active) return;
-      r.pendingMp = total;
+      if (!r.active || G.run!==r) return;
+      UI.clearToast();
+      r.pendingMp += total;
       r.lastRoll = { type: 'move', dice: views, total, note };
-      addLog(`投移动骰：${icons} 个 ➜ → 移动力 ${total}。点相连的地块移动。`);
+      addLog(`移动力 +${total}，现有 ${r.pendingMp} 点。`);
       if (checkStarveDeath(spendMana(BASE.manaCostMove))) { UI.refresh(); return; }
       // 被门挡住的方向仍然可以选（选中会弹门提示），所以只有「连被挡方向都没有」才算无路可走
       if (moveOptions().length === 0 && blockedOptions().length === 0) {
-        r.pendingMp = 0;
         addLog('前面没有路了。', 'bad');
       } else if (blockedOptions().length) {
         addLog('前面有门挡着：选那个方向能看到门上的提示，也可以点门标记开门。');
@@ -191,7 +220,7 @@ function doMoveRoll(): void {
 
 function stepTo(id: number): void {
   const r = G.run;
-  if (!r.active) return;
+  if (!canAct() || r.pendingMp<=0) return;
   const from = curTile();
   if (!from.links.includes(id)) return;
   if (linkBlocked(from.id, id)) {
@@ -211,39 +240,37 @@ function stepTo(id: number): void {
   const cost = entryCost(to);
 
   if (to.ring > r.maxRing) {
-    r.pendingMp = 0;
-    UI.toast(`${RINGS[to.ring].name} 尚未开启 · 先击败本圈的 Boss 门 ⬡`);
-    addLog(`雾墙挡住了去往${ringName(to.ring)}的路。`, 'bad');
+    UI.toast(`${RINGS[to.ring].name} 尚未开启 · 先击败本区的关主`);
+    addLog(`关主挡住了去往${ringName(to.ring)}的路。`, 'bad');
     UI.refresh();
     return;
   }
 
   if (r.pendingMp < cost) {
-    // 移动力不够：把这部分移动力留在这一格里，下回合接着推进
-    const spent = r.pendingMp;
-    if (!to.explored) to.moveProgress += spent;
-    r.pendingMp = 0;
-    addLog(`${to.explored ? '路' : '雾太厚'}：需要 ${cost} 点，只投出 ${spent} 点，还差 ${cost - spent}。`, 'bad');
-    UI.toast(`移动力不足 · 还差 ${cost - spent} 点`);
-    UI.refresh();
+    UI.showMoveShortage(cost - r.pendingMp);
     return;
   }
 
-  r.pendingMp = 0;
-  r.prev = r.cur;
-  r.cur = id;
-  r.step += 1;
-  r.ring = to.ring;
-  to.explored = true;
-  to.moveProgress = 0;
-  markExplored(r.mapId, to.defId);   // 已探索跨局持久化：小地图靠它
-  observeAround(to);                 // 已观察跨局持久化：相连 + 十字距离一格
-  addLog(`移动到（列 ${to.col} · 行 ${to.row}，${ringName(to.ring).split(' · ')[0]}），看清了相连的路和十字方向一格。`);
-  onEnter();
+  r.pendingMp -= cost;
+  // 脚落地才一起更新位置、足迹、视野和操作栏，赶路途中不提前亮出搜集或撤离按钮。
+  walk(from,to,()=>{
+    if(!r.active||G.run!==r)return;
+    r.prev=from.id;r.cur=id;r.step++;r.ring=to.ring;
+    if(!to.explored)(r.firstSteps||=[]).push(to.defId);
+    to.explored=true;to.visited=true;
+    markExplored(r.mapId,to.defId);
+    observeAround(to);
+    addLog(to.label?`抵达${to.label}。${to.sign||''}`:
+      `移动到（列 ${to.col} · 行 ${to.row}，${ringName(to.ring).split(' · ')[0]}），看清了附近的路。`);
+    focusPlayer();play('step');onEnter();
+  });
+  UI.refresh();
 }
 
 function onEnter(): void {
   const t = curTile();
+  const hint=roadHint();
+  if(hint&&hint!==t.sign)addLog(hint,'key');
   UI.refresh();
 
   if (t.cleared) {
@@ -262,12 +289,13 @@ function onEnter(): void {
       UI.showCombat(combat);
       break;
     case 'event':
-      currentEvent = UI.eventById(t.refId || '');
-      UI.showEvent(currentEvent);
+      currentEvent = encounterAt(t) || null;
+      if(currentEvent)UI.showEvent(currentEvent);
+      else { t.cleared=true; addLog('这里的故事今天已经听过了。'); }
       break;
     case 'extract':
       addLog('你站在撤离点上。可以走了，也可以再往深处走。', 'key');
-      UI.toast('撤离点 · 点击右上「撤离」');
+      if(!hint)UI.toast('撤离点 · 点下方撤离，或按 E');
       break;
     default:
       break;
@@ -288,21 +316,26 @@ function openFleeCheck(t: BoardTile): void {
 }
 
 function doFleeRoll(): void {
-  if (!fleeCheck || fleeCheck.resolved) return;
+  const check=fleeCheck;
+  if (!check || check.resolved || UI.isRolling()) return;
   const { views, total, icons } = rollResource('move');
-  fleeCheck.roll = views;
-  fleeCheck.total = total;
-  fleeCheck.resolved = true;
-  fleeCheck.success = total >= fleeCheck.need;
-  addLog(`投移动骰绕开：${icons} 个 ➜ → ${total} 点 / 需 ${fleeCheck.need} 点，${fleeCheck.success ? '成功' : '失败'}。`,
-    fleeCheck.success ? 'good' : 'bad');
-  // 死亡时 finishRun 已经打开结算弹窗，不要再关掉它
-  if (checkStarveDeath(spendMana(BASE.manaCostMove))) { UI.refresh(); return; }
-  UI.showFleeCheck(fleeCheck, fleeLabel());
+  UI.playDiceRoll({type:'flee',views,total,label:'绕行移动力',onDone:()=>{
+    if(fleeCheck!==check || !G.run.active)return;
+    check.roll=views;
+    check.total=total;
+    check.resolved=true;
+    check.success=total>=check.need;
+    addLog(`投移动骰绕开：${icons} 个移动面 → ${total} 点 / 需 ${check.need} 点，${check.success?'成功':'失败'}。`,
+      check.success?'good':'bad');
+    if (checkStarveDeath(spendMana(BASE.manaCostMove))) { UI.refresh(); return; }
+    UI.showFleeCheck(check,fleeLabel());
+    UI.refresh();
+  }});
   UI.refresh();
 }
 
 function doFleeFight(): void {
+  if (!fleeCheck || fleeCheck.success || UI.isRolling())return;
   fleeCheck = null;
   UI.closeModal();
   combat = startCombat(curTile());
@@ -312,103 +345,90 @@ function doFleeFight(): void {
 }
 
 function doFleeContinue(): void {
+  if (!fleeCheck?.resolved || !fleeCheck.success || UI.isRolling())return;
   const t = curTile();
   t.cleared = true;
   t.bypassed = true;
   fleeCheck = null;
   UI.closeModal();
-  addLog('你贴着雾边绕了过去。它还在那里，但不再拦你。', 'good');
-  UI.toast('已绕开');
+  addLog('你顺着小路绕了过去。它还在那里，但不再拦你。', 'good');
   UI.refresh();
 }
 
 // ---------------------------------------------------------------- 搜集
 function doSearch(): void {
   if (!canAct()) return;
-  const r = G.run;
-  const t = curTile();
-  // 搜集型暗门是本格「最后」才能搜出来的东西：道具清空后，再搜一次才是搜暗门。
-  // 所以本次是搜道具还是搜暗门，在掷骰前就按「本格道具是否已空」定下来。
-  const huntingDoor = t.loot.length === 0 && !!pendingDiscoverDoor(t.id);
-  if (!t.loot.length && !huntingDoor) {
+  const r=G.run,t=curTile(),target=searchTarget(t);
+  if (!target) {
+    if (t.loot.length) { UI.showBag(); return; }
     UI.toast(t.found.length ? '这一格已经搜空了' : '这一格没有可以搜的东西');
     return;
   }
-
-  const { views, total, icons } = rollResource('search');
-  const bonus = bonuses().search;
-
-  UI.playDiceRoll({
-    type: 'search', views, total, label: huntingDoor ? '搜寻暗门' : '搜集进度',
-    onDone: () => {
-      if (!r.active) return;
-      t.searchProgress += total;
-      r.lastRoll = {
-        type: 'search', dice: views, total,
-        note: `= ${icons} 个 ⌕ 图标 + ${BASE.searchRollBase}${bonus ? ` + ${bonus} 词条` : ''}`,
-        found: [],
-      };
-
-      let discovered: BoardDoor | undefined;
-      let doorProgress: { cur: number; need: number } | undefined;
-      let got: string[] = [], restored: string[] = [], blocked = 0;
-      if (huntingDoor) {
-        // 道具已搜完，这一搜专门用来找暗门：累计发现进度，达标才发现并跨局记住；
-        // 通行仍需材料开门。道具阶段的搜集进度不计入这里——暗门是独立的一轮搜集。
-        const d = pendingDiscoverDoor(t.id);
-        if (d) {
-          d.discoverProgress += total;
-          if (d.discoverProgress >= d.searchNeed) {
-            d.discovered = true;
-            markDoorDiscovered(r.mapId, d.key);
-            discovered = d;
-          } else {
-            doorProgress = { cur: d.discoverProgress, need: d.searchNeed };
-          }
-        }
-      } else {
-        // 一次把本格所有「已达标」的东西都处理一遍：放不下的件数留在原地，
-        // 但不影响后面排在它之后的灵力丹 / 小件。
-        const res = collectReadyLoot(t);
-        got = res.got; restored = res.restored; blocked = res.blocked;
+  UI.clearToast();
+  focusPlayer();
+  if(target==='door'){
+    // 暗门在本格搜空之后独立判定，仍然使用原有的眼力、基础值和累计进度。
+    const d=pendingDiscoverDoor(t.id)!;
+    const {views,total,icons}=rollResource('search'),bonus=bonuses().search;
+    UI.playDiceRoll({type:'search',views,total,label:'探查进度',onDone:()=>{
+      if (!r.active||G.run!==r) return;
+      r.lastRoll={type:'search',dice:views,total,found:[],
+        note:`= ${icons} 个 ⌕ 图标 + ${BASE.searchRollBase}${bonus ? ' + '+bonus+' 词条' : ''}`};
+      d.discoverProgress+=total;
+      if(d.discoverProgress>=d.searchNeed){
+        d.discovered=true;
+        markDoorDiscovered(r.mapId,d.key);
+        const other=r.board[d.toId],where=locationLabel(other);
+        addLog(`搜寻 +${total}，发现通往${where}的暗门。${doorCostLabel(d.cost)}。`,'key');
+        UI.toast('发现暗门 · '+(d.cost.length?'需要 '+doorCostLabel(d.cost):'可直接开启'));
+      }else{
+        addLog(`搜寻 +${total} · 进度 ${d.discoverProgress}/${d.searchNeed}。`);
+        UI.toast(`探查进度 ${d.discoverProgress}/${d.searchNeed}`);
       }
-
-      if (discovered) {
-        const other = r.board[discovered.hostId === t.id ? discovered.toId : discovered.hostId];
-        addLog(`搜集 +${total}：在（列 ${t.col} · 行 ${t.row}）的死角摸到一道暗格，通往（列 ${other.col} · 行 ${other.row}）的暗门显现了！开启仍需材料。`, 'key');
-        UI.toast('发现一扇暗门 · 仍需材料开启');
-      } else if (doorProgress) {
-        addLog(`搜寻暗门 +${total}：进度 ${doorProgress.cur}/${doorProgress.need}，还差 ${doorProgress.need - doorProgress.cur}。`, 'key');
-        UI.toast(`暗门进度 ${doorProgress.cur}/${doorProgress.need}`);
-      } else if (got.length) {
-        r.lastRoll.found = got;
-        UI.showLootTips(got);
-        addLog(`搜集 +${total}：拿到 ${got.map(id => ITEM_MAP[id].name).join('、')}。`, 'good');
-        if (restored.length) addLog(`灵力恢复：${restored.join('、')}（当前 ${r.mana}/${r.maxMana}）。`, 'good');
-        UI.toast(restored.length ? `灵力丹 +${restored.length} · 灵力 ${r.mana}` : `搜到 ${got.length} 件东西`);
-      } else {
-        const nextNeed = t.loot[0]?.need ?? t.searchProgress;
-        addLog(`搜集 +${total}：进度 ${t.searchProgress}/${nextNeed}${blocked ? ' · 背包放不下' : ''}。`);
-        UI.toast(blocked ? '背包放不下，东西还留在格子里' : `还不够 · ${t.searchProgress}/${nextNeed}`);
-      }
-
-      if (checkStarveDeath(spendMana(BASE.manaCostSearch))) { UI.refresh(); return; }
-      if (blocked) openReplaceBag(blocked);
+      checkStarveDeath(spendMana(BASE.manaCostSearch));
       UI.refresh();
-    },
-  });
+    }});
+  }else{
+    const session=new ChestRoll(t.chest!.tier),wasRecovered=t.recovered;
+    let loot:ReturnType<typeof collectReadyLoot>|undefined;
+    UI.playDiceRoll({
+      type:'search',views:session.views,total:session.hits,label:'命中',chest:session,
+      collect:()=>{
+        if(!r.active||G.run!==r)return {got:[],newLeft:[]};
+        return loot??=collectReadyLoot(t,openTileChest(t,session.quality));
+      },
+      onDone:()=>{
+        if(!r.active||G.run!==r||!loot)return;
+        const {got,restored,blocked}=loot;
+        const note=`${chestTiers[session.tier].name} · 命中 ${session.hits}/${session.views.length} · ${qualityName(session.quality)}`+
+          (session.used?' · 重骰 '+session.used+' 次':'');
+        r.lastRoll={type:'search',dice:session.views,total:session.hits,quality:session.quality,
+          rerolls:session.used,note,found:got};
+        openChest();
+        addLog(note+(got.length?'，拿到 '+got.map(id=>ITEM_MAP[id].name).join('、'):'，行囊放不下，物品留在脚下')+'。',got.length?'good':'key');
+        if(restored.length)addLog(`灵力恢复 ${restored.join('、')}（当前 ${r.mana}/${r.maxMana}）。`,'good');
+        const landmark=t.recovered&&!wasRecovered?'搜齐'+(t.label||'宝箱'):'';
+        const gain=restored.length?restored.join('、')+' 灵力':'';
+        if(landmark||gain)UI.toast([landmark,gain].filter(Boolean).join(' · '));
+        if(!checkStarveDeath(spendMana(BASE.manaCostSearch))&&blocked)openReplaceBag(blocked);
+        UI.refresh();
+      },
+    });
+  }
   UI.refresh();
 }
 
-/** 背包弹窗里「捡起留在原地的东西」：不额外花灵力，重试当前格已达标的东西 */
+/** 背包弹窗里「捡起留在原地的东西」：不额外花灵力，只收取已发现的东西 */
 function retryPickup(): void {
   if (!G.run.active) return;
   const t = curTile();
+  const wasRecovered=t.recovered;
   const { got } = collectReadyLoot(t);
   if (got.length) {
     UI.showLootTips(got);
     addLog(`捡起了 ${got.map(id => ITEM_MAP[id].name).join('、')}。`, 'good');
-    UI.toast(`捡起 ${got.length} 件`);
+    UI.clearToast();
+    if(t.recovered&&!wasRecovered)UI.toast('搜齐'+(t.label||'宝箱'));
   } else {
     UI.toast('还是放不下 · 先丢几件或整理背包');
   }
@@ -425,15 +445,18 @@ function openDoor(key: string): void {
   const label = d.kind === 'secret' ? '暗门' : '门';
   if (!hasDoorCost(d.cost)) {
     addLog(`这扇${label}需要 ${doorCostLabel(d.cost)}，材料还不够。`, 'bad');
-    UI.toast(`材料不够 · 需要 ${doorCostLabel(d.cost)}`);
+    if(d.message)UI.showDoorMessage(d);else UI.toast(`材料不够 · 需要 ${doorCostLabel(d.cost)}`);
     return;
   }
   consumeDoorCost(d.cost);
   d.opened = true;
+  play('gate');
   markDoorOpened(G.run.mapId, key);
   const other = G.run.board[d.hostId === G.run.cur ? d.toId : d.hostId];
-  addLog(`用 ${doorCostLabel(d.cost)} 打开了${label}，通往（列 ${other.col} · 行 ${other.row}）的路通了，以后再来也一直开着。`, 'good');
-  UI.toast(`${label}已永久开启`);
+  const where=locationLabel(other);
+  addLog(`${d.cost.length?'用 '+doorCostLabel(d.cost)+' ':''}打开了${label}，前往${where}的路以后也能走。`, 'good');
+  if(G.run.pendingMp)UI.clearToast();
+  else UI.toast(`${label}已永久开启`);
   UI.refresh();
 }
 
@@ -441,29 +464,22 @@ function openDoor(key: string): void {
 function finishRun(outcome: 'success' | 'dead', cause?: DeathCause): void {
   if (!G.run.active) return;
   const r = G.run;
-  // 背包里的 + 穿在装备栏里的（装备栏不占背包格但同样按撤离 / 死亡结算）
-  const bag = r.bag.slice().concat(equippedInstances());
-  let matGain = 0;
-  const gear = [];
-  for (const inst of bag) {
-    // 出发时从保险库带进来的东西不重复结算：成功还给保险库，失败也不额外损失
-    if (r.broughtUids.includes(inst.uid)) continue;
-    const d = defOf(inst);
-    if (d.kind === 'material') matGain += d.materialValue || 1;
-    else if (d.kind === 'equipment') gear.push(inst);
-  }
-
+  const {fresh,keptIds,gear,materials,stock:preview}=carriedHaul();
+  const stock=outcome==='success'?preview:{};
+  const matGain=outcome==='success'?materials:0;
+  const collection=outcome==='success'?collectionGains(gear.map(defOf)):[];
   let brought = 0, lost = 0;
   if (outcome === 'success') {
     G.save.stash.push(...gear.map(i => makeItem(i.defId)));
     G.save.materials += matGain;
+    for(const [grade,n] of Object.entries(stock))G.save.stock[grade]=(G.save.stock[grade]||0)+n;
+    if(Object.keys(stock).length) addLog('修行用料入库 · '+stockSummary(stock),'good');
     G.save.wins += 1;
-    brought = bag.length;
+    brought = fresh.length;
     addLog('撤离成功。背包里的东西都带出来了。', 'good');
   } else {
-    lost = bag.length;
-    matGain = 0;
-    addLog(cause === 'starve' ? '灵力燃尽，你倒在了雾里。' : '你倒在了雾里。', 'bad');
+    lost = fresh.length;
+    addLog(cause === 'starve' ? '灵力燃尽，你在桃源中倒下了。' : '你在桃源中倒下了。', 'bad');
   }
   saveGame();
   r.active = false;
@@ -472,7 +488,60 @@ function finishRun(outcome: 'success' | 'dead', cause?: DeathCause): void {
   r.deathCause = cause;
   combat = null;
   fleeCheck = null;
-  UI.showResult(outcome, { brought, lost, materials: matGain, bossRing: bossUnlockThisRun }, cause);
+  currentEvent = null;
+  const recovered=r.board.filter(t=>t.recovered).map(t=>t.label||t.defId);
+  r.summary = { brought, lost, stock, recovered, collection, firstSteps:r.firstSteps, eventIds:[...new Set(r.eventIds||[])], summit:!!r.summit, materials: matGain, bossRing: bossUnlockThisRun,
+    gainedIds:outcome==='success'?fresh:[],lostIds:outcome==='dead'?fresh:[],keptIds };
+  UI.showResult(outcome,r.summary,cause);
+  UI.refresh();
+}
+
+/** 普通选项与投骰选项共用提交入口。跳过动画、双击或换局不会重复发奖。 */
+function resolveEventChoice(ev:EventDef,index:number,score?:number) {
+  const o=ev.options[index], r=G.run;
+  if(!r.active || currentEvent!==ev || !o || costProblem(o,ev))return;
+  currentEvent=null;
+  curTile().cleared=true;
+  r.hp-=o.hpCost||0;
+  r.mana-=o.manaCost||0;
+  const success=!o.check||score>=o.check.need;
+  const result:string[]=[];
+  const ids:string[]=[];
+  if(o.check)result.push(`${o.check.type==='move'?'脚力':'眼力'} ${score}/${o.check.need} · ${success?'通过':'没通过'}`);
+  if(o.hpCost)result.push('气血 −'+o.hpCost);
+  if(o.manaCost)result.push('灵力 −'+o.manaCost);
+  if(success) {
+    switch(o.effect) {
+      case 'heal': {
+        const n=Math.min(o.value,r.maxHp-r.hp);
+        r.hp+=n;result.push('气血 +'+n);break;
+      }
+      case 'mana': result.push('灵力 +'+restoreMana(o.value));break;
+      case 'damage': {
+        const n=Math.min(o.value,r.hp);
+        r.hp-=n;result.push('气血 −'+n);break;
+      }
+      case 'loot':case 'material':
+        for(let i=0;i<o.value;i++)ids.push(o.effect==='loot'?'dust':'crystal');
+        break;
+    }
+    if(o.items)ids.push(...o.items);
+    if(o.poolId)ids.push(...takePool(o.poolId));
+  }
+  rememberChoice(ev,index,score);
+  UI.closeModal();
+  const loot=grantLoot(ids);
+  if(loot.gained.length)result.push(loot.gained.map(id=>ITEM_MAP[id].name).join('、'));
+  if(loot.pills)result.push('灵力 +'+loot.restored);
+  if(loot.left.length)result.push(`${loot.left.length} 件留在脚下`);
+  const reply=(success?o.reply:o.check?.miss)||'';
+  const next=nextChapter(ev.id);
+  const place=next&&eventPlaceLabel(next.id);
+  const lead=place?(next.sideStory?'外传《'+next.series+'》下趟再来 · ':'下一集在')+place:'';
+  addLog(`《${ev.title}》${o.label}。${reply} ${result.join(' · ')} ${lead}`,success?'good':'bad');
+  UI.toast([reply,score!==undefined?result[0]:'',lead].filter(Boolean).join(' · ')||result.join(' · ')||'什么也没发生。');
+  if(r.hp<=0){finishRun('dead','event');return;}
+  showGrant(loot);
   UI.refresh();
 }
 
@@ -491,46 +560,60 @@ const actions: UI.UIActions = {
   },
 
   onSelectRing(ring) {
+    if(G.run.active||!RINGS[ring]||ring>G.save.unlockedRing)return;
+    UI.campPage('travel');
     UI.setSelectedRing(ring);
-    UI.showBase();
+    UI.showBase(true);
   },
 
   onStartRun(ring) {
+    if(G.run.active||!RINGS[ring]||ring>G.save.unlockedRing)return;
     if (!G.save.quizDone) { UI.showQuiz(0); return; }
+    UI.clearLootTips();
     UI.closeModal();
     bossUnlockThisRun = 0;
     combat = null; currentEvent = null; fleeCheck = null;
     const run: RunState = instantiateBoard(ring);
     G.run = run;
-    // 保险库 / 初始装备按尺寸自动摆进默认 3×3 网格，放不下的不带入
-    run.bag = [];
-    const starters = G.save.vault.length
-      ? G.save.vault.slice(0, vaultSlots()).map(i => i.defId)
-      : INITIAL_STASH;
-    let skipped = 0;
-    for (const id of starters) if (!placeInBag(id)) skipped += 1;
+    const plan=departurePlan();
+    run.bag=plan.packed.map(({defId,x,y})=>({...makeItem(defId),x,y}));
     run.broughtUids = run.bag.map(i => i.uid);
+    run.broughtIds = run.bag.map(i => i.defId);
     G.save.runs += 1;
     saveGame();
     focusPlayer();
     resizeAll();
     UI.refresh();
-    UI.toast(`已进入 ${RINGS[ring].name} · 只看得见相连与十字一格`);
-    if (skipped) UI.toast(`${skipped} 件带入物品放不下，留在了仓库`);
+    UI.clearToast();
+    if(plan.left.length)UI.toast('留在营地 · '+plan.left.slice(0,3).map(i=>ITEM_MAP[i.defId]?.name).join('、')+(plan.left.length>3?'等':''));
+  },
+
+  onStyleSelect(id) {
+    if(G.run.active || (id&&!STYLE_MAP[id]))return;
+    const style=STYLE_MAP[id];
+    G.save.focus=style?.id;
+    saveGame(); UI.showBase(true);
+    UI.toast(style?'本次留意 · '+style.name:'随缘搜集');
+  },
+
+  onRevisit(id) {
+    if(G.run.active || (id&&id!==G.save.revisit&&!canBook(id)))return;
+    G.save.revisit=G.save.revisit===id?undefined:id||undefined;
+    saveGame(); UI.showBase();
+    const ev=bookedEvent();
+    UI.toast(ev?`已约定 · ${ev.series||ev.title} · ${eventPlaceLabel(ev.id)}`:'已取消约定');
   },
 
   onUpgrade(key) {
-    const u = UPGRADE_DEFS.find(x => x.key === key)!;
-    const lv = G.save.upgrades[key];
-    if (lv >= u.max || upgradeCapReached(key) || G.save.materials < u.cost(lv)) return;
-    G.save.materials -= u.cost(lv);
-    G.save.upgrades[key] += 1;
+    if(!payUpgrade(key))return;
+    play('craft');
     saveGame();
     UI.showBase(); UI.refresh();
-    UI.toast('局外养成已升级');
+    UI.toast(`${UPGRADE_DEFS.find(u=>u.key===key)?.name} · 已升到 ${G.save.upgrades[key]} 级`);
   },
 
-  onStashClick(uid) {
+  onStashClick(uid,confirmed=false) {
+    if(G.run.active)return;
     const idx = G.save.stash.findIndex(i => i.uid === uid);
     if (idx < 0) return;
     const inst = G.save.stash[idx];
@@ -538,9 +621,11 @@ const actions: UI.UIActions = {
     if (G.save.vault.length < vaultSlots()) {
       G.save.stash.splice(idx, 1);
       G.save.vault.push(inst);
-      UI.toast(`${d.name} 已入库 · 下局带入`);
+      const willPack=departurePlan().packed.some(v=>v.uid===uid);
+      UI.toast(`${d.name} 已入库 · ${willPack?'下局带入':'目前装不下，将留营'}`);
     } else {
       const gain = d.kind === 'material' ? d.materialValue || 1 : Math.max(2, (d.power || 2) * 2);
+      if(!confirmed){UI.showRecycle(uid,d.name,gain);return;}
       G.save.materials += gain;
       G.save.stash.splice(idx, 1);
       UI.toast(`保险库已满，${d.name} 折算为 ${gain} 材料`);
@@ -548,7 +633,37 @@ const actions: UI.UIActions = {
     saveGame(); UI.showBase(); UI.refresh();
   },
 
+  onForge(uid,fromId) {
+    const target=forge(uid,fromId);
+    if(!target)return false;
+    saveGame();play('craft');UI.showBase();UI.refresh();
+    return true;
+  },
+
+  onExchange(uid,oldUid) {
+    const change=vaultExchange(uid,oldUid);
+    if(!change)return;
+    G.save.vault=change.vault;
+    G.save.stash=change.stash;
+    saveGame();UI.showBase();UI.refresh();
+    play('select');
+    const line=change.plan.packed.some(it=>it.uid===uid)?'下局带入':'本次留营';
+    UI.toast(`${defOf(change.out).name} 已回仓 · ${defOf(change.incoming).name}${line}`);
+  },
+
+  onPackFirst(uid) {
+    if(G.run.active)return;
+    const v=G.save.vault,idx=v.findIndex(i=>i.uid===uid);
+    if(idx<=0)return;
+    const [it]=v.splice(idx,1);
+    v.unshift(it);
+    saveGame();UI.showBase();
+    const plan=departurePlan();
+    UI.toast(plan.packed.some(t=>t.uid===uid)?'优先带入 · '+defOf(it).name:'这件比行囊还大');
+  },
+
   onVaultClick(uid) {
+    if(G.run.active)return;
     const idx = G.save.vault.findIndex(i => i.uid === uid);
     if (idx < 0) return;
     const inst = G.save.vault[idx];
@@ -600,14 +715,18 @@ const actions: UI.UIActions = {
         UI.toast(`${d.name} 不能放进${SLOT_LABEL[target]}栏`);
         return;
       }
+      const before=combatDicePool().length;
       const res = equipFromBag(uid, target);
       if (!res.ok) return;
+      play('select');
+      const after=combatDicePool().length;
       if (target === 'backpack') {
         addLog(`装备 ${d.name}，背包变为 ${bagCols()}×${bagRows()}${res.dropped.length ? `，${res.dropped.length} 件放不下的道具丢在了脚下` : ''}。`, 'good');
         UI.toast(`背包变为 ${bagCols()}×${bagRows()}`);
       } else {
-        addLog(`装备 ${d.name}（${(d.diceIds || []).length} 枚骰子），形象变了。${res.dropped.length ? '换下的装备放不下，丢在了脚下。' : ''}`, 'good');
+        addLog(`装备 ${d.name}，战斗骰共 ${after} 枚。${res.dropped.length ? '换下的装备放不下，丢在了脚下。' : ''}`, 'good');
       }
+      if(after>before)UI.toast(`战斗骰 +${after-before}　${before} → ${after} 枚`);
     }
     UI.refresh();
   },
@@ -663,18 +782,25 @@ const actions: UI.UIActions = {
   onPickMove(id) { if (G.run.pendingMp > 0) stepTo(id); },
   onOpenDoor(key) { openDoor(key); },
 
+  onCombatReroll(indices) {
+    if (!combat || UI.battlePlaying() || !rerollCombat(combat,indices)) return;
+    UI.showCombat(combat,'reroll');
+  },
+
   onCombatRoll() {
-    if (!combat || combat.over) return;
+    if (!combat?.pending || combat.over || UI.battlePlaying()) return;
     // 灵力枯竭致死：finishRun 会打开结算弹窗，这里不能直接关弹窗
     if (checkStarveDeath(spendMana(BASE.manaCostCombat))) { UI.refresh(); return; }
     rollTurn(combat);
-    UI.showCombat(combat);
+    prepareCombatRoll(combat);
+    UI.showCombat(combat,'resolve');
     UI.refresh();
   },
 
   onCombatFlee() {
-    if (!combat || combat.over) return;
-    const dmg = Math.max(1, Math.round(combat.enemyAttack * 0.6));
+    if (!combat || combat.over || UI.battlePlaying()) return;
+    const dmg = combat.retreatDamage;
+    const hpBefore=G.run.hp;
     G.run.hp = Math.max(1, G.run.hp - dmg);
     const t = curTile();
     // 退回上一格，敌人留在原地：下次再往前走可以投移动骰绕开
@@ -683,13 +809,14 @@ const actions: UI.UIActions = {
     G.run.ring = curTile().ring;
     combat = null;
     UI.closeModal();
-    addLog(`你退回了上一格，掉了 ${dmg} 点生命。下次再遇见，投移动骰凑够 ${fleeCostOf(t.tier)} 点可绕开。`, 'bad');
+    addLog(`你退回了上一格，掉了 ${hpBefore-G.run.hp} 点气血。`+(t.kind==='gate'?'关主不可绕行。':`下次再遇见，投移动骰凑够 ${fleeCostOf(t.tier)} 点可绕开。`), 'bad');
+    focusPlayer();
     if (checkStarveDeath(spendMana(BASE.manaCostFlee))) { UI.refresh(); return; }
     UI.refresh();
   },
 
   onCombatClose() {
-    if (!combat) return;
+    if (!combat?.over || UI.battlePlaying()) return;
     const s = combat;
     combat = null;
     UI.closeModal();
@@ -698,13 +825,31 @@ const actions: UI.UIActions = {
     const t = curTile();
     t.cleared = true;
     t.fled = false;
-    const loot = grantLoot(s.rewardIds);
-    G.run.hp = Math.min(G.run.maxHp, G.run.hp + 4); // 战斗胜利后缓一口气
-    addLog(`击败 ${s.enemyName}，获得 ${loot.gear} 件战利品${loot.left.length ? `（背包放不下，${loot.left.length} 件留在原地）` : ''}${loot.pills ? `、灵力 +${loot.restored}` : ''}，回复 4 点生命。`, 'good');
-    if (s.isGhost) addLog('异步对手的构筑被你拆掉了。', 'key');
+    const drops=victoryDrops(s.rewardIds,t.rewardRolls);
+    for(const id of drops)rememberGear(t.defId,id,'战胜');
+    const loot = grantLoot(drops);
+    for(const id of loot.gained) {
+      const door=G.run.doors.find(d=>!d.opened&&d.cost.some(c=>c.id===id));
+      if(!door)continue;
+      const destination=G.run.board[door.hostId];
+      const hint=destination.visited?`带着${ITEM_MAP[id].name}回${destination.label||'门前'}开门。`:
+        `拿到${ITEM_MAP[id].name}，路上留意锁着的门。`;
+      addLog(hint,'key'); UI.toast(hint);
+    }
+    const recovered=Math.min(4,G.run.maxHp-G.run.hp);
+    G.run.hp += recovered; // 战斗胜利后缓一口气
+    const guard=guardSummary(s.guardLog);
+    addLog(`击败 ${s.enemyName}${guard?'，'+guard:''}。获得 ${loot.gear} 件战利品${loot.left.length ? `（背包放不下，${loot.left.length} 件留在原地）` : ''}${loot.pills ? `、灵力 +${loot.restored}` : ''}，回复 ${recovered} 点气血。`, 'good');
+    if (s.isGhost) addLog(`与${s.enemyName}的切磋获胜了。`, 'key');
     if (s.isBoss) {
-      const unlock = Math.min(2, s.bossRing + 1);
-      if (s.bossRing < 2 && unlock > G.save.unlockedRing) {
+      const last=RINGS.length-1;
+      const unlock = Math.min(last, s.bossRing + 1);
+      if (s.bossRing===last) {
+        G.run.summit=true;
+        addLog('最后的关主已倒下，走到撤离点带回行装。','key');
+        UI.toast('最后一关已过 · 记得撤离');
+      }
+      if (s.bossRing < last && unlock > G.save.unlockedRing) {
         G.save.unlockedRing = unlock;
         bossUnlockThisRun = unlock;
         addLog(`门开了：本局可深入${ringName(unlock)}，下局可直接传送。`, 'key');
@@ -713,7 +858,7 @@ const actions: UI.UIActions = {
       G.run.maxRing = Math.max(G.run.maxRing, unlock);
     }
     saveGame();
-    if (loot.left.length) openReplaceBag(loot.left.length);
+    showGrant(loot);
     UI.refresh();
   },
 
@@ -722,38 +867,16 @@ const actions: UI.UIActions = {
   onFleeContinue() { doFleeContinue(); },
 
   onEventPick(index) {
-    const ev = currentEvent;
-    if (!ev) return;
-    const o = ev.options[index];
-    if (!o) return;
-    const r = G.run;
-    let leftCount = 0;
-    switch (o.effect) {
-      case 'heal': r.hp = Math.min(r.maxHp, r.hp + o.value); addLog(`回复 ${o.value} 点生命。`, 'good'); break;
-      case 'mana': {
-        const gain = restoreMana(o.value);
-        addLog(`灵力恢复 ${gain}（${r.mana}/${r.maxMana}）。`, 'good');
-        break;
-      }
-      case 'loot': {
-        const l = grantLoot(Array.from({ length: o.value }, () => 'dust'));
-        leftCount = l.left.length;
-        addLog(`从事件里拿到 ${l.gear} 件东西。`, 'good'); break;
-      }
-      case 'material': {
-        const l = grantLoot(Array.from({ length: o.value }, () => 'crystal'));
-        leftCount = l.left.length;
-        addLog(`刮下 ${l.gear} 枚提纯晶核。`, 'good'); break;
-      }
-      case 'damage': r.hp = Math.max(0, r.hp - o.value); addLog(`失去 ${o.value} 点生命。`, 'bad'); break;
-      default: addLog('什么也没发生。'); break;
-    }
-    curTile().cleared = true;
-    currentEvent = null;
-    UI.closeModal();
-    if (leftCount) openReplaceBag(leftCount);
-    UI.refresh();
-    if (r.hp <= 0) finishRun('dead', 'event');
+    if(UI.isRolling())return;
+    const ev=currentEvent, o=ev?.options[index];
+    if(!o||!G.run.active)return;
+    const why=costProblem(o,ev);
+    if(why){UI.toast(why);return;}
+    const check=o.check;
+    if(!check){resolveEventChoice(ev,index);return;}
+    const {total,views}=rollResource(check.type,checkDice(check));
+    UI.playDiceRoll({type:check.type,views,total,label:(check.type==='move'?'脚力':'眼力')+(check.loanDieId?' · 借骰一枚':''),
+      onDone:()=>resolveEventChoice(ev,index,total)});
   },
 
   onExtract() {
@@ -764,14 +887,15 @@ const actions: UI.UIActions = {
     finishRun('success');
   },
 
-  onOpenBase() {
+  onOpenBase(section) {
     if (G.run.active) { UI.toast('先撤离，才能回营地'); return; }
+    UI.campPage(section==='journal'?'journal':'travel');
     UI.showBase();
     UI.refresh();
   },
 
   onOpenBag() {
-    if (UI.isRolling()) return;
+    if (UI.isRolling() || isTraveling() || modalOpen()) return;
     if (!G.run.active) { UI.toast('先在「局外 · 营地」配置，进图后打开背包'); return; }
     if (combat || fleeCheck || currentEvent) { UI.toast('先处理眼前的战斗 / 事件'); return; }
     UI.showBag();
@@ -791,9 +915,10 @@ const actions: UI.UIActions = {
 
   onCompact() {
     if (!G.run.active) return;
-    compactBag();
-    addLog('把背包按大小重排了一遍。', 'good');
-    UI.toast('已整理背包');
+    const plan=compactBag();
+    const notice=plan.packed.length?`为脚下 ${plan.packed.length} 件留了位置 · 可捡起`:
+      plan.left.length?'已整理 · 仍需腾出更多空间':'已整理行囊';
+    addLog(notice,'good');UI.toast(notice);
     UI.refresh();
   },
 
@@ -805,7 +930,8 @@ const actions: UI.UIActions = {
     G.run = createEmptyRun();
     G.save.stash = [];
     bossUnlockThisRun = 0;
-    combat = null; fleeCheck = null;
+    combat = null; fleeCheck = null; currentEvent=null;
+    UI.campPage('travel');
     saveGame();
     UI.setSelectedRing(0);
     focusPlayer();
@@ -820,14 +946,26 @@ const actions: UI.UIActions = {
 // ---------------------------------------------------------------- 输入
 function bindInput(): void {
   window.addEventListener('keydown', e => {
-    // L：调试日志窗口（不是玩家界面，营地 / 局内都能开）
-    if ((e.key === 'l' || e.key === 'L') && !modalOpen()) { e.preventDefault(); UI.toggleLog(); return; }
-    if (modalOpen()) {
-      // 顶栏入口已去掉：局外（营地 / 结算 / 规格）不允许 Esc 关掉弹窗，否则没有入口重新打开
-      if (e.key === 'Escape' && G.save.quizDone && G.run.active) UI.closeModal();
+    if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+    if(e.repeat&&[' ','Enter','f','b','F','B'].includes(e.key)){e.preventDefault();return;}
+    if(UI.isRolling()){
+      if(e.target instanceof Element && e.target.closest('.reroll-panel button'))return;
+      if([' ','Enter'].includes(e.key)){e.preventDefault(); UI.skipDiceRoll();}
       return;
     }
-    if (!G.run.active || UI.isRolling()) return;
+    if(isTraveling())return;
+    if((e.key==='m'||e.key==='M')&&G.run.active){
+      e.preventDefault();
+      if(!e.repeat)UI.toggleMap();
+      return;
+    }
+    if (modalOpen()) {
+      if(e.key==='Escape'){e.preventDefault(); UI.dismiss();}
+      else if(UI.battlePlaying()&&[' ','Enter'].includes(e.key)){e.preventDefault();UI.skipBattle();}
+      else if(UI.bagIsOpen()&&['b','B','i','I'].includes(e.key)){e.preventDefault();UI.dismiss();}
+      return;
+    }
+    if (!G.run.active) return;
     const dirs: Record<string, [number, number]> = {
       ArrowUp: [0, -1], w: [0, -1], W: [0, -1],
       ArrowDown: [0, 1], s: [0, 1], S: [0, 1],
@@ -841,7 +979,7 @@ function bindInput(): void {
         const id = pickMoveByDir(d[0], d[1]);
         if (id != null) stepTo(id);
       } else {
-        UI.toast('先点左下角圆形「移动」投移动骰，再选方向');
+        UI.toast('先投移动骰，再选方向');
       }
       return;
     }
@@ -850,7 +988,11 @@ function bindInput(): void {
       if (o) stepTo(o.id);
       return;
     }
-    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); doMoveRoll(); return; }
+    if (e.key === ' ' || e.key === 'Enter') {
+      // Tab 聚焦操作区后交给原生按钮激活，避免把切换或搜集误当成投移动骰。
+      if (e.target instanceof HTMLElement && e.target.matches('#map-actions button:focus-visible,#btn-map:focus-visible')) return;
+      e.preventDefault(); doMoveRoll(); return;
+    }
     if (e.key === 'f' || e.key === 'F') { e.preventDefault(); doSearch(); return; }
     if (e.key === 'b' || e.key === 'B' || e.key === 'i' || e.key === 'I') { e.preventDefault(); actions.onOpenBag(); return; }
     if (e.key === 'e' || e.key === 'E') { e.preventDefault(); actions.onExtract(); }
@@ -859,21 +1001,22 @@ function bindInput(): void {
   const world = document.getElementById('world')!;
   world.addEventListener('click', e => {
     if (consumeClickSuppressed()) return;   // 刚刚是在拖动画面
-    if (!G.run.active || modalOpen() || combat || UI.isRolling()) return;
+    if (!canAct()) return;
+    const doorKey = pickDoor(e.clientX, e.clientY);
+    // 没有通行提示的门也能直接点门标开启，避免有余点时无法开门。
+    if (doorKey && (!G.run.pendingMp || !doorByKey(doorKey)?.message)) { openDoor(doorKey); return; }
     if (G.run.pendingMp > 0) {
       const id = pickMoveTarget(e.clientX, e.clientY);
       if (id != null) stepTo(id);
       return;
     }
-    const doorKey = pickDoor(e.clientX, e.clientY);
-    if (doorKey) { openDoor(doorKey); return; }
     // 没投骰时点相邻格只给提示：移动必须「先投骰 → 再选方向」两步
     const w = screenToWorld(e.clientX, e.clientY);
     const near = moveOptions().some(o => {
       const t = G.run.board[o.id];
       return Math.hypot(w.x - t.x, w.y - t.y) < BOARD.tileSize * 0.6;
     });
-    if (near) UI.toast('先点左下角圆形「移动」投移动骰，再选方向');
+    if (near) UI.toast('先投移动骰，再选方向');
   });
 }
 
@@ -899,6 +1042,8 @@ if (import.meta.env.DEV) {
   (window as any).__MISTFALL_ENTER__ = () => onEnter();
   (window as any).__MISTFALL_IS_ROLLING__ = () => UI.isRolling();
   (window as any).__MISTFALL_SKIP_ROLL__ = () => UI.skipDiceRoll();
+  (window as any).__MISTFALL_SKIP_WALK__ = () => finishTravel();
+  (window as any).__MISTFALL_SKIP_BATTLE__ = () => UI.skipBattle();
 }
 
 boot();

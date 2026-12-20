@@ -1,0 +1,147 @@
+/* 获得提示独立于小地图、格子栏和弹窗。中心始终取自场景，不拦截点击。 */
+#loot-tips {
+  position:fixed;z-index:54;top:50%;left:50%;transform:translate(-50%,-50%);
+  pointer-events:none;width:max-content;max-width:calc(100vw - 22px);
+  font-size:clamp(14px,min(2.25vh,3.1vw),21px);
+}
+#loot-tips:empty{display:none}
+/* 特写中第一件落在画面正中，后续奖励向下排。退出特写时整张纸签回到中心。 */
+#roll-layer.revealing:not(.leaving)+#loot-tips{transform:translate(-50%,max(-50%,-4vh))}
+#roll-layer.leaving+#loot-tips{transition:transform .15s ease-out}
+.loot-receipt {
+  background:linear-gradient(110deg,#fff3d2,#fffdf3 64%,#ffefca);
+  padding:.27em .94em .27em .74em;border-radius:1.2em;text-align:center;
+  box-shadow:0 4px 0 #8f4931,0 9px 24px #47311e52,inset 0 0 0 3px #fffaf0,inset 0 0 0 5px #eac381;
+  animation:treasureRise .23s cubic-bezier(.2,.8,.24,1.24) both;
+}
+.loot-tip{display:flex;gap:.65em;align-items:center;text-align:left;padding:.5em .2em}
+.loot-tip+.loot-tip{border-top:1.5px dashed #dab579}
+.loot-tip b,.loot-tip small{display:block;overflow-wrap:anywhere}
+.loot-tip b{font-size:1.16em;letter-spacing:.028em;line-height:1.32}
+.loot-tip small{font-size:.83em;line-height:1.4;padding-top:.16em}
+.reward-seal{
+  flex:none;writing-mode:vertical-rl;white-space:nowrap;line-height:1;font:900 .87em/1 var(--display);
+  color:#fff6d9;background:#aa3129;border-radius:5px;letter-spacing:.08em;
+  padding:.27em .2em .19em;transform:rotate(-4deg);border:1px solid #ffdfac;outline:1px solid #a82d27
+}
+.reward-icon{
+  width:2.8em;aspect-ratio:1;flex:none;display:grid;place-items:center;
+  border-radius:50%;border:2px solid var(--edge);
+  background:radial-gradient(circle,#fff 5%,#fffdfa 38%,var(--aura) 96%);
+  box-shadow:inset 0 0 0 2px #fffe
+}
+.reward-icon :is(.piece,.emblem,.art-icon){width:2.15em;height:2.15em}
+@keyframes treasureRise{from{opacity:0;transform:scale(.76)}to{opacity:1;transform:scale(1)}}
+/* 对内层纸签做动画，外层仍跟随开箱镜头定位。 */
+.loot-receipt.departing{animation:treasureLift .32s ease-out both}
+@keyframes treasureLift{
+  from{opacity:1;transform:translateY(0) scale(1)}
+  26%{opacity:1;transform:translateY(-.5em) scale(1.045)}
+  to{opacity:0;transform:translateY(-3.6em) scale(.96)}
+}
+
+/* 特写与普通投骰共用骰面、落地时序和跳过入口。将投骰放在箱沿下方。 */
+#roll-layer.gathering{
+  background:radial-gradient(ellipse at 50% 44%,#34453f22 0%,#16323873 81%,#152f3ba1);
+  backdrop-filter:blur(4px);
+}
+#app:has(#roll-layer.gathering:not(.local-gather)) :is(#hud,#stage-toast){visibility:hidden}
+#roll-layer.gathering.local-gather{background:none;backdrop-filter:none}
+#app:has(#roll-layer.local-gather) :is(#stage-toast,#map-actions,#tile-bar,#dice-tray,#btn-bag,#btn-extract,#btn-focus){visibility:hidden}
+#roll-layer.gathering.local-gather .roll-stage{top:60%}
+#roll-layer.local-gather.revealing:not(.leaving)+#loot-tips{transform:translate(-50%,5vh)}
+#roll-layer.gathering canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#roll-layer.gathering .roll-stage {
+  position:absolute;inset:56% 0 auto;transform:none;
+  grid-template-columns:1fr;gap:clamp(9px,2.65vh,32px);
+}
+.gathering .roll-name,.gathering .roll-total{
+  grid-area:2/1;align-self:center;font-size:clamp(15px,2.42vh,21px);padding:.28em 1.1em;
+}
+.gathering .roll-total b{font-size:1.23em}
+.gathering .roll-name{animation:hideTitle .01s var(--wait) both}
+.gathering .roll-dice{
+  grid-area:1/1;margin:0;gap:min(1.5vw,12px);max-width:96vw;
+  --die:clamp(27px,min(11.4vh,calc(76vw / var(--count))),99px);
+}
+.gathering .roll-stage small{position:fixed;bottom:5vh}
+.gathering.revealing .roll-stage>*:not(small){visibility:hidden}
+.gathering.leaving{animation:leaveSearch .15s ease-in forwards}
+.quality-sign{display:inline-flex;align-items:center;gap:.32em;margin-left:.45em;font-weight:850}
+.quality-sign:before{
+  content:"";display:block;width:.77em;aspect-ratio:1;border-radius:50%;border:1.5px solid var(--ink);
+  background:radial-gradient(circle at 35% 30%,white 0 12%,var(--light) 32%,var(--rim) 88%)
+}
+#roll-layer.choosing{cursor:default}
+.reroll-panel{
+  position:absolute;top:54%;width:min(calc(100vw - 16px),max(418px,calc(100px + var(--slots)*74px)));
+  max-height:calc(46vh - 8px);overflow-y:auto;overscroll-behavior:contain;
+  padding:.66em 1em .94em;display:grid;gap:.56em;outline:none;
+  background:linear-gradient(110deg,#fff4d6,#fffdf2 65%,#fff1d1);
+  box-shadow:inset 0 0 0 3px #fffdfa,inset 0 0 0 5px #e9bd76,0 4px 0 var(--shadow),0 10px 28px #46221d4a;
+  font-size:clamp(13px,min(2.18vh,3.5vw),18px)
+}
+.reroll-heading,.reroll-help,.quality-scale{display:flex;align-items:center;justify-content:space-between;line-height:1.35}
+.reroll-heading{font-size:1.16em;font-weight:800}
+.reroll-heading strong{font:900 1.22em/1.3 var(--display)}
+.reroll-heading b,.reroll-help b{color:var(--jade)}
+.quality-scale{border-block:1px dashed #ddbb7d;padding:.28em .1em;font-size:.88em;font-weight:700;color:#795938}
+.quality-scale span{padding:.12em .47em;border-radius:.7em}
+.quality-scale .current{background:#ffda82;color:#542f10}
+.reroll-help{font-size:.93em;color:var(--muted);white-space:nowrap}
+.reroll-dice{display:flex;justify-content:center;gap:clamp(3px,1.25vw,9px)}
+.reroll-dice button{
+  flex:1;min-width:0;max-width:80px;display:grid;justify-items:center;gap:.23em;
+  border-radius:13px;padding:.36em 0 .23em;border:2px solid #27775e;background:#d6f3ce;
+  --die:clamp(24px,min(7.2vh,calc(68vw / var(--slots))),54px)
+}
+.reroll-dice small{color:#105340;font-size:max(11px,.86em);font-weight:800;line-height:1.22}
+.reroll-dice button[aria-pressed=true]{border-color:#b75520;background:#ffdc8c;box-shadow:inset 0 -3px 0 #e69c48}
+.reroll-dice button[aria-pressed=true] small{color:#7c300e}
+.reroll-actions{display:flex;gap:.8em;margin-top:.1em}
+.reroll-actions button{flex:1;border:2px solid var(--ink);border-radius:30px;min-height:clamp(39px,6.1vh,55px);box-shadow:0 3px 0 var(--shadow);background:var(--paper)}
+.reroll-actions button:last-child{color:var(--paper);background:var(--jade);box-shadow:inset 0 2px 0 #77c6a6,0 3px 0 #174540}
+.reroll-actions button:disabled{opacity:.5}
+.reroll-panel button:hover:not(:disabled){filter:brightness(1.05);transform:translateY(-1px)}
+@media(max-width:390px){
+  .reroll-panel{padding-inline:.68em}
+  .reroll-dice{gap:3px}
+  .reroll-dice button{border-radius:9px}
+  .quality-scale span{padding:.14em .35em}
+}
+@media(max-height:530px){
+  .reroll-panel{top:auto;bottom:9px;max-height:calc(100vh - 18px);padding:.4em 1em .7em;gap:.33em}
+  .reroll-dice button{--die:min(28px,calc(65vw / var(--slots)));padding:.14em 0;gap:0}
+  .reroll-actions button{min-height:34px}
+  .quality-scale{padding:0}
+}
+@media(max-height:390px) and (min-width:500px){
+  .reroll-panel{grid-template-columns:1fr 143px;column-gap:1em;width:min(96vw,620px)}
+  .reroll-actions{grid-area:1/2/5/3;flex-direction:column;gap:.55em;justify-content:center}
+  .reroll-actions button{flex:none;min-height:41px}
+  .reroll-dice button{--die:29px}
+}
+@media(max-width:480px){
+  #dice-tray{padding:5px 8px;font-size:12px;gap:3px}
+  #dice-tray .settled{--die:min(6.55vw,28px)}
+}
+@keyframes hideTitle{to{visibility:hidden}}
+@keyframes leaveSearch{to{opacity:0}}
+@media(max-height:480px){
+  #app:has(#loot-tips:not(:empty)) :is(#dice-tray,#road-note){visibility:hidden}
+  #app:has(#loot-tips:not(:empty)):has(#modal-root:empty) #stage-toast{top:6px;bottom:auto;max-width:max(136px,calc(100vw - 334px));padding:.38em .88em;font-size:11px}
+  #roll-layer.local-gather.revealing:not(.leaving)+#loot-tips{transform:translate(-50%,min(4vh,calc(50vh - 100% - 8px)))}
+  #app:has(#bag-modal) #stage-toast{bottom:10px;padding:.35em .9em}
+  .gathering .roll-stage small{bottom:2vh;font-size:11px}
+  #loot-tips{font-size:13px}
+  .loot-receipt:has(.loot-tip+.loot-tip) .loot-tip{padding:.28em .08em;gap:.45em}
+  .loot-receipt:has(.loot-tip+.loot-tip) .reward-icon{width:2.28em}
+  .loot-receipt:has(.loot-tip+.loot-tip) .reward-icon :is(.piece,.emblem,.art-icon){width:1.8em;height:1.8em}
+  .loot-receipt:has(.loot-tip+.loot-tip) .loot-tip b{font-size:1.04em}
+  .loot-receipt:has(.loot-tip+.loot-tip) .loot-tip small{font-size:.82em;padding:0}
+  #app:has(#loot-tips .loot-tip:nth-child(3)) .gathering.revealing small{visibility:hidden}
+}
+@media(prefers-reduced-motion:reduce){
+  .loot-receipt,.loot-receipt.departing,.gathering.leaving,.gathering .roll-name{animation:none}
+  .gathering .roll-name{visibility:hidden}
+}

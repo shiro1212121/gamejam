@@ -19,6 +19,7 @@ export function rollContext(roll: { face: DiceFace }[]): RollContext {
   for (const r of roll) {
     const k = r.face.icon || 'blank';
     ctx.icon[k] = (ctx.icon[k] || 0) + 1;
+    if (r.face.extra) ctx.icon[r.face.extra] = (ctx.icon[r.face.extra] || 0) + 1;
     if (r.face.color) ctx.color[r.face.color] = (ctx.color[r.face.color] || 0) + 1;
   }
   return ctx;

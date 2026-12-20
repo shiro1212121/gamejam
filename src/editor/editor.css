@@ -444,3 +444,9 @@ table.ed-table { border-collapse: collapse; width: 100%; font-size: 12px; }
 }
 .ed-art-preview.wide { max-height: 120px; width: 100%; object-fit: cover; }
 .ed-art-preview.tile { max-height: 84px; }
+
+.ed-option{display:grid;gap:5px;margin-bottom:10px;padding:8px;border:1px solid var(--ed-line,#394354);border-radius:8px}
+.ed-option>div{display:flex;gap:6px;align-items:center}
+.ed-story-options .ed-option input[type=text]{min-width:146px;width:auto}
+.ed-option label{display:flex;align-items:center;gap:3px}
+.ed-table td textarea{color:inherit;background:var(--ed-bg,#171f26);font:inherit;border:1px solid var(--ed-border,#394554);padding:6px;border-radius:5px}

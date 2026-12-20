@@ -1,0 +1,263 @@
+import { play as sound } from '../presentation/audio';
+import { BASE, ITEM_MAP } from '../config';
+import { G } from '../state';
+import { previewCombatRoll } from '../combat';
+import { defenseDetail } from './defense';
+import { trainingLabel } from '../progression';
+import { signatureRange, signatureTurn } from '../signature';
+import { nextDice } from '../schools';
+import { beatAt, paintBattle, stages, visibleFrame, type Beat } from '../render/battle';
+import { Playback } from '../presentation/playback';
+import { heldWeapon } from '../art/held';
+import { weaponStrike } from '../art/weapons';
+import { imageRevision } from '../art/images';
+import { $, actionPrice, artImg, esc, life, wornStyle } from './shared';
+import { clashAt } from '../render/clash';
+import {
+  combatRollPanel, combatExchange, combatPrompt, dealMotion, exchangeMotion, fitBoard,
+  handPositions, startRibbon,
+} from './combatRoll';
+import { flatFace, markedFace, settled, shortMotion } from './dice';
+import type { CombatState, DiceDef, Impact, TurnReport } from '../types';
+
+const playback=new Playback();
+let current:CombatState|null=null;
+let frameRequest=0;
+export function battlePlaying(){return playback.playing;}
+export function skipBattle(){playback.skip();}
+export function leaveBattle(){
+  current=null;playback.cancel();
+  flight=exchange=undefined;origins.clear();
+  if(frameRequest)window.cancelAnimationFrame(frameRequest);
+  frameRequest=0;
+}
+function pips(value:number,spent:number,total:number) {
+  let markers='';
+  if(total>0 && total<=12) {
+    for(let i=0;i<total;i++)markers+=`<i class="${i<value?'':'used'}"></i>`;
+  }
+  return `<span class="guard-icon">${flatFace('defense')}</span><strong>盾 ${value}</strong><span class="guard-segments">${markers}</span>${spent?`<span>已挡 ${spent}</span>`:''}`;
+}
+function fighter(label:string,dice:number,hp:number,max:number,guard:number,spent:number,enemy=false) {
+  return `<div class="fighter ${enemy?'foe':'ally'}">
+    <div class="fighter-title"><b>${esc(label)}</b><small>${enemy?'敌方':'我方'} · ${dice} 骰</small></div>
+    <div class="fighter-health">${artImg('hud/heart')}<b>${hp}/${max}</b><span class="hp-gauge"><i style="width:${life(hp,max)}%"></i></span></div>
+    <div class="shield-row ${guard||spent?'':'no-guard'}">${pips(guard,spent,guard+spent)}</div>
+  </div>`;
+}
+function header(s:CombatState,b:Beat){
+  const choosing=b.phase==='throw'||b.phase==='choose'||b.phase==='reroll';
+  const r=G.run,v=visibleFrame(s,b),t=choosing?undefined:s.report;
+  const turn=t?.turn||s.turn;
+  const next=signatureTurn(s);
+  const special=t?t.signature:next===s.turn?s.signature?.name:next===s.turn+1?'下轮 '+s.signature?.name:'';
+  const en=b.phase==='follow'&&t?t.before.energy:s.energy;
+  const risk=!s.over&&r.mana<=0&&b.phase==='choose'?`<span class="duel-risk">行动${actionPrice(0)}</span>`:'';
+  return `${fighter('小剑仙',t?.hero.length??s.pending?.hero.length??s.dice.length,v?.heroHp??r.hp,r.maxHp,v?.heroGuard||0,v?.heroSpent||0)}
+    <div class="duel-center"><b>${s.isBoss?'关主':s.isGhost?'旅人':'斗法'} · 第 ${turn} 回合</b>
+      <div>${artImg('hud/spirit')}${r.mana}/${r.maxMana}${en?' · 蓄能 '+en+'/5':''}${risk}</div>
+    </div>
+    ${fighter(s.enemyName,t?.foe.length??s.pending?.foe.length??s.enemyDice.length,v?.foeHp??s.enemyHp,s.enemyMaxHp,v?.foeGuard||0,v?.foeSpent||0,true)}
+    ${special&&!s.over?`<span class="enemy-move">${esc(special)}</span>`:''}`;
+}
+function hitResult(a:Impact) {
+  if(!a.acted||!a.raw)return '';
+  if(a.absorbed===a.raw)return `全挡 ${a.absorbed}`;
+  return (a.absorbed?`挡 ${a.absorbed} · `:'')+`失血 ${a.loss}`;
+}
+function guardLine(a:Impact) {
+  const result=hitResult(a);
+  if(!result)return a.guard?`起盾 ${a.guard}`:'';
+  if(!a.guard)return '无盾 · '+result;
+  return `起盾 ${a.guard} · ${result}${a.remaining?' · 余 '+a.remaining:''}`;
+}
+function teamSummary(r:TurnReport,enemy=false) {
+  const attack=enemy?r.counter:r.strike,defense=enemy?r.strike:r.counter;
+  const set=enemy?r.foe:r.hero;
+  const title=enemy?'敌方':'我方';
+  const name=attack.acted?`攻 ${attack.raw}`:'未反击';
+  const guarded=guardLine(defense);
+  const shown=set.filter(o=>o.face.icon||o.face.color||o.bonus||o.sealed);
+  return `<div class="turn-side ${enemy?'right':''}"><header><b>${title} · ${name}</b>
+   ${guarded?`<span class="defend-result">${flatFace('defense')}${guarded}</span>`:''}</header>
+   <div class="turn-dice ${shown.length>12?'many':''}">${shown.map(o=>markedFace(o,enemy)).join('')||'<small>空面</small>'}
+    ${shown.length&&set.length>shown.length?`<small>空 ×${set.length-shown.length}</small>`:''}</div></div>`;
+}
+function reportLine(r:TurnReport){
+  const cues=[esc(r.faceBonus),r.signature?esc(r.signature)+(r.counter.acted?'':' · 未出手'):'',r.heal?'回气血 '+r.heal:'',r.burst?'蓄能爆发 +'+r.burst:'',...r.triggered.map(t=>esc(t.name)+(t.detail?' '+esc(t.detail):'')),...(r.effects||[]).map(t=>esc(t.name)+' '+esc(t.detail))].filter(Boolean).join(' · ');
+  return `<div class="turn-summary">${teamSummary(r)}${teamSummary(r,true)}</div>${cues?`<div class="turn-effects">${cues}</div>`:''}`;
+}
+function display(s:CombatState,b:Beat){
+  const r=s.report;
+  if(b.phase==='ready')return startRibbon();
+  if(b.phase==='throw'||b.phase==='choose'||b.phase==='reroll'||b.phase==='follow')return combatRollPanel(s,b.phase);
+  if(!r)return '';
+  if(b.phase==='settled')return `<div class="outcome ${s.victory?'win':'lose'}" role="status">
+    <strong>${s.victory?'斗法获胜':'力竭倒下'}</strong>
+  </div>`;
+  return combatExchange(r);
+}
+function caption(s:CombatState,b:Beat) {
+  const r=s.report!;
+  switch(b.phase){
+    case 'follow':return '追投 · '+r.hero.filter(d=>d.bonus).length+' 枚';
+    case 'venom':return `蚀伤 ${r.venom.stacks} 层 · 穿盾扣血 ${r.venom.loss}`;
+    case 'brace':{
+      const sealed=r.foe.filter(d=>d.sealed).length;
+      return [r.faceBonus,sealed&&'封骰 '+sealed,r.burst&&'蓄能爆发 +'+r.burst].filter(Boolean).join(' · ');
+    }
+    case 'strike':
+    case 'counter':{
+      const incoming=b.phase==='counter',a=incoming?r.counter:r.strike;
+      const weapon=heldWeapon();
+      const who=incoming?(r.signature||'敌方反击'):weapon?weaponStrike[weapon]:'我方出剑';
+      const step=clashAt(a,b.p);
+      const result=[step.blocked&&'格挡 '+step.blocked,step.lost&&'失血 '+step.lost].filter(Boolean).join(' · ');
+      return `${who} ${a.raw}${result?' · '+result:''}`;
+    }
+    case 'release':return r.counter.acted?'':'对手倒下，未反击';
+    default:return '';
+  }
+}
+function battleCosts(s:CombatState,bonus?:string) {
+  const dmg=Math.min(G.run.hp-1,s.retreatDamage);
+  const bypass=s.isBoss?'关主不可绕开':`再遇绕行需 ${s.fleeCost} 移动力`;
+  return `${bonus?`<p><b>本轮</b> · ${esc(bonus)}</p>`:''}
+    <p><b>战斗</b> · ${actionPrice(BASE.manaCostCombat)}</p>
+    <p><b>重投</b> · 余 ${s.rerollsLeft} 次。选中多颗一起重投只用一次。攻盾按当前骰面预估，战斗时再结算追投。</p>
+    <p id="duel-retreat-cost"><b>撤退</b> · 退回上一格${dmg?' · 气血 −'+dmg:''} · ${actionPrice(BASE.manaCostFlee)}。${bypass}。</p>`;
+}
+function detail(s:CombatState,bonus?:string) {
+  const pool=(dice:DiceDef[],enemy:boolean)=>{
+    const list=new Map<DiceDef,number>();
+    for(const d of dice)list.set(d,(list.get(d)||0)+1);
+    return [...list].map(([d,n])=>`<div class="pool-row"><span>${esc(d.name)}${n>1?' ×'+n:''}</span>
+      <div>${d.faces.map(face=>settled(face,enemy)).join('')}</div></div>`).join('');
+  };
+  return `<details class="battle-log"><summary>骰池与战报</summary><section>
+    ${battleCosts(s,bonus)}
+    ${defenseDetail(s.guardLog)}
+    ${s.report?'<h4>上轮结算</h4>'+reportLine(s.report):''}
+    ${s.styles?.length?`<h4>我方流派</h4>${s.styles.map(a=>`<p><b>${wornStyle(a)}</b><br>${esc(a.def.desc)}</p>`).join('')}`:''}
+    <h4>我方骰池${s.divineTurns?' · 神临余 '+s.divineTurns+' 回合':''}</h4>
+    ${G.save.upgrades.rare?`<p>修行 · ${trainingLabel()}</p>`:''}
+    ${pool(nextDice(s),false)}
+    ${s.techniqueNames.length?`<p>心法 · ${s.techniqueNames.map(esc).join('、')}</p>`:''}
+    <h4>敌方骰池 · 等级 ${s.tier}</h4>
+    ${s.ghostGear?.length?`<p>旅人装备 · ${s.ghostGear.map(id=>esc(ITEM_MAP[id]?.name)).join('、')}</p>`:''}
+    ${pool(s.enemyDice,true)}
+    ${s.signature?`<h4>${esc(s.signature.name)} · 未封时攻 ${signatureRange(s)}</h4>
+      <p>第 ${s.signature.at} 回合起，每 ${s.signature.period} 回合改投下列骰子。可以封印、格挡或抢先击败。</p>
+      ${pool(s.signature.dice,true)}`:''}
+    ${s.lines.length?`<h4>战斗记录</h4>${s.lines.map(l=>`<p>${esc(l)}</p>`).join('')}`:''}
+  </section></details>`;
+}
+function actions(s:CombatState) {
+  if(s.over)return `<button class="btn ${s.victory?'primary':'danger'} major" data-act="combat-close">${s.victory?'收拾战利品':'查看结果'}</button>`;
+  return `${s.rerollsLeft?'<button class="btn reroll-btn" data-act="combat-reroll" hidden disabled>重投</button>':''}
+    <button class="btn primary major" data-act="combat-roll">战斗</button>`;
+}
+const retreatButton=`<button type="button" class="btn danger retreat" data-act="combat-flee" aria-describedby="duel-retreat-cost">
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 5 3 11l6 6M4 11h9a8 8 0 0 1 8 8"/>
+  </svg>撤退</button>`;
+
+function paint(b:Beat) {
+  const canvas=$('duel') as HTMLCanvasElement;
+  if(!current||!canvas)return;
+  paintBattle(canvas,current,b,heldWeapon());
+  const status=header(current,b);
+  if(status!==lastHeader){$('duel-head').innerHTML=status;lastHeader=status;}
+  const line=caption(current,b);
+  if(line!==lastCaption){$('duel-caption').textContent=line;lastCaption=line;}
+  const phase=b.phase,host=$('duel-display');
+  const resize=width!==window.innerWidth||height!==window.innerHeight;
+  if(phase!==lastPhase||resize){
+    const exchanging=phase==='brace'||phase==='strike'||phase==='counter'||phase==='release'||phase==='venom';
+    $('battle').dataset.phase=phase;
+    if(phase!==lastPhase&&!(exchanging&&exchange)){
+      if(phase==='throw')origins.clear();
+      host.style.top='';
+      host.innerHTML=display(current,b);
+    }
+    width=window.innerWidth;height=window.innerHeight;
+    fitBoard(host);
+    flight=phase==='throw'||phase==='reroll'||phase==='follow'?dealMotion(host,origins,phase):undefined;
+    exchange=exchanging?exchangeMotion(host):undefined;
+    lastPhase=phase;
+  }
+  flight?.(b.p);
+  exchange?.(current,b);
+}
+let flight:ReturnType<typeof dealMotion>|undefined,exchange:ReturnType<typeof exchangeMotion>|undefined;
+let origins:ReturnType<typeof handPositions>=new Map();
+let width=0,height=0;
+let lastPhase='',lastCaption='',lastHeader='';
+export type BattlePlay='deal'|'reroll'|'resolve';
+export function presentBattle(s:CombatState,play?:BattlePlay) {
+  const previous=play==='reroll'||play==='resolve'?handPositions():new Map();
+  leaveBattle();current=s;
+  origins=previous;
+  lastPhase=lastCaption=lastHeader='';
+  const choice=!play&&!s.over?previewCombatRoll(s):undefined;
+  $('modal-root').innerHTML=`<div id="battle" class="battle" role="dialog" aria-label="斗法">
+    <canvas id="duel" aria-hidden="true"></canvas>
+    <div id="duel-head"></div><div id="duel-display"></div>
+    <div id="duel-caption" role="status"></div>
+    ${choice?`<div class="battle-tools">${detail(s,choice.faceBonus)}</div>`:''}
+    <div class="duel-actions">${choice?combatPrompt(s,choice.extraShield):''}${play?'<button class="btn skip" data-act="combat-skip">跳过演出</button>':actions(s)}</div>
+    ${choice?retreatButton:''}</div>`;
+  if(play) {
+    // 跳过整段演出直接停在新一手，不确认出手、不再次抽骰。
+    const seq=play==='resolve'?stages(s.report!).filter(([phase])=>phase!=='throw'):[];
+    if(play==='deal')seq.push(['ready',1080]);
+    if(s.pending)seq.push([play==='reroll'?'reroll':'throw',play==='reroll'?1040:1430]);
+    const duration=seq.reduce((n,b)=>n+b[1],0);
+    const end=()=>{if(current===s)presentBattle(s);};
+    if(shortMotion()){
+      // 减少动态效果时也保留一次静止的开战横幅，跳过翻滚和攻防动画。
+      if(play==='deal')playback.run(700,()=>paint({phase:'ready',p:.5,time:0}),end);
+      else end();
+      return;
+    }
+    const cued=new Set<string>();
+    let lastContact=-100;
+    const cue=(label:string,key:'guard'|'block'|'impact'|'land'|'settle'|'cast-red')=>{if(!cued.has(label)){cued.add(label);sound(key);}};
+    playback.run(duration,t=>{
+      const beat=beatAt(seq,t),report=s.report;
+      if(beat.phase==='ready'&&!cued.has('ready')){cued.add('ready');sound('gate');}
+      if(beat.phase==='throw'||beat.phase==='follow'||beat.phase==='reroll'){
+        // 先听到两边起手，落地声跟着靠近中线和外侧的骰子分开。
+        if(beat.phase==='throw'&&beat.p>=.145)cue('enemy-toss','cast-red');
+        if(beat.p>=.51)cue(beat.phase+'first','land');
+        if(beat.p>=.76)cue(beat.phase+'last','settle');
+      }
+      if(beat.phase==='venom'&&beat.p>=.35)cue('poison','impact');
+      if(beat.phase==='brace'&&(report.strike.guard||report.counter.guard))cue('raise','guard');
+      if(beat.phase==='strike'||beat.phase==='counter'){
+        const impact=report[beat.phase];
+        const touch=clashAt(impact,beat.p);
+        const label=beat.phase+touch.used;
+        if(touch.used&&!cued.has(label)&&t-lastContact>=90){
+          cue(label,touch.block?'block':'impact');lastContact=t;
+        }
+      }
+      paint(beat);
+    },end);
+  }else{
+    if(s.over)sound(s.victory?'won':'lost');
+    const resting:Beat={phase:s.pending?'choose':'settled',p:1,time:0};
+    paint(resting);
+    // 首帧素材可能仍在解码，静止时只在加载或尺寸改变时重画。
+    let revision=imageRevision(),w=window.innerWidth,h=window.innerHeight;
+    const check=()=>{
+      if(!current||!$('duel'))return;
+      if(revision!==imageRevision()||w!==window.innerWidth||h!==window.innerHeight){
+        revision=imageRevision();w=window.innerWidth;h=window.innerHeight;
+        paint(resting);
+      }
+      frameRequest=requestAnimationFrame(check);
+    };
+    frameRequest=requestAnimationFrame(check);
+  }
+}

@@ -2,86 +2,60 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="data:," />
-    <title>搜神榜 · 搜打撤 × 异步PVP</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <meta name="theme-color" content="#fff7df" />
+    <link rel="icon" href="./art/icons/taoyuan/props/ring.png" />
+    <title>搜神榜 · 桃源斗法</title>
   </head>
   <body>
     <div id="app">
       <main id="main">
-        <section id="stage">
-          <canvas id="world"></canvas>
-          <div id="stage-hint"></div>
-          <button id="btn-focus" class="focus-btn" data-act="focus">◎ 回到自身</button>
-          <div id="stage-toast"></div>
-          <div id="dice-tray"></div>
-
-          <!-- 最右上角：小地图放在最上面，下面依次是骰池概览与获得物品提示 -->
-          <div id="right-rail">
-            <div class="panel mini-panel">
-              <div class="panel-title">小地图 <span class="dim">· 拖动可移动镜头</span>
-                <button class="btn ghost tiny logbtn" id="btn-log" data-act="toggle-log" title="行动日志（调试用）· L">日志</button>
-              </div>
-              <canvas id="minimap"></canvas>
-              <div id="legend"></div>
+        <section id="stage" aria-label="桃源地图">
+          <canvas id="world" aria-label="棋盘，拖动画面移动镜头"></canvas>
+          <div id="hud" hidden>
+            <div class="vitals sign" aria-label="气血与灵力">
+              <div id="vital-hp" class="vital" title="气血"><span id="hp-num"></span></div>
+              <div id="vital-mana" class="vital" title="灵力"><span id="mana-num"></span></div>
             </div>
-            <div id="dice-pools"></div>
-            <div id="loot-tips"></div>
-          </div>
-
-          <!-- 左下角：显眼的大圆形「移动」按钮 = 投移动骰 -->
-          <button id="btn-move" class="move-orb" data-act="move-roll" title="投移动骰（空格）">
-            <span class="orb-dice" id="orb-dice"></span>
-            <span class="orb-label">移动</span>
-            <span class="orb-sub">投移动骰 · 空格</span>
-          </button>
-
-          <button id="btn-bag" class="bag-fab" data-act="open-bag" title="打开背包（B）">
-            <span class="fab-icon">🎒</span>
-            <span class="fab-label">背包</span>
-          </button>
-
-          <div id="action-bar">
-            <button class="act-btn search" id="btn-search" data-act="search-roll">
-              <b>搜集</b><small>投搜集骰 · F</small>
-            </button>
-            <button class="act-btn extract" data-act="extract" id="btn-extract">
-              <b>撤离</b><small>站在 ▲ 上 · E</small>
-            </button>
-          </div>
-
-          <!-- 最左下角 / 最右下角：柱状血管（生命 / 灵力） -->
-          <div class="vital hp" id="vital-hp" title="生命值">
-            <span class="vital-num" id="hp-num">—</span>
-            <div class="vial"><div class="vial-fluid" id="hp-fluid"></div><div class="vial-ridge"></div></div>
-            <span class="vital-tag">生命</span>
-          </div>
-          <div class="vital mana" id="vital-mana" title="灵力">
-            <span class="vital-num" id="mana-num">—</span>
-            <div class="vial"><div class="vial-fluid" id="mana-fluid"></div><div class="vial-ridge"></div></div>
-            <span class="vital-tag">灵力</span>
+            <div id="stage-hint" role="status"></div>
+            <div id="road-note" class="sign"></div>
+            <aside id="right-rail">
+              <button class="mini-panel sign" id="btn-map" data-act="open-map" aria-haspopup="dialog" aria-label="展开地图" aria-keyshortcuts="M" title="展开地图 · M">
+                <span><strong id="region"></strong>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7"/>
+                  </svg>
+                </span>
+                <canvas id="minimap" aria-label="小地图"></canvas>
+              </button>
+            </aside>
+            <button id="btn-focus" class="btn" data-act="focus">回到自身</button>
+            <div id="dice-tray"></div>
+            <div id="map-actions" role="group" aria-label="地块行动">
+              <output id="move-balance" class="mp-meter" aria-live="polite" aria-atomic="true">
+                <span>移动力</span><strong id="mp-value" class="mp-value">0</strong><span id="mp-gap" class="mp-gap"></span>
+              </output>
+              <button id="btn-move" class="map-button" data-act="move-roll" aria-keyshortcuts="Space Enter"></button>
+              <button id="btn-search" class="map-button" data-act="search-roll" aria-keyshortcuts="F" hidden></button>
+              <button id="btn-action-switch" class="btn" data-act="switch-action" aria-controls="btn-move btn-search" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 8h17l-5-5M21 16H4l5 5"/>
+                </svg>
+                <span id="switch-label"></span>
+              </button>
+            </div>
+            <button id="btn-bag" class="map-button" data-act="open-bag" title="打开行囊 · B 或 I"></button>
+            <footer id="tile-bar" class="sign" hidden>
+              <div id="tile-card"></div>
+              <button class="act-btn extract" data-act="extract" id="btn-extract">撤离 <kbd>E</kbd></button>
+            </footer>
           </div>
         </section>
       </main>
-
-      <!-- 屏幕最下方：当前格子信息横条 -->
-      <footer id="tile-bar">
-        <span class="bar-label">当前格子</span>
-        <div id="tile-card"></div>
-      </footer>
-
-      <!-- 行动日志：调试用，默认隐藏，点小地图标题栏「日志」按钮才打开 -->
-      <div id="log-window" class="hidden">
-        <div class="log-win-head">
-          <span>行动日志 <em>· 调试用，非玩家界面</em></span>
-          <button class="btn ghost tiny" data-act="close-log">✕ 关闭</button>
-        </div>
-        <div id="log"></div>
-      </div>
-
-      <!-- 掷骰动画层：投移动 / 搜集骰时覆盖在舞台上 -->
-      <div id="roll-layer"></div>
       <div id="modal-root"></div>
+      <div id="roll-layer"></div>
+      <div id="loot-tips" role="status" aria-live="polite" aria-atomic="true"></div>
+      <div id="stage-toast" role="status"></div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

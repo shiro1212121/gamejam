@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { builtIn } from './src/art/refs';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,6 +34,8 @@ function categoryOf(rel: string): string {
 function safeArtPath(rel: string): string | null {
   const norm = String(rel || '').replace(/\\/g, '/').replace(/^\/+/, '');
   if (!norm.startsWith('art/')) return null;
+  // 游戏还通过图集与默认值引用这些路径。资源库只操作用户新导入的图片。
+  if (builtIn.has(norm.toLowerCase().replace(/\/{2,}/g, '/'))) return null;
   if (norm.split('/').some(seg => seg === '..' || seg === '.')) return null;
   const abs = path.resolve(publicDir, norm);
   const root = path.resolve(publicDir, 'art') + path.sep;

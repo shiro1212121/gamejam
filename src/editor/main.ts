@@ -14,7 +14,7 @@ import {
 } from './mapview';
 import { renderGlobal, handleGlobalClick } from './global';
 import { validateConfig } from '../data/validate';
-import { saveDraft } from '../data/load';
+import { cleanMoveFaces, saveDraft } from '../data/load';
 import { SAVE_KEY } from '../data/keys';
 import { initSearch } from './search';
 import {
@@ -198,6 +198,8 @@ function bindInput(el: HTMLInputElement | HTMLSelectElement): void {
   const path = el.dataset.bind;
   if (!path) return;
   bindSet(path, convert(el, el.dataset.kind || 'text'));
+  const die=path.match(/^cfg\.diceDefs\.(\d+)\.type$/);
+  if(die&&el.value==='move')cleanMoveFaces(state.config.diceDefs[Number(die[1])]);
 }
 /** 心法的条件节点 / 公式项改「类型」时要连带重建节点结构，交给 tables.ts 在 change 里处理 */
 function isTechStructSelect(el: HTMLInputElement | HTMLSelectElement): boolean {
@@ -226,7 +228,7 @@ main.addEventListener('change', e => {
   // 名称 / 备注 / 门的通行提示是纯编辑器元数据：只局部刷新画布节点，不整页重绘，
   // 否则失焦的 change 会把「紧接着点下一个输入框」的点击吞掉。
   const bind = el.dataset.bind;
-  const pureText = bind === 'tile.name' || bind === 'tile.note' || /^tile\.doors\.\d+\.message$/.test(bind);
+  const pureText = bind==='tile.label'||bind==='tile.sign'||bind.endsWith('.hint')||bind === 'tile.name' || bind === 'tile.note' || /^tile\.doors\.\d+\.message$/.test(bind);
   if (pureText) {
     state.issues = validateConfig(state.config);
     try { saveDraft(state.config); } catch { /* ignore */ }
@@ -235,12 +237,24 @@ main.addEventListener('change', e => {
     return;
   }
   // 改格子类型时，旧 refId 若不属于新类型的可选范围就清掉
+  if(bind==='tile.refId'||bind==='tile.eventPoolId') {
+    const t=state.config.maps.find(m=>m.id===state.mapId)?.tiles.find(x=>x.id===state.selectedTileId);
+    if(t?.kind==='event'&&el.value){if(bind==='tile.refId')delete t.eventPoolId;else delete t.refId;}
+  }
+  if(bind==='tile.shuffleGroup'&&!el.value.trim()){
+    const t=state.config.maps.find(m=>m.id===state.mapId)?.tiles.find(x=>x.id===state.selectedTileId);
+    if(t)delete t.spawnChance;
+  }
   if (el.dataset.bind === 'tile.kind') {
     const t = state.config.maps.find(m => m.id === state.mapId)?.tiles.find(x => x.id === state.selectedTileId);
     if (t) {
       const opts: Record<string, string> = {
         enemy: 'enemies', gate: 'enemies', ghost: 'ghosts', event: 'events',
       };
+      if(t.kind!=='event')delete t.eventPoolId;
+      if(t.kind!=='enemy')delete t.enemyVariants;
+      if(['start','gate','extract'].includes(t.kind)){delete t.shuffleGroup;delete t.spawnChance;}
+      if(!['enemy','ghost','gate'].includes(t.kind))delete t.rewardRolls;
       const src = opts[t.kind];
       if (!src || !(state.config as any)[src].some((x: any) => x.id === t.refId)) delete t.refId;
     }
