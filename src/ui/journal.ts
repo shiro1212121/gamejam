@@ -20,7 +20,7 @@ function wishlist(id:string) {
   const count=owned.filter(x=>x.best).length;
   return `<section class="outfit-card">
     <div class="row"><b>${esc(style.name)} · 持有 ${count} / ${owned.length} 个部位</b>
-      <button class="text-btn" data-act="style-stock" data-val="${esc(id)}">去仓库查看 ›</button></div>
+      <button class="text-btn" data-act="style-stock" data-val="${esc(id)}">去储物箱查看 ›</button></div>
     ${owned.map(({slot,best})=>{
       const found=places.filter(place=>place.slot===slot);
       const line=found[0];
@@ -31,7 +31,7 @@ function wishlist(id:string) {
       return `<details><summary class="outfit-line">${info}<i>${found.length-1}</i></summary>
         ${found.slice(1).map(v=>`<p>${sourceText(v)}</p>`).join('')}</details>`;
     }).join('')}
-    <small>统计仓库与保险库的最高阶。随机遭遇只记录曾经获得装备的地区。</small>
+    <small>统计储物箱与随身背包的最高阶。随机遭遇只记录曾经获得装备的地区。</small>
   </section>`;
 }
 
@@ -98,7 +98,8 @@ function shortRoutes(){
   }).join('')}</div>`;
 }
 
-export function journalContent(){
+/** 任务和见闻共用当前地图实际收录、已经读过及下一集可见性的判断。 */
+export function journalEntries(){
   const s=G.save;
   const all=EVENTS.filter(ev=>eventPlaces(ev.id).length);
   const watched=all.filter(e=>s.encounters[e.id]?.count);
@@ -110,6 +111,11 @@ export function journalContent(){
     const side=episodes.find(e=>e.sideStory);
     return {name,episodes,seen,next,side};
   }).filter(q=>!q.side||q.seen.length||eligible(q.side));
+  return {all,watched,series,serials};
+}
+
+export function journalContent({all,watched,series,serials}=journalEntries()){
+  const s=G.save;
   const book=bookedEvent();
   const progress=serials.map(({name,episodes,seen,next,side})=>{
     const on=next&&book?.id===next.id;
@@ -132,7 +138,7 @@ export function journalContent(){
     const on=s.revisit===e.id;
     return `<button class="itemchip" data-info="${esc(it.id)}" data-act="revisit" data-val="${esc(e.id)}"
        data-rarity="${it.rarity}" aria-pressed="${on}">
-       ${itemIcon(it)}<span><b>${esc(it.name)} · ${saved?'仓中已有':'尚未入仓'}</b>
+       ${itemIcon(it)}<span><b>${esc(it.name)} · ${saved?'已持有':'未持有'}</b>
        <small>${esc(e.title)}　${esc(eventPlaceLabel(e.id))}</small></span><b>${on?'取消重访':book?'换约重访':'约定重访'}</b></button>`;
   }).join('');
   const shorts=watched.filter(e=>!e.series);

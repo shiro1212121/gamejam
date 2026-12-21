@@ -1,5 +1,5 @@
 import type {
-  AffixDef, DiceColorDef, DiceDef, DoorCost, DoorKind, EnemyDef, EventDef, FaceKind, ItemDef,
+  DiceColorDef, DiceDef, DoorCost, DoorKind, EnemyDef, EventDef, FaceKind, ItemDef,
   LootPoolDef, Rarity, RingDef, TechniqueDef, TileKind, TileLootRoll, EventPoolDef, StyleDef,
 } from '../types';
 
@@ -127,7 +127,7 @@ export interface MapDef {
 }
 
 export interface UpgradeDefData {
-  key: 'affix' | 'bag' | 'vault' | 'rare' | 'technique';
+  key: 'bag' | 'vault' | 'rare' | 'technique';
   name: string;
   desc: string;
   max: number;
@@ -144,7 +144,7 @@ export interface GameConfig {
   balance: {
     /** 初始可装备心法数量（0 = 玩家开局不能装备心法，靠局外养成逐级解锁） */
     techniqueSlots: number;
-    vaultSlots: number; affixSlots: number; maxHp: number;
+    vaultSlots: number; maxHp: number;
     manaMax: number; manaCostMove: number; manaCostSearch: number;
     manaCostCombat: number; manaCostFlee: number;
     /** 每场斗法共享的自选重骰次数。 */
@@ -184,10 +184,8 @@ export interface GameConfig {
   /** 道具库：库里多组「道具 / 个数 / 权重」，格子上的搜集配置按 id 引用 */
   lootPools: LootPoolDef[];
   items: ItemDef[];
-  affixes: AffixDef[];
   /** 心法：一次攻击掷骰满足条件即释放额外效果 */
   techniques: TechniqueDef[];
-  quiz: { q: string; a: { label: string; desc: string; affix: string }[] }[];
   enemies: EnemyDef[];
   ghosts: GhostDef[];
   events: EventDef[];

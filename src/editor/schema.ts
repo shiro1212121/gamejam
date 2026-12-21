@@ -2,7 +2,7 @@ import type { GameConfig } from '../data/types';
 
 export type FieldType =
   'text' | 'number' | 'select' | 'bool' | 'idlist' | 'dicelist' | 'faces' | 'icon' |
-  'diceFaces' | 'condition' | 'effects' | 'stats' | 'options' | 'poolEntries' | 'color' | 'ref' | 'caps' | 'recaps' | 'favor' | 'eventList' | 'signature';
+  'diceFaces' | 'condition' | 'effects' | 'options' | 'poolEntries' | 'color' | 'ref' | 'caps' | 'recaps' | 'favor' | 'eventList' | 'signature';
 export interface FieldDef {
   key: string;
   label: string;
@@ -13,7 +13,7 @@ export interface FieldDef {
 }
 export interface SectionDef {
   key: 'items' | 'lootPools' | 'diceDefs' | 'diceColors' | 'techniques'
-    | 'enemies' | 'ghosts' | 'events' | 'affixes' | 'eventPools' | 'styles';
+    | 'enemies' | 'ghosts' | 'events' | 'eventPools' | 'styles';
   label: string;
   unit: string;
   fields: FieldDef[];
@@ -38,11 +38,6 @@ export const EFFECTS = ['heal', 'mana', 'loot', 'material', 'damage', 'nothing']
 export const EFFECT_LABEL: Record<string, string> = {
   heal: '回血', mana: '灵力', loot: '战利品', material: '材料', damage: '掉血', nothing: '无',
 };
-export const STAT_KEYS = ['atk', 'shield', 'hp', 'move', 'search', 'chestRerolls', 'extraDie', 'manaSave'];
-export const STAT_LABEL: Record<string, string> = {
-  atk: '攻击', shield: '护盾', hp: '生命', move: '移动', search: '探查', chestRerolls:'每箱重骰', extraDie: '额外骰（开箱除外）', manaSave: '省灵力',
-};
-
 export const SECTIONS: SectionDef[] = [
   {
     key: 'items', label: '道具', unit: '件道具',
@@ -214,18 +209,6 @@ export const SECTIONS: SectionDef[] = [
     ],
     create:()=>({id:'',name:'新事件池',events:[]}),
   },
-  {
-    key: 'affixes', label: '词条', unit: '个词条',
-    fields: [
-      { key: 'id', label: 'id', type: 'text' },
-      { key: 'name', label: '名称', type: 'text' },
-      { key: 'color', label: '颜色', type: 'color' },
-      { key: 'power', label: '强度', type: 'number' },
-      { key: 'desc', label: '描述', type: 'text', wide: true },
-      { key: 'stats', label: '效果', type: 'stats', wide: true },
-    ],
-    create: () => ({ id: '', name: '新词条', color: '#57d9c8', power: 3, desc: '', stats: {} }),
-  },
 ];
 
 /** refId 下拉：按格子类型给出可选择的内容 id */
@@ -241,7 +224,6 @@ export function poolOptions(c: GameConfig): string[] { return c.lootPools.map(p 
 export function poolLabels(c: GameConfig): Record<string, string> {
   return Object.fromEntries(c.lootPools.map(p => [p.id, `${p.name} (${p.id})`]));
 }
-export function affixOptions(c: GameConfig): string[] { return c.affixes.map(a => a.id); }
 export function diceOptions(c: GameConfig): string[] { return c.diceDefs.map(d => d.id || ''); }
 export function colorOptions(c: GameConfig): string[] { return c.diceColors.map(x => x.id); }
 export function colorLabels(c: GameConfig): Record<string, string> {

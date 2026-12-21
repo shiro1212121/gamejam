@@ -1,0 +1,193 @@
+/* 家具、角色及点击范围共享原画的坐标系。三套布景与 picture 的断点保持一致。 */
+.home,.room-shade{position:absolute;inset:0;overflow:hidden}
+.home{
+  --wood:#22243a;--cream:#fff5e5;--gold:#f7c374;--jade:#266759;
+  --rim:0 0 0 1.5px #fffefb,0 4px 0 #39223942;
+  background:#ead3be;isolation:isolate
+}
+.room-world{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+.room-world picture,.room-world picture img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.room-hero{
+  position:absolute;left:50%;aspect-ratio:2/3;translate:-50% 0;
+  z-index:2;pointer-events:none
+}
+.room-hero:before{
+  content:"";position:absolute;z-index:-1;width:51%;left:26%;bottom:-2%;height:8%;
+  border-radius:50%;background:#694a5578;transform:rotate(-3deg)
+}
+.room-hero img{
+  width:100%;height:100%;filter:none;
+  transform-origin:50% 97%;animation:home-idle 2.4s ease-in-out alternate infinite
+}
+@keyframes home-idle{from{transform:rotate(-.6deg)}to{transform:translateY(-1%) rotate(.45deg)}}
+.home-bar{
+  position:absolute;display:flex;align-items:center;gap:clamp(6px,.75vw,14px);
+  top:max(env(safe-area-inset-top),2.5vh);left:max(env(safe-area-inset-left),2vw);right:max(env(safe-area-inset-right),2vw);
+  z-index:5;pointer-events:none;color:var(--wood);font-size:clamp(13px,1.15vw,20px)
+}
+.home-bar h1{
+  display:flex;align-items:center;gap:.18em;font:900 clamp(25px,2.35vw,46px)/1 var(--display);
+  paint-order:stroke fill;letter-spacing:.05em;-webkit-text-stroke:.155em #fffdfa;
+  filter:drop-shadow(0 2px 0 #3529413b)
+}
+.home-bar h1 svg{width:1.13em;height:1.13em;-webkit-text-stroke:0}
+.home-bar button,.room-funds,.spot-tag{
+  display:flex;align-items:center;justify-content:center;
+  background:var(--cream);border:2px solid var(--wood);box-shadow:var(--rim)
+}
+.home-bar button,.room-funds{height:2.64em;border-radius:3em}
+.home-bar button{pointer-events:auto;width:2.64em}
+.home-bar button:is(:hover,:focus-visible){background:var(--gold);outline:2px solid var(--wood)}
+.home-bar button svg{width:1.3em;height:1.3em}
+.room-funds{margin-left:auto;gap:.37em;padding:0 1em 0 .63em;font-weight:700}
+.room-funds svg{width:1.63em;height:1.63em}
+.room-funds b{font-size:1.15em;color:var(--wood)}
+
+.room-spot{
+  position:absolute;z-index:3;display:block;isolation:isolate;border:0;
+  font:800 clamp(16px,min(1.6vw,3.12vh),32px)/1.08 var(--display);color:var(--wood)
+}
+.room-spot:focus-visible{outline:none}
+.spot-tag{
+  position:absolute;gap:.28em;white-space:nowrap;font-size:max(14px,.91em);
+  color:var(--wood);padding:.3em .63em;top:0;left:50%;translate:-50% -30%;border-radius:.67em;
+  transition:transform .18s ease,box-shadow .18s;transform-origin:center bottom
+}
+.spot-tag svg{width:1.05em;height:1.05em;flex:none;stroke-width:2.2}
+.spot-tag:after{
+  content:'';position:absolute;left:50%;top:calc(100% + .23em);translate:-50% 0;rotate:45deg;
+  width:.36em;height:.36em;border:1.5px solid var(--wood);background:var(--gold);border-radius:15%
+}
+.spot-travel .spot-tag{
+  font-size:1.09em;padding:.45em .85em;background:var(--jade);color:#fffefa;
+  box-shadow:inset 0 0 0 1.5px var(--gold),var(--rim)
+}
+.spot-travel svg{color:var(--gold);order:1}
+.spot-practice{z-index:4}
+.spot-practice .spot-tag{left:49%}
+.room-spot:is(:hover,:focus-visible) .spot-tag{
+  outline:3px solid var(--gold);transform:translateY(-2px) scale(1.05)
+}
+.room-spot:not(.spot-travel):is(:hover,:focus-visible) .spot-tag{
+  background:var(--wood);color:var(--cream)
+}
+.room-spot:active .spot-tag{transform:scale(.96)}
+.home[inert] .spot-tag,.home[inert] .home-bar{visibility:hidden}
+
+@media(aspect-ratio > 5/4){
+  .room-world{width:clamp(100vw,177.7vh,103vw);height:clamp(100vh,56.25vw,108vh);max-height:106vh}
+  .room-hero{height:45%;bottom:16%}
+  .spot-bed{left:7.5%;top:13%;width:25%;height:42%}
+  .spot-bed .spot-tag{top:35%}
+  .spot-travel{left:36.4%;top:12%;width:28%;height:39%}
+  .spot-travel .spot-tag{top:14%}
+  .spot-desk{left:66.4%;top:24%;width:32%;height:35.5%}
+  .spot-desk .spot-tag{left:43%;top:10%}
+  .spot-gear{left:8%;top:63.5%;width:17.5%;height:24.5%}
+  .spot-practice{left:72%;top:61%;width:18%;height:31%}
+  /* 草人头部伸到桌前，保留两侧抽屉的点击范围。 */
+  .spot-practice:after{content:'';position:absolute;bottom:100%;left:30%;width:43%;height:23%}
+  :is(.spot-practice,.spot-gear) .spot-tag{translate:0 -50%}
+  .spot-gear .spot-tag{top:35%;left:calc(100% + 1.15em)}
+  .spot-practice .spot-tag{top:35.5%;left:auto;right:calc(100% + 1.15em)}
+  :is(.spot-practice,.spot-gear) .spot-tag:after{top:50%;translate:0 -50%}
+  .spot-gear .spot-tag:after{left:auto;right:calc(100% + .3em)}
+  .spot-practice .spot-tag:after{left:calc(100% + .3em)}
+}
+@media(min-aspect-ratio:4/5) and (max-aspect-ratio:5/4){
+  .room-world{width:clamp(100vw,100vh,103vw);height:clamp(100vh,100vw,111vh)}
+  .room-hero{height:33%;bottom:30%}
+  .room-spot{font-size:clamp(14px,2.6vmin,30px)}
+  .spot-bed{left:3%;top:17%;width:31%;height:34%}
+  .spot-travel{left:34%;top:16%;width:31%;height:24%}
+  .spot-desk{left:65%;top:26%;width:33%;height:22%}
+  .spot-desk .spot-tag{left:43%}
+  .spot-gear{left:5%;top:55%;width:24%;height:25%}
+  .spot-practice{left:69%;top:49%;width:25%;height:34%}
+}
+@media(aspect-ratio < 4/5){
+  .room-world{width:clamp(100vw,56.25vh,102vw);height:clamp(100vh,177.7vw,115vh)}
+  .room-hero{left:48.7%;height:min(22.5%,40vw);bottom:36.1%}
+  .room-spot{font-size:clamp(15px,min(4.7vw,2.6vh),26px)}
+  .spot-bed{left:2%;top:33%;width:38%;height:18%}
+  .spot-bed .spot-tag{top:-19%}
+  .spot-travel{left:30%;top:15%;width:38%;height:18%}
+  .spot-desk{left:56%;top:33.2%;width:41%;height:17%}
+  .spot-desk .spot-tag{left:45%}
+  .spot-gear{left:5%;top:62.5%;width:31%;height:18%}
+  .spot-practice{left:64%;top:58%;width:31%;height:26%}
+}
+@media(max-width:560px),(max-height:480px){
+  .home-bar{font-size:13px;gap:6px;left:3vw;right:3vw}
+  .home-bar h1{font-size:clamp(20px,5.4vw,25px)}
+  .room-funds{padding-inline:.4em .7em;gap:.22em}
+  .room-funds span{display:none}
+  .room-spot{font-size:clamp(14px,4.45vw,18px)}
+}
+@media(max-height:480px) and (orientation:landscape){
+  .room-spot{font-size:clamp(13px,3.6vh,17px)}
+  .home-bar{font-size:12px}
+  .home-bar h1{font-size:20px}
+}
+@media(max-width:640px) and (orientation:landscape){
+  .spot-tag svg{display:none}
+}
+@media(max-height:480px) and (min-aspect-ratio:4/5) and (max-aspect-ratio:5/4){
+  .spot-bed .spot-tag{top:13%}
+  .spot-travel .spot-tag{top:20%}
+  .spot-tag svg{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .room-hero img{animation:none}
+  .spot-tag{transition:none}
+}
+
+/* 点中家具后才展开面板。关闭按钮常驻，只有中间内容滚动。 */
+.room-shade{
+  z-index:6;display:grid;place-items:center;background:#321a3291;backdrop-filter:blur(4px);
+  padding:clamp(9px,3vmin,32px)
+}
+.camp-panel{
+  width:min(780px,100%);height:auto;min-width:0;max-height:91vh;max-height:91dvh;
+  padding:clamp(21px,2.2vw,36px);animation:bloom .16s ease-out
+}
+.camp-panel:focus{outline:none}
+.camp-panel.camp-gear{width:min(970px,100%)}
+.camp-bed,.camp-travel{width:min(690px,100%)}
+.camp-scroll{flex:0 1 auto;min-height:0;padding:.89em .27em .42em}
+.camp-title{justify-content:flex-start;border-bottom:2px solid var(--hair);padding:0 .18em .76em;gap:.6em}
+.camp-title h1{margin-right:auto;font-size:clamp(24px,2.25vw,36px)}
+.room-close{
+  background:#fff0ce;border:2px solid #ad7551;box-shadow:0 2px 0 #e0b379;
+  color:#774235;width:2.2em;height:2.2em;flex:none;border-radius:50%
+}
+.room-close:hover{background:#ffda91}
+.room-close svg{width:52%;height:52%}
+.camp-panel footer{margin-top:.56em;justify-content:flex-end}
+.camp-panel footer small{font-weight:700}
+.camp-panel .prep-links button{min-width:0;white-space:normal}
+.camp-panel .storage-note{margin-bottom:.7em;color:var(--muted)}
+.camp-practice .upgrade:first-child{background:#e6f2dc;border-radius:14px;border:1px solid #92b17b;padding:.74em}
+.camp-practice .upgrade:first-child+.upgrade{border-top:none}
+@media(max-width:520px),(max-height:520px){
+  .room-shade{grid-template-columns:minmax(0,1fr)}
+  .camp-panel{padding:18px 16px;max-height:93dvh}
+  .camp-title{gap:.31em;padding:0 .21em .53em}
+  .camp-title h1{font-size:clamp(18px,5.7vw,24px)}
+  .camp-title .currency{font-size:12px;padding-inline:.35em .55em}
+  .camp-scroll{padding-top:.66em}
+  .camp-panel footer{margin-top:.28em;padding-top:.54em}
+  .ring-tabs,.prep-links{gap:.37em}
+  .ring-tab{white-space:normal;line-height:1.25;padding:.35em}
+  .prep-links button{padding:.47em .54em;gap:.26em;line-height:1.42}
+  .prep-links img{width:1.7em;height:1.7em}
+  .upgrade{gap:.45em;flex-wrap:wrap}
+  .upgrade>div{flex:1 1 145px}
+  .upgrade .btn{margin-left:auto}
+}
+@media(max-width:355px){
+  .spot-tag svg{display:none}
+  .camp-panel footer small{font-size:.78em}
+  .camp-panel .prep-links{flex-wrap:wrap}
+  .camp-panel .prep-links button{flex-basis:100%}
+}

@@ -21,7 +21,7 @@ const CMP = ['>=', '==', '<='];
 const OPS = ['+', '-', '*', '/'];
 const TERM_KINDS = ['const', 'icon', 'color'];
 const TECH_EFFECTS = ['damage', 'shield'];
-const UPGRADE_KEYS = ['affix', 'bag', 'vault', 'rare', 'technique'];
+const UPGRADE_KEYS = ['bag', 'vault', 'rare', 'technique'];
 /** id 里这些字符会破坏编辑器绑定路径 / 连线键 / data 属性；中文是允许的 */
 const RISKY_ID = /[.\s|>"'<]/;
 /** 美术资源路径：public 下的 art/**.png|webp|jpg|jpeg|gif */
@@ -49,7 +49,6 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
     return s;
   };
   const itemIds = ids(c.items, '道具');
-  const affixIds = ids(c.affixes, '词条');
   const enemyIds = ids(c.enemies, '敌人');
   const ghostIds = ids(c.ghosts, '心魔');
   const eventIds = ids(c.events, '事件');
@@ -88,7 +87,7 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
     else checkFaces('骰面', `基础骰 ${type}`, d.faces,type);
   }
 
-  // ---- 道具 / 词条 / 答题
+  // ---- 道具
   const combatDiceIds=new Set((c.diceDefs||[]).filter(d=>d.type==='attack'||d.type==='defense').map(d=>d.id));
   const checkDiceRefs = (scope: string, id: string, list: any,combatOnly=false) => {
     if (!Array.isArray(list)) return;
@@ -114,9 +113,6 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
       warn('道具', `${it.id} 不是背包道具（slot 非 backpack），bagCols / bagRows 不会生效`);
     }
   }
-  for (const a of c.affixes || []) if (!a.stats) err('词条', `${a.id} 缺少 stats`);
-  for (const q of c.quiz || []) for (const a of q.a || [])
-    if (!affixIds.has(a.affix)) err('答题', `${q.q} 引用了不存在的词条 ${a.affix}`);
   if (Array.isArray(c.balance?.initialStash)) {
     for (const id of c.balance.initialStash) if (!itemIds.has(id)) err('数值', `初始装备引用了不存在的道具 ${id}`);
   }

@@ -7,7 +7,7 @@ Object.defineProperty(globalThis,'localStorage',{value:{
   getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value),
 }});
 const vite=await createServer({configFile:false,appType:'custom',logLevel:'error',
-  server:{middlewareMode:true,hmr:false,watch:null},optimizeDeps:{noDiscovery:true}});
+  server:{middlewareMode:true,hmr:false,ws:false,watch:null},optimizeDeps:{noDiscovery:true}});
 const load=name=>vite.ssrLoadModule('/src/'+name+'.ts');
 
 // 同步调用期间固定随机落点，避免依赖碰运气的低概率样本。
@@ -43,13 +43,10 @@ try {
     assert.equal(b.diceIds.length,[1,1,2,2][g-1]);
     assert.ok(shoes.diceIds.every(id=>DICE_MAP[id].type==='move'));
     assert.ok(trinket.diceIds.every(id=>DICE_MAP[id].type==='search'));
-    run.affixes=[];
     assert.equal(combatDicePool(set).length,g+1);
-    run.affixes=['gambler'];
-    assert.equal(combatDicePool(set).length,g+2);
-    assert.equal(combatDicePool([w,b]).length,g+2);
+    assert.equal(combatDicePool([w,b]).length,g+1);
     if(g===1){
-      for(const one of [w,b])assert.equal(combatDicePool([one]).length,3);
+      for(const one of [w,b])assert.equal(combatDicePool([one]).length,2);
       assert.ok(!combatDicePool(set).some(d=>d===BARE_DICE.attack||d===BARE_DICE.defense));
     }
     for(const item of set)verifyQuality(ITEM_MAP[item.baseId],item,q);
@@ -81,12 +78,12 @@ try {
   for(const die of [BARE_DICE.move,...Object.values(DICE_MAP).filter(d=>d.type==='move')]){
     assert.ok(die.faces.every(f=>(f.icon===null||f.icon==='move')&&!f.extra));
     for(let i=0;i<6;i++){
-      const {views,icons}=fixed(()=>(i+.5)/6,()=>rollResource('move',[die]));
+      const {views,icons,total}=fixed(()=>(i+.5)/6,()=>rollResource('move',[die]));
       assert.equal(icons,Number(die.faces[i].icon==='move'));
+      assert.equal(total,config.balance.moveRollBase+icons);
       assert.ok(views[0].faces.every(k=>k===FACE_ICON.move||k===FACE_ICON.blank));
     }
   }
-  run.affixes=[];
   console.log('八流派四阶六品、徒手替换和移动骰六面通过');
   const makeRoll=(tier,hits)=>{
     let index=0;
@@ -153,10 +150,10 @@ try {
   assert.deepEqual(counts,{low:7,medium:10,high:9});
   console.log('桃源箱数',counts,'实际结算',results,'次，候选品质校验',variants,'项');
 
-  run.affixes=['gambler'];
   assert.equal(chestRetries(),0);
   assert.equal(chestDice('low').length,3);
-  run.affixes.push('scout');
+  G.save.upgrades.technique=1;
+  run.techniques=['art_fortune'];
   const session=makeRoll('high',3),before=session.views.slice();
   assert.equal(session.remaining,1);
   for(const indices of [[],[0,7],[-1],[1.5]])assert.equal(session.reroll(new Set(indices)),false);
@@ -168,11 +165,11 @@ try {
   for(const i of [0,1,2,6])assert.equal(session.views[i],before[i]);
   assert.equal(session.reroll(new Set([6])),false);
   assert.equal(session.used,1);
-  G.save.upgrades.technique=1;
-  run.techniques=['art_fortune'];assert.equal(chestRetries(),2);
   run.equipped.backpack=makeItem('ty_story_net');
-  assert.equal(chestRetries(),3);assert.equal(chestDice('low')[0].id,'ty_seek3');
+  assert.equal(chestRetries(),2);assert.equal(chestDice('low')[0].id,'ty_seek3');
   assert.equal(chestDice('high').length,7);
+  run.techniques=[];
+  assert.equal(chestRetries(),1);
 
   // 一次性库在实际开箱后才耗用，试探、离开和没开箱都不能吞掉奖励。
   const one={id:'check',ring:0,lootMax:1,lootRolls:[{poolId:'ty_weapon_I',chance:100,refresh:false}]};
@@ -196,6 +193,10 @@ try {
   console.log('基础骰、额外次数、保留与重骰、地区回退、钥匙、升阶通过');
 
   const old=structuredClone(config),tiles=activeMap(old).tiles;
+  old.affixes=[{id:'keen'}];old.quiz=[];old.balance.affixSlots=3;
+  old.balance.upgradeDefs.push({key:'affix'});
+  Object.assign(old.balance.upgradeDefs.find(u=>u.key==='vault'),{name:'保险库扩容',desc:'保险库格子 +3'});
+  Object.assign(old.balance.upgradeDefs.find(u=>u.key==='rare'),{name:'剑术修为',costBase:19});
   delete old.balance.qualityManaSave;
   old.dice.bare.move.faces[2]={icon:'defense'};
   const oldWeapon=old.items.find(i=>i.id==='ty_combo_weapon1');
@@ -206,13 +207,19 @@ try {
   old.rings.forEach(r=>delete r.chestGradeMax);
   old.items.forEach(i=>{delete i.chestRerolls;i.searchNeed=12;});
   old.lootPools=old.lootPools.filter(p=>p.id!=='ty_trinket_I');
-  old.affixes.forEach(a=>delete a.stats.chestRerolls);
+  old.techniques.forEach(t=>delete t.chestRerolls);
   for(const d of tiles)delete d.chestTier;
   const prior={a10:['ty_trinket_II'],a12:['ty_weapon_II'],b9:['ty_get_ty_star'],b10:['ty_armor_III','ty_trinket_III']};
   for(const [id,pools] of Object.entries(prior))pools.forEach((p,i)=>tiles.find(t=>t.id===id).lootRolls[i].poolId=p);
   tiles.find(t=>t.id==='a12').lootRolls[0].chance=73;
   const upgraded=parseConfig(JSON.stringify(old));
   assert.deepEqual(issues(upgraded),[]);
+  assert.ok(!('affixes' in upgraded)&&!('quiz' in upgraded)&&!('affixSlots' in upgraded.balance));
+  assert.equal(upgraded.balance.upgradeDefs.some(u=>u.key==='affix'),false);
+  assert.deepEqual(upgraded.balance.upgradeDefs.find(u=>u.key==='vault'),config.balance.upgradeDefs.find(u=>u.key==='vault'));
+  assert.deepEqual(upgraded.balance.upgradeDefs.find(u=>u.key==='rare'),old.balance.upgradeDefs.find(u=>u.key==='rare'));
+  assert.equal(upgraded.techniques.find(t=>t.id==='art_fortune').chestRerolls,1);
+  assert.equal(upgraded.items.find(i=>i.id==='ty_story_net').chestRerolls,1);
   assert.deepEqual(upgraded.dice.bare.move,config.dice.bare.move);
   assert.deepEqual(upgraded.items.find(i=>i.id===oldWeapon.id).diceIds,['ty_combo_atk1']);
   assert.deepEqual(upgraded.items.find(i=>i.id===modified.id).diceIds,modified.diceIds);
@@ -229,7 +236,8 @@ try {
     c=>c.balance.qualityManaSave=-1,
     c=>c.balance.chestQualityByHits[0]=7,
     c=>c.rings[0].chestGradeMax=0,
-    c=>c.affixes[0].stats.chestRerolls=-1,
+    c=>c.techniques[0].chestRerolls=-1,
+    c=>c.items.find(i=>i.id==='ty_story_net').chestRerolls=-1,
     c=>activeMap(c).tiles[1].chestTier='unknown',
     c=>activeMap(c).tiles.find(t=>t.id==='a12').lootRolls[0].poolId='ty_weapon_IV',
   ]){

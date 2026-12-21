@@ -1,13 +1,15 @@
-import { initSound, play, toggleSound, soundLabel } from './presentation/audio';
+import { initSound, play, toggleSound, soundEnabled } from './presentation/audio';
 import { EVENTS, EVENT_MAP } from './config';
-import { G, defOf, temporaryProgress } from './state';
+import { G, defOf, saveGame } from './state';
 import { filterStore } from './ui/wardrobe';
 import { isCameraDragClick, isTraveling, renderAll, renderPaperdoll } from './render';
 import { artSrc } from './art/resolve';
-import { GAME_SPEC, SPEC_VERSION } from './spec';
+import { bedAction } from './ui/bed';
+import { soundIcon } from './ui/room';
 import { $, esc } from './ui/shared';
 import { initBag, inspect, closeInspect, bagIsOpen, bagContent, cancelDrag, hideTip, suppressClick } from './ui/bag';
-import { baseContent, campPage, quizContent } from './ui/camp';
+import { baseContent, campPage, campSection, setSelectedRing } from './ui/camp';
+import { playOpening } from './ui/opening';
 import { renderHUD, renderDice, renderTileCard, toggleMapAction } from './ui/hud';
 import { isRolling } from './ui/dice';
 import { dismissLootTips } from './ui/loot';
@@ -25,10 +27,9 @@ export { isRolling, skipDiceRoll, playDiceRoll } from './ui/dice';
 export { battlePlaying, skipBattle } from './ui/battle';
 
 export interface UIActions {
-  onQuizPick(step: number, affix: string): void;
   onSelectRing(ring: number): void;
   onStartRun(ring: number): void;
-  onUpgrade(key: 'affix' | 'bag' | 'vault' | 'rare' | 'technique'): void;
+  onUpgrade(key: 'bag' | 'vault' | 'rare' | 'technique'): void;
   onStyleSelect(id:string):void;
   onRevisit(id:string):void;
   onStashClick(uid: string,confirmed?:boolean): void;
@@ -39,7 +40,6 @@ export interface UIActions {
   /** 拖拽落点：装备槽 / 背包网格 / 地面 */
   onDropItem(uid: string, target: EquipSlot | 'bag' | 'ground'): void;
   onUnequip(slot: EquipSlot): void;
-  onAffixClick(id: string): void;
   onTechniqueClick(id: string): void;
   onCombatRoll(): void;
   onCombatReroll(indices:number[]): void;
@@ -55,8 +55,6 @@ export interface UIActions {
   onOpenDoor(key: string): void;
   onExtract(): void;
   onOpenBase(section?:'journal'): void;
-  onReset(): void;
-  onShowSpec(): void;
   onFocus(): void;
   onOpenBag(): void;
   onDiscard(uid: string): void;
@@ -90,6 +88,7 @@ export function initUI(actions:UIActions) {
 }
 function onClick(e:MouseEvent) {
   if(suppressClick(e))return;
+  if((e.target as Element).classList.contains('room-shade')){dismiss();return;}
   const el=(e.target as Element).closest<HTMLElement>('[data-act]');
   if(!el||el.hasAttribute('disabled'))return;
   const act=el.dataset.act!,val=el.dataset.val||'';
@@ -98,8 +97,26 @@ function onClick(e:MouseEvent) {
   if($('modal-root').childElementCount&&!$('modal-root').contains(el))return;
   hideTip();
   switch(act) {
-    case 'sound':toggleSound();el.textContent=soundLabel();break;
-    case 'camp-tab': if(val==='gear')filterStore('clear');campPage(val); showBase(true); break;
+    case 'sound':toggleSound(); syncRoomSound(); break;
+    case 'opening':playOpening(syncRoomSound);break;
+    case 'camp-tab':
+      if(el.classList.contains('room-spot')){
+        lastSpot=val;
+        play(val==='travel'?'gate':val==='gear'?'step':'select');
+      }
+      if(val==='gear')filterStore('clear');
+      campPage(val);
+      showBase(true);
+      break;
+    case 'bed-slot':
+      if(bedAction(el)){
+        setSelectedRing(0);
+        campPage('room');
+        showBase(true);
+        refresh();
+        toast('存档已载入');
+      }
+      break;
     case 'inspect': inspect(val);break;
     case 'back-inspect': closeInspect();break;
     case 'forge-preview': inspect(val,'forge');break;
@@ -114,14 +131,9 @@ function onClick(e:MouseEvent) {
       if(slot&&closeInspect())A.onDropItem(val,slot);
       break;
     }
-    case 'reset-request':
-      panel('reset',`<h2>${temporaryProgress()?'重置临时档？':'重置本机存档？'}</h2><p class="quote">${temporaryProgress()?'只清空本标签页的临时进度，原存档和配置草稿保留。':'仓库、养成和探索进度将一同清空。这个操作无法撤销。'}</p>
-        <div class="row end"><button class="btn primary" data-act="close">取消</button><button class="btn danger" data-act="reset">确认重置</button></div>`);
-      break;
-    case 'quiz': A.onQuizPick(Number(el.dataset.step), val); break;
     case 'ring': A.onSelectRing(Number(val)); break;
     case 'start': A.onStartRun(Number(val)); break;
-    case 'upgrade': A.onUpgrade(val as 'affix' | 'bag' | 'vault' | 'rare' | 'technique'); break;
+    case 'upgrade': A.onUpgrade(val as 'bag' | 'vault' | 'rare' | 'technique'); break;
     case 'stash': closeInspect();A.onStashClick(val); break;
     case 'style': A.onStyleSelect(val); break;
     case 'style-stock':
@@ -133,9 +145,8 @@ function onClick(e:MouseEvent) {
     case 'revisit': A.onRevisit(val); break;
     case 'recycle': A.onStashClick(val,true); break;
     case 'pack-first': A.onPackFirst(val); break;
-    case 'vault': A.onVaultClick(val); break;
+    case 'vault': closeInspect();A.onVaultClick(val); break;
     case 'unequip': A.onUnequip(val as EquipSlot); break;
-    case 'affix': A.onAffixClick(val); break;
     case 'technique': A.onTechniqueClick(val); break;
     case 'combat-die': toggleCombatDie(el); break;
     case 'combat-reroll': A.onCombatReroll(combatSelection()); break;
@@ -158,8 +169,6 @@ function onClick(e:MouseEvent) {
     case 'extract': A.onExtract(); break;
     case 'open-base': A.onOpenBase(); break;
     case 'open-journal': A.onOpenBase('journal'); break;
-    case 'reset': A.onReset(); break;
-    case 'spec': A.onShowSpec(); break;
     case 'focus': A.onFocus(); break;
     case 'open-bag': A.onOpenBag(); break;
     case 'put-down': if(closeInspect())A.onDiscard(val); break;
@@ -197,18 +206,44 @@ export function closeModal(){
 }
 export function dismiss(){
   if(closeInspect())return;
-  if(!['bag','door','spec','reset','recycle','atlas'].includes($('modal-root').dataset.page||''))return;
+  if($('modal-root').dataset.page==='base'&&campSection()!=='room'){
+    hideTip();campPage('room');showBase(true);return;
+  }
+  if(!['bag','door','recycle','atlas'].includes($('modal-root').dataset.page||''))return;
   closeModal();
-  if(!G.run.active&&G.save.quizDone)showBase();
+  if(!G.run.active)showBase();
 }
 export function showRecycle(uid:string,name:string,gain:number){
   panel('recycle',`<h2>折算「${esc(name)}」？</h2>
-    <p class="quote">保险库已满。折算可得 ${gain} 材料，装备会永久消失。也可以取消，先从保险库移出一件。</p>
+    <p class="quote">随身背包已满。折算可得 ${gain} 材料，装备会永久消失。也可以取消，先从随身背包移出一件。</p>
     <div class="row end"><button class="btn primary" data-act="close">保留装备</button>
     <button class="btn danger" data-act="recycle" data-val="${esc(uid)}">确认折算 +${gain}</button></div>`);
 }
-export function showQuiz(step:number){content('quiz',quizContent(step));}
-export function showBase(resetScroll=false){content('base',baseContent(),resetScroll);}
+export function startStory(){
+  playOpening(()=>{
+    G.save.introSeen=true;
+    saveGame();
+    showBase();
+  });
+}
+let lastSpot='travel';
+function syncRoomSound(){
+  const btn=$('modal-root').querySelector<HTMLElement>('[data-act="sound"]');
+  if(!btn)return;
+  btn.innerHTML=soundIcon();
+  btn.title=soundEnabled()?'关闭音效':'开启音效';
+  btn.setAttribute('aria-label',btn.title);
+}
+export function showBase(resetScroll=false){
+  const host=$('modal-root');
+  const wasPanel=!!host.querySelector('#camp');
+  content('base',baseContent(),resetScroll);
+  if(campSection()!=='room'){
+    $('camp').focus({preventScroll:true});
+  }else if(wasPanel){
+    host.querySelector<HTMLElement>('.spot-'+lastSpot)?.focus({preventScroll:true});
+  }
+}
 export function showBag(){
   if(!G.run.active)return;
   if(G.run.unreadBag?.length){
@@ -232,10 +267,6 @@ export function showResult(outcome:'success'|'dead',s:ResultReport,cause?:DeathC
   $('stage-toast').classList.remove('show');
   play(outcome==='success'?'won':'lost');
   panel('result',resultContent(outcome,s,cause),'result-sheet');
-}
-export function showSpec(){
-  panel('spec',`<header class="row"><h2>桃源行记</h2><small>v${esc(SPEC_VERSION)}</small><button class="text-btn" data-act="close">返回</button></header>
-    <div class="guide">${esc(GAME_SPEC)}</div><div class="row end"><button class="btn primary" data-act="close">回营地</button></div>`,'guide-sheet');
 }
 export function eventById(id:string){return EVENT_MAP[id]||EVENTS[0];}
 

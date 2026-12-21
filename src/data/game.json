@@ -6,7 +6,6 @@
   },
   "balance": {
     "vaultSlots": 6,
-    "affixSlots": 3,
     "maxHp": 20,
     "manaMax": 20,
     "manaCostMove": 1,
@@ -25,14 +24,6 @@
     "rareShareCap": 0.2,
     "upgradeDefs": [
       {
-        "key": "affix",
-        "name": "词条容量",
-        "desc": "最大可装备词条数 +1",
-        "max": 4,
-        "costBase": 8,
-        "costStep": 6
-      },
-      {
         "key": "bag",
         "name": "背包扩容",
         "desc": "背包 +1 行（3 格）",
@@ -42,15 +33,15 @@
       },
       {
         "key": "vault",
-        "name": "保险库扩容",
-        "desc": "保险库格子 +3",
+        "name": "背包件数",
+        "desc": "随身背包可携带的道具上限 +3 件",
         "max": 4,
         "costBase": 10,
         "costStep": 7
       },
       {
         "key": "rare",
-        "name": "稀有属性",
+        "name": "强身练剑",
         "desc": "攻击 +1 / 生命 +2（占总强度 ≤20%）",
         "max": 3,
         "costBase": 14,
@@ -3214,126 +3205,6 @@
       "diceIds": [],
       "materialValue": 12,
       "refine": true
-    }
-  ],
-  "affixes": [
-    {
-      "id": "keen",
-      "name": "锋锐",
-      "desc": "每个攻击图标额外 +1 伤害",
-      "color": "#ff6b4a",
-      "power": 4,
-      "stats": {
-        "atk": 1
-      }
-    },
-    {
-      "id": "bulwark",
-      "name": "坚壁",
-      "desc": "每个防御图标额外 +1 护盾",
-      "color": "#4aa8ff",
-      "power": 4,
-      "stats": {
-        "shield": 1
-      }
-    },
-    {
-      "id": "swift",
-      "name": "疾行",
-      "desc": "投出的移动力 +1",
-      "color": "#57d9c8",
-      "power": 4,
-      "stats": {
-        "move": 1
-      }
-    },
-    {
-      "id": "scout",
-      "name": "锐眼",
-      "desc": "每箱可自选重骰 1 次。暗门与眼力检定 +1。",
-      "color": "#f0b560",
-      "power": 4,
-      "stats": {
-        "search": 1,
-        "chestRerolls": 1
-      }
-    },
-    {
-      "id": "vitality",
-      "name": "生机",
-      "desc": "最大生命 +10",
-      "color": "#6bffa0",
-      "power": 3,
-      "stats": {
-        "hp": 10
-      }
-    },
-    {
-      "id": "gambler",
-      "name": "赌徒",
-      "desc": "移动、斗法与检定额外投 1 枚基础骰。开箱骰数由箱子决定。",
-      "color": "#c77bff",
-      "power": 5,
-      "stats": {
-        "extraDie": true
-      }
-    },
-    {
-      "id": "scavenger",
-      "name": "拾荒",
-      "desc": "行动时 25% 概率不消耗灵力",
-      "color": "#9fb0c0",
-      "power": 3,
-      "stats": {
-        "manaSave": true
-      }
-    }
-  ],
-  "quiz": [
-    {
-      "q": "第一次下山，你最信得过什么？",
-      "a": [
-        {
-          "label": "脚下的步子",
-          "desc": "路再绕，脚下也有准头。",
-          "affix": "swift"
-        },
-        {
-          "label": "眼睛里的光",
-          "desc": "先瞧瞧石缝里藏了什么。",
-          "affix": "scout"
-        }
-      ]
-    },
-    {
-      "q": "宝箱刚露出一角，身后传来脚步声。",
-      "a": [
-        {
-          "label": "先开箱",
-          "desc": "来都来了，先摸一把。",
-          "affix": "keen"
-        },
-        {
-          "label": "先找掩体",
-          "desc": "活着才算数。",
-          "affix": "bulwark"
-        }
-      ]
-    },
-    {
-      "q": "灵力快见底了，前方还有一格没搜过。",
-      "a": [
-        {
-          "label": "再摇一次",
-          "desc": "总该有更好的点数。",
-          "affix": "gambler"
-        },
-        {
-          "label": "省着点用",
-          "desc": "把每一分灵力都算清楚。",
-          "affix": "scavenger"
-        }
-      ]
     }
   ],
   "enemies": [

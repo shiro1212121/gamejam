@@ -28,7 +28,6 @@ export function checkContent(c:GameConfig,err:Issue,warn:Issue) {
   const retries=(n:number|undefined,scope:string)=>{
     if(n!==undefined&&(!Number.isSafeInteger(n)||n<0))err(scope,'每箱重骰次数应为非负整数');
   };
-  for(const a of c.affixes||[])retries(a.stats?.chestRerolls,'词条 · '+a.id);
   const nonnegative=(n:number)=>Number.isSafeInteger(n)&&n>=0;
   if(!nonnegative(c.balance?.combatRerolls))err('斗法','每场重投次数应为非负整数');
   if(!nonnegative(c.balance?.qualityManaSave)||c.balance.qualityManaSave>20)

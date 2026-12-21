@@ -3,8 +3,8 @@ import {
   ITEM_MAP, RINGS, activeMap, diceByIds, diceCategory,
 } from './config';
 import {
-  G, addLog, bonuses, defOf, discoveredDoorKeys, emptyEquipped, equippedInstances, exploredIds, markExplored, markObserved,
-  observedIds, openedDoorKeys,
+  G, addLog, defOf, discoveredDoorKeys, emptyEquipped, equippedInstances, exploredIds, markExplored, markObserved,
+  observedIds, openedDoorKeys, startingHp,
 } from './state';
 import { unopened } from './loot';
 import { dealContents } from './expedition';
@@ -196,6 +196,7 @@ export function instantiateBoard(startRing: number): RunState {
   spawn.observed = true;
   markExplored(map.id, spawn.defId);
 
+  const maxHp = startingHp();
   const run: RunState = {
     active: true,
     mapId: map.id,
@@ -203,14 +204,13 @@ export function instantiateBoard(startRing: number): RunState {
     board,
     cur: spawn.id,
     prev: spawn.id,
-    hp: 0, maxHp: 0,
+    hp: maxHp, maxHp,
     mana: BASE.manaMax, maxMana: BASE.manaMax,
     ring: spawn.ring,
     maxRing: Math.max(startRing, spawn.ring),
     bag: [],
     broughtUids: [],
     equipped: emptyEquipped(),
-    affixes: [],
     techniques: G.save.techniques.slice(0, G.save.upgrades.technique + (BASE.techniqueSlots || 0)),
     log: [],
     step: 0,
@@ -230,11 +230,6 @@ export function instantiateBoard(startRing: number): RunState {
     run.ring = target.ring;
     run.maxRing = Math.max(startRing, target.ring);
   }
-
-  run.affixes = [...G.save.affixes];
-  const b = bonuses();
-  run.maxHp = BASE.maxHp + b.hp;
-  run.hp = run.maxHp;
 
   curTile().visited=true;
   run.firstSteps=everExplored.has(curTile().defId)?[]:[curTile().defId];
@@ -331,7 +326,6 @@ export function equippedDice(): DiceDef[] {
 /** 取某类骰子，没有可用骰时使用对应基础骰。只计与行动匹配的图标。 */
 export function dicePool(type: DiceType, gearDice: DiceDef[] = equippedDice()): DiceDef[] {
   const out = gearDice.filter(d => d.type === type);
-  if (bonuses().extraDie) out.push({ ...BARE_DICE[type], name: '赌徒', color: '#c77bff' });
   if (!out.length) out.push(BARE_DICE[type]);
   return out;
 }
@@ -350,7 +344,6 @@ export function combatDicePool(gear: ItemDef[] = equippedInstances().map(defOf))
   }
   if(!armed)out.push(BARE_DICE.attack);
   if(!clothed)out.push(BARE_DICE.defense);
-  if (bonuses().extraDie) out.push({ ...BARE_DICE.attack, name: '赌徒', color: '#c77bff' });
   return out;
 }
 
@@ -379,12 +372,14 @@ export function rollIconDice(pool: DiceDef[], wanted: FaceKind): { views: RollDi
   return { views, total };
 }
 
-/** 移动、暗门及奇遇检定使用基数和词条。宝箱只统计最终骰面，见 ChestRoll。 */
+/** 移动、暗门和奇遇的成功率预览与实际投掷共用基数。宝箱只统计最终骰面。 */
+export function resourceBase(type: 'move' | 'search'): number {
+  return type === 'move' ? BASE.moveRollBase : BASE.searchRollBase;
+}
+
 export function rollResource(type: 'move' | 'search', pool=dicePool(type)): { views: RollDieView[]; total: number; icons: number } {
   const { views, total: icons } = rollIconDice(pool, type);
-  const bonus = type === 'move' ? bonuses().move : bonuses().search;
-  const base = type === 'move' ? BASE.moveRollBase : BASE.searchRollBase;
-  return { views, total: icons + base + bonus, icons };
+  return { views, total: icons + resourceBase(type), icons };
 }
 
 // ---------------------------------------------------------------- 边界

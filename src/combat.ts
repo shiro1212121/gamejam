@@ -3,7 +3,7 @@ import {
   diceByIds, fleeCostOf,
 } from './config';
 import { combatDicePool } from './board';
-import { G, activeAffixes, activeTechniques, bonuses, playerPower } from './state';
+import { G, activeTechniques, playerPower } from './state';
 import { foePool, prepareSignature, signatureTurn } from './signature';
 import { styleRanks, trainingBonus } from './progression';
 import { applyStyles, castHero, chargeCounter, enemyPips, icons, nextDice, tickPoison, type EffectCue } from './schools';
@@ -130,31 +130,21 @@ function resolveImpact(raw:number,guard:number,hpBefore:number,acted=true): Impa
 
 /** 预览用状态副本与已投出的面，不追骰、不消耗随机数，也不触碰玩家血量。 */
 function rollStats(s:CombatState,hero:FaceResult[],foe:FaceResult[],rerolls:number,effects:EffectCue[]){
-  const b=bonuses();
-  let weight=0,guard=0,shieldIcons=0,heal=0,energyGain=0;
+  let weight=0,shieldIcons=0,heal=0,energyGain=0;
   for(const {face} of hero)for(const icon of icons(face)){
     switch(icon) {
       case 'attack':weight++;break;
       case 'crit':weight+=2;break;
-      case 'defense':shieldIcons++;guard+=1+b.shield;break;
+      case 'defense':shieldIcons++;break;
       case 'heal':heal++;break;
       case 'energy':energyGain++;break;
     }
   }
-  // 用本轮已结算的图标权重说明词条贡献。预览和追投后的结果各自留一份。
-  const faceBonus=activeAffixes().map(({name,stats})=>{
-    const atk=weight*(stats.atk||0),shield=shieldIcons*(stats.shield||0);
-    const parts=[atk&&`攻 ${atk>0?'+':''}${atk}`,shield&&`盾 ${shield>0?'+':''}${shield}`].filter(Boolean);
-    return parts.length?name+' '+parts.join(' '):'';
-  }).filter(Boolean).join(' · ');
   const training=trainingBonus(weight);
-  let power=weight*(1+b.atk-training.lv)+training.atk;
   const burst=s.energy+energyGain>=5?4:0;
   const arts=activeTechniques();
   const tech=resolveTechniques(arts,hero);
-  power+=tech.damage+burst;
-  const augmented=applyStyles(s,hero,foe,power,guard+tech.shield,effects);
-  power=augmented.power;
+  const augmented=applyStyles(s,hero,foe,weight+training.atk+tech.damage+burst,shieldIcons+tech.shield,effects);
   // 按主动重投的批次发放，不能因多选、自动追投或重复预览而多领。
   let extraShield=0;
   for(const t of arts){
@@ -171,8 +161,8 @@ function rollStats(s:CombatState,hero:FaceResult[],foe:FaceResult[],rerolls:numb
     incoming+=pips.damage;
     enemyShield+=pips.guard;
   }
-  return {power,incoming,enemyShield,playerShield:augmented.guard+extraShield,extraShield,
-    tech,training,guard,shieldIcons,heal,energyGain,burst,faceBonus};
+  return {power:augmented.power,incoming,enemyShield,playerShield:augmented.guard+extraShield,extraShield,
+    tech,training,shieldIcons,heal,energyGain,burst};
 }
 
 export function previewCombatRoll(s:CombatState) {
@@ -193,7 +183,7 @@ export function rollTurn(s:CombatState):TurnReport|undefined {
   const foe=roll.foe;
   const signature=signatureTurn(s)===s.turn ? s.signature.name : undefined;
   const stored=s.charge||0;
-  const {power,incoming,enemyShield,playerShield,extraShield,tech,training,guard,shieldIcons,heal,energyGain,burst,faceBonus}
+  const {power,incoming,enemyShield,playerShield,extraShield,tech,training,shieldIcons,heal,energyGain,burst}
     =rollStats(s,hero,foe,roll.rerolls,effects);
   s.lastRoll=hero;
   s.enemyLastRoll=foe;
@@ -211,18 +201,17 @@ export function rollTurn(s:CombatState):TurnReport|undefined {
   chargeCounter(s,counter,effects);
   (s.guardLog ||= []).push({
     turn:s.turn,signature,hero:counter,foe:strike,
-    icons:shieldIcons,passive:guard-shieldIcons,technique:tech.shield+extraShield,
+    icons:shieldIcons,technique:tech.shield+extraShield,
     venom:venom?.loss||0,spent,charge:s.charge||0,
   });
   s.report={
-    effects,venom,signature,faceBonus,rerolls:roll.rerolls,
+    effects,venom,signature,rerolls:roll.rerolls,
     turn:s.turn,hero,foe,before,after:{hero:r.hp,foe:s.enemyHp,energy:s.energy},
     heal:restored,energyGain,burst,triggered:tech.fired.map(({name,detail})=>({name,detail})),strike,counter,
   };
   const guardText=(x:Impact)=>`起盾 ${x.guard}，挡下 ${x.absorbed}，余盾 ${x.remaining}`;
   const faces=(roll:FaceResult[])=>roll.map(x=>`${x.sealed?'[封]':x.bonus?'[追]':x.divine?'[神]':''}${x.diceName}·${faceName(x.face)}`).join(' / ');
   s.lines.push(`第 ${s.turn} 回合${roll.rerolls?' · 重投 '+roll.rerolls+' 次':''}　我方：${faces(hero)}`,`敌方${signature?' · '+signature:''}：${faces(foe)}`);
-  if(faceBonus)s.lines.push(faceBonus);
   if(training.lv&&training.max!=null)s.lines.push(`修行 · 攻击加成 +${training.atk}（本轮上限 ${training.max}${training.raw>training.max?'，已到顶':''}）`);
   if(restored||energyGain||burst)s.lines.push(`回复 ${restored}，能量 +${energyGain}${burst?'，爆发 +'+burst:''}`);
   for(const {name,detail} of tech.fired)s.lines.push(`心法 · ${name}　${detail}`);

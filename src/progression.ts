@@ -48,7 +48,7 @@ export function stockSummary(stock:Record<string,number> = {}) {
 
 type UpgradeKey=keyof typeof G.save.upgrades;
 
-/** 修行只放大对应攻击图标。锋锐、心法、流派和爆发都不占这部分上限。 */
+/** 修行只放大对应攻击图标。心法、流派和爆发都不占这部分上限。 */
 export function trainingBonus(weight:number,lv=G.save.upgrades.rare) {
   const limit=activeMap().rareAttackLimit;
   const max=limit==null?undefined:lv*limit;

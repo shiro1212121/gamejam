@@ -19,6 +19,7 @@ export function initSound(){
   window.addEventListener('pointerdown',activate,{passive:true});
   window.addEventListener('keydown',activate);
 }
+export function soundEnabled(){return enabled;}
 export function soundLabel(){return enabled?'音效 开':'音效 关';}
 export function toggleSound(){
   enabled=!enabled;

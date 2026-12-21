@@ -1,7 +1,7 @@
 import { BARE_DICE, BASE } from './config';
 import { equippedDice, rollIconDice } from './board';
 import { chestTiers } from './data/chestRules';
-import { activeAffixes, activeTechniques, defOf, equippedInstances } from './state';
+import { activeTechniques, defOf, equippedInstances } from './state';
 import type { ChestTier, DiceDef, RollDieView } from './types';
 
 /** 箱子固定骰位。装备替换基础骰，不增加骰数，优先用搜集面较多的装备骰。 */
@@ -14,7 +14,7 @@ export function chestDice(tier:ChestTier,gear=equippedDice()):DiceDef[]{
 }
 
 export function chestRetries():number {
-  const effects=[...activeAffixes().map(a=>a.stats),...activeTechniques(),...equippedInstances().map(defOf)];
+  const effects=[...activeTechniques(),...equippedInstances().map(defOf)];
   return effects.reduce((n,d)=>n+(d?.chestRerolls||0),0);
 }
 

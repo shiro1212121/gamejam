@@ -8,8 +8,8 @@ function row(side:string,hit:Impact) {
     <td><b>${hit.absorbed}</b></td><td>${hit.remaining}</td><td>${hit.loss}</td></tr>`;
 }
 function round(t:GuardRecord) {
-  const other=t.hero.guard-t.icons-t.passive-t.technique;
-  const sources=[`骰面 ${t.icons}`,t.passive&&`词条 ${t.passive}`,
+  const other=t.hero.guard-t.icons-t.technique;
+  const sources=[`骰面 ${t.icons}`,
     t.technique&&`心法 ${t.technique}`,other&&`流派等 ${other}`].filter(Boolean);
   const counter=[t.spent&&`本轮还击 +${t.spent}`,t.charge&&t.hero.hpAfter>0&&t.foe.hpAfter>t.venom&&`待还击 +${t.charge}`].filter(Boolean);
   const show=t.hero.acted&&t.hero.raw>0;

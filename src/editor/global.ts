@@ -3,7 +3,7 @@ import { lootLights } from '../art/lootLight';
 import { chestCap, defaultQuality } from '../data/chestRules';
 import type { AssetCategory } from './assets';
 import { state, touch } from './store';
-import { FACE_KINDS, FACE_LABEL, affixOptions, colorOptions, colorLabels } from './schema';
+import { FACE_KINDS, FACE_LABEL, colorOptions, colorLabels } from './schema';
 import { esc, inputHtml, selectHtml } from './fields';
 import { assetSelectHtml, assetPreviewHtml } from './assets';
 
@@ -14,7 +14,7 @@ const BALANCE_LABEL: Record<string, string> = {
   manaCostCombat: '战斗耗灵力', manaCostFlee: '撤退耗灵力', manaStarveDamage: '燃尽掉血',
   manaPillRestore: '灵力丹回复', fleeMoveBase: '绕开基数', fleeMovePerTier: '绕开/等级',
   moveRollBase: '移动投骰基数', searchRollBase: '暗门及眼力检定基数',
-  vaultSlots: '保险库格数', affixSlots: '词条槽', rarePowerPerLevel: '稀有属性/级',
+  vaultSlots: '随身背包件数', rarePowerPerLevel: '稀有属性/级',
   basePower: '基础强度', rareShareCap: '稀有占比上限',
 };
 const LAYOUT_LABEL: Record<string, string> = {
@@ -91,14 +91,6 @@ export function renderGlobal(): string {
       ${(d.faces || []).map((f, i) => selectHtml(`global.dice.bare.${type}.faces.${i}.color`, f?.color || '', ['', ...cols], 'optional', labels)).join('')}
     </div>
   </div>`).join('');
-  const quiz = c.quiz.map((q, i) => `<div class="ed-quiz">
-    <input type="text" data-bind="global.quiz.${i}.q" data-kind="text" value="${esc(q.q)}" />
-    ${q.a.map((a, j) => `<div class="ed-row">
-      <input type="text" data-bind="global.quiz.${i}.a.${j}.label" data-kind="text" value="${esc(a.label)}" style="flex:1" />
-      <input type="text" data-bind="global.quiz.${i}.a.${j}.desc" data-kind="text" value="${esc(a.desc)}" style="flex:2" />
-      ${selectHtml(`global.quiz.${i}.a.${j}.affix`, a.affix, affixOptions(c))}
-    </div>`).join('')}
-  </div>`).join('');
   const maps = c.maps.map(m => `<div class="ed-row" data-global-id="${esc(m.id)}">
     <span class="ed-hint" style="width:70px">${esc(m.id)}</span>
     ${inputHtml(`global.maps.${c.maps.indexOf(m)}.name`, m.name, 'text', 'style="flex:1"')}
@@ -107,7 +99,7 @@ export function renderGlobal(): string {
   </div>`).join('');
 
   return `<div class="ed-h">全局</div>
-    <div class="ed-sub">基础数值、圈层、骰面、升级项、答题与地图清单。改动即时写入本地草稿。</div>
+    <div class="ed-sub">基础数值、圈层、骰面、升级项与地图清单。改动即时写入本地草稿。</div>
     <div class="ed-grid2">
       ${kvCard('基础数值', 'global.balance', c.balance, BALANCE_LABEL)}
       <div>
@@ -119,12 +111,12 @@ export function renderGlobal(): string {
     ${appearance()}
     <div class="ed-card" data-global-id="initialStash"><h3>初始装备</h3>
       ${inputHtml('global.balance.initialStash', c.balance.initialStash, 'idlist', 'style="width:100%"')}
-      <div class="ed-hint" style="margin-top:6px">道具 id，逗号分隔。答题结束后发给玩家。</div></div>
+      <div class="ed-hint" style="margin-top:6px">道具 id，逗号分隔。初次进入房间时发给玩家。</div></div>
     <div class="ed-card"><h3>宝箱 · 命中搜集面数与品质</h3>
       <div class="ed-row">${defaultQuality.map((fallback,i)=>`<label class="ed-f"><span>${i} 面</span>${selectHtml('global.balance.chestQualityByHits.'+i,
         c.balance.chestQualityByHits?.[i]??fallback,lootLights.map((_,n)=>String(n+1)),'number',
         Object.fromEntries(lootLights.map((v,n)=>[n+1,v.name+'品'])))}</label>`).join('')}</div>
-      <div class="ed-hint">低、中、高级箱分别投 3、5、7 颗骰子。默认一次。装备、词条、心法可增加自选重骰次数。物品原款由当地候选库和圈层上限决定。每升一品多一个战斗图标，没有可强化的战斗骰时改为省灵力。</div>
+      <div class="ed-hint">低、中、高级箱分别投 3、5、7 颗骰子。默认一次。装备和心法可增加自选重骰次数。物品原款由当地候选库和圈层上限决定。每升一品多一个战斗图标，没有可强化的战斗骰时改为省灵力。</div>
     </div>
     <div class="ed-card"><h3>圈层</h3><div class="ed-table-wrap"><table class="ed-table">
       <thead><tr><th>序</th><th>名称</th><th>倍率</th><th>宝箱最高品阶</th><th>Boss 名</th><th>底色</th><th>辉光</th></tr></thead>
@@ -134,7 +126,6 @@ export function renderGlobal(): string {
     <div class="ed-card"><h3>局外升级项</h3><div class="ed-table-wrap"><table class="ed-table">
       <thead><tr><th>key</th><th>名称</th><th>描述</th><th>上限</th><th>基础价</th><th>每级加价</th><th>修行用料</th></tr></thead>
       <tbody>${upg}</tbody></table></div></div>
-    <div class="ed-card"><h3>答题（决定初始词条）</h3>${quiz}</div>
     <div class="ed-card"><h3>地图清单</h3>${maps}
       <div class="ed-hint" style="margin-top:6px">当前启用：<code>${esc(c.meta.activeMapId)}</code>；在「地图」页编辑具体拓扑。</div></div>`;
 }

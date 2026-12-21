@@ -37,21 +37,21 @@ function stockLine(it:ItemInstance,amount:number,plan?:PackingPlan) {
   return `<div class="store-row ${stays?'pack-aside':''}">
     <button class="itemchip" data-rarity="${d.rarity}" style="${chestTone(d)}" data-item="${uid}" data-act="${plan?'vault':'stash'}" data-val="${uid}">
       ${itemIcon(d)}<span><b>${esc(d.name)}${amount>1?` ×${amount}`:''}</b><small>${meta}${style?' · '+sz.w+'×'+sz.h:''}</small></span>
-      <b class="${full?'warn':''}">${plan?'移出':full?`折算 +${value}`:'入库'}</b>
+      <b class="${full?'warn':''}">${plan?'存放':full?`折算 +${value}`:'取出'}</b>
     </button>
     <button class="try-item" data-act="inspect" data-val="${uid}" aria-label="查看${esc(d.name)}">${d.slot?'试穿':'查看'}${forge?'<small>升阶</small>':''}</button>
-    ${stays?`<div><b>本次留营</b>${G.save.vault[0]===it?'':`<button class="text-btn" data-act="pack-first" data-val="${uid}">优先带这件</button>`}</div>`:''}
+    ${stays?`<div><b>留在家中</b>${G.save.vault[0]===it?'':`<button class="text-btn" data-act="pack-first" data-val="${uid}">优先带这件</button>`}</div>`:''}
   </div>`;
 }
 
 export function wardrobe(plan:PackingPlan) {
   const {stash,vault}=G.save;
   const rows=stockRows(stash,filter),n=rows.reduce((sum,r)=>sum+r.n,0);
-  return `${vault.length>=vaultSlots()?'<p class="caution">保险库已满。点「试穿」可换下同部位的装备。折算会消耗一件，需再次确认。</p>':''}
+  return `<p class="storage-note">撤离带回的装备会放入储物箱。取出的道具随身携带，点击「存放」可放回箱中。</p>${vault.length>=vaultSlots()?'<p class="caution">随身背包已满。点「试穿」可换下同部位的装备。折算会消耗一件，需再次确认。</p>':''}
     ${stash.length?filters():''}
-    <div class="stores"><section><h3>仓库 · ${n===stash.length?n:n+' / '+stash.length} 件${n>rows.length?` <small>${rows.length} 款</small>`:''}</h3>
+    <div class="stores"><section><h3>储物箱 · ${n===stash.length?n:n+' / '+stash.length} 件${n>rows.length?` <small>${rows.length} 款</small>`:''}</h3>
       <div class="item-list">${rows.map(({it,n})=>stockLine(it,n)).join('')||`<p class="blank-note">${stash.length?'没有匹配的物品。试试重置筛选。':'撤离带回的新装备会放在这里。'}</p>`}</div>
-    </section><section><h3>保险库 · ${vault.length}/${vaultSlots()}</h3>
-      <div class="item-list">${vault.map(it=>stockLine(it,1,plan)).join('')||'<p class="blank-note">从仓库选好下次要带的装备。</p>'}</div>
+    </section><section><h3>随身背包 · ${vault.length}/${vaultSlots()}</h3>
+      <div class="item-list">${vault.map(it=>stockLine(it,1,plan)).join('')||'<p class="blank-note">从储物箱选好下次要带的装备。</p>'}</div>
     </section></div>`;
 }

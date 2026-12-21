@@ -1,0 +1,37 @@
+.desk-tabs{
+  display:flex;gap:.38em;align-items:stretch;border-bottom:2px solid var(--hair);
+  position:sticky;top:0;z-index:1;background:var(--paper);margin-bottom:.7em;
+}
+.desk-tabs button{
+  flex:1 auto;min-height:40px;white-space:nowrap;padding:.45em .58em;
+  border-radius:12px 12px 0 0;background:#f6e8c9;color:#79533d;
+}
+.desk-tabs button:hover{background:#f5dfaf}
+.desk-tabs button[aria-pressed=true]{color:var(--paper);background:var(--jade)}
+.desk-tabs span{font-size:.86em;font-variant-numeric:tabular-nums}
+.desk-tasks{list-style:none;padding:0;margin:0}
+.desk-tasks li{
+  display:flex;align-items:center;gap:1em;
+  padding:1em .5em;border-bottom:1px dashed #d5af7d;
+}
+.desk-tasks li:last-child{border:none}
+.desk-tasks li>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.desk-tasks img{width:3em;height:3em}
+.desk-tasks strong{font-size:1.1em}
+.desk-tasks small{display:inline-block;margin-left:.66em;color:var(--jade);font-weight:750}
+.desk-tasks p{margin-top:.24em;line-height:1.5;color:var(--muted);font-size:.94em}
+.desk-tasks .text-btn{min-height:40px}
+.task-stamp{
+  padding:.08em .36em;margin-right:.5em;border:3px double currentColor;
+  color:var(--red);border-radius:5px;transform:rotate(-7deg);
+  font:900 1.1em/1.25 var(--display);letter-spacing:.08em;white-space:nowrap;
+}
+.desk-empty{display:grid;justify-items:center;gap:1em;padding:2.8em 0;color:var(--muted);text-align:center}
+.desk-empty img{width:4.6em;height:4.6em}
+@media(max-width:480px){
+  .desk-tabs,.desk-tabs button{gap:.24em}
+  .desk-tabs button{padding-inline:.25em}
+  .desk-tasks li{gap:.6em;padding-inline:0}
+  .desk-tasks img{width:2.25em;height:2.25em}
+  .desk-tasks .text-btn{padding-inline:.22em}
+}

@@ -109,27 +109,6 @@ export interface ItemDef {
 /** 一个物品实例。在背包里时 x/y 是左上角坐标；穿在装备栏里时不占格子、没有坐标 */
 export interface ItemInstance { uid: string; defId: string; x?: number; y?: number; }
 
-export interface AffixStats {
-  atk?: number;
-  shield?: number;
-  hp?: number;
-  move?: number;
-  search?: number;
-  chestRerolls?: number;
-  extraDie?: boolean;
-  /** 行动时有概率不消耗灵力 */
-  manaSave?: boolean;
-}
-
-export interface AffixDef {
-  id: string;
-  name: string;
-  desc: string;
-  color: string;
-  power: number;
-  stats: AffixStats;
-}
-
 /** 心法条件比较方式：达到 / 恰好 / 不超过 */
 export type CondCmp = '>=' | '==' | '<=';
 /** 心法条件的递归节点：与 / 或 / 非可以任意嵌套 */
@@ -371,15 +350,13 @@ export interface SaveData {
   focus?: StyleId;
   encounters: Record<string,EventMemory>;
   revisit?: string;
-  upgrades: { affix: number; bag: number; vault: number; rare: number; technique: number };
+  upgrades: { bag: number; vault: number; rare: number; technique: number };
   /** 局外装配的心法 id（受心法容量限制，初始为 0 槽） */
   techniques: string[];
   stash: ItemInstance[];
   vault: ItemInstance[];
   unlockedRing: number;
-  quizDone: boolean;
-  initialAffixes: string[];
-  affixes: string[];
+  introSeen: boolean;
   runs: number;
   wins: number;
 }
@@ -429,7 +406,6 @@ export interface RunState {
   broughtIds?: string[];
   /** 已穿戴的装备（不占背包格；卸下 / 拖出时再处理去留） */
   equipped: Record<EquipSlot, ItemInstance | null>;
-  affixes: string[];
   /** 本局带入的心法 id（局外装配，局内不可换） */
   techniques: string[];
   log: LogLine[];
@@ -470,8 +446,6 @@ export interface Impact {
 export interface TurnReport {
   rerolls?: number;
   signature?: string;
-  /** 当轮词条对实际攻守图标的加成，供演出和战报共用。 */
-  faceBonus?: string;
   turn: number;
   hero: FaceResult[];
   foe: FaceResult[];
@@ -509,7 +483,7 @@ export interface ResultReport {
 export interface GuardRecord {
   turn:number; signature?:string;
   hero:Impact; foe:Impact;
-  icons:number; passive:number; technique:number;
+  icons:number; technique:number;
   venom:number; spent:number; charge:number;
 }
 

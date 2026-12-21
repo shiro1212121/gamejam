@@ -263,8 +263,6 @@ table.ed-table { border-collapse: collapse; width: 100%; font-size: 12px; }
 .ed-faces { display: flex; gap: 5px; margin-bottom: 5px; align-items: center; }
 .ed-faces span { width: 70px; color: var(--ed-dim); font-size: 12px; }
 .ed-faces select { width: 96px; }
-.ed-quiz { border: 1px solid var(--ed-line); border-radius: 6px; padding: 10px; margin-bottom: 8px; }
-.ed-quiz input[type=text] { width: 100%; margin-bottom: 6px; }
 
 #ed-toast {
   position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px);

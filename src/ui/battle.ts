@@ -84,7 +84,7 @@ function teamSummary(r:TurnReport,enemy=false) {
     ${shown.length&&set.length>shown.length?`<small>空 ×${set.length-shown.length}</small>`:''}</div></div>`;
 }
 function reportLine(r:TurnReport){
-  const cues=[esc(r.faceBonus),r.signature?esc(r.signature)+(r.counter.acted?'':' · 未出手'):'',r.heal?'回气血 '+r.heal:'',r.burst?'蓄能爆发 +'+r.burst:'',...r.triggered.map(t=>esc(t.name)+(t.detail?' '+esc(t.detail):'')),...(r.effects||[]).map(t=>esc(t.name)+' '+esc(t.detail))].filter(Boolean).join(' · ');
+  const cues=[r.signature?esc(r.signature)+(r.counter.acted?'':' · 未出手'):'',r.heal?'回气血 '+r.heal:'',r.burst?'蓄能爆发 +'+r.burst:'',...r.triggered.map(t=>esc(t.name)+(t.detail?' '+esc(t.detail):'')),...(r.effects||[]).map(t=>esc(t.name)+' '+esc(t.detail))].filter(Boolean).join(' · ');
   return `<div class="turn-summary">${teamSummary(r)}${teamSummary(r,true)}</div>${cues?`<div class="turn-effects">${cues}</div>`:''}`;
 }
 function display(s:CombatState,b:Beat){
@@ -104,7 +104,7 @@ function caption(s:CombatState,b:Beat) {
     case 'venom':return `蚀伤 ${r.venom.stacks} 层 · 穿盾扣血 ${r.venom.loss}`;
     case 'brace':{
       const sealed=r.foe.filter(d=>d.sealed).length;
-      return [r.faceBonus,sealed&&'封骰 '+sealed,r.burst&&'蓄能爆发 +'+r.burst].filter(Boolean).join(' · ');
+      return [sealed&&'封骰 '+sealed,r.burst&&'蓄能爆发 +'+r.burst].filter(Boolean).join(' · ');
     }
     case 'strike':
     case 'counter':{
@@ -119,15 +119,14 @@ function caption(s:CombatState,b:Beat) {
     default:return '';
   }
 }
-function battleCosts(s:CombatState,bonus?:string) {
+function battleCosts(s:CombatState) {
   const dmg=Math.min(G.run.hp-1,s.retreatDamage);
   const bypass=s.isBoss?'关主不可绕开':`再遇绕行需 ${s.fleeCost} 移动力`;
-  return `${bonus?`<p><b>本轮</b> · ${esc(bonus)}</p>`:''}
-    <p><b>战斗</b> · ${actionPrice(BASE.manaCostCombat)}</p>
+  return `<p><b>战斗</b> · ${actionPrice(BASE.manaCostCombat)}</p>
     <p><b>重投</b> · 余 ${s.rerollsLeft} 次。选中多颗一起重投只用一次。攻盾按当前骰面预估，战斗时再结算追投。</p>
     <p id="duel-retreat-cost"><b>撤退</b> · 退回上一格${dmg?' · 气血 −'+dmg:''} · ${actionPrice(BASE.manaCostFlee)}。${bypass}。</p>`;
 }
-function detail(s:CombatState,bonus?:string) {
+function detail(s:CombatState) {
   const pool=(dice:DiceDef[],enemy:boolean)=>{
     const list=new Map<DiceDef,number>();
     for(const d of dice)list.set(d,(list.get(d)||0)+1);
@@ -135,7 +134,7 @@ function detail(s:CombatState,bonus?:string) {
       <div>${d.faces.map(face=>settled(face,enemy)).join('')}</div></div>`).join('');
   };
   return `<details class="battle-log"><summary>骰池与战报</summary><section>
-    ${battleCosts(s,bonus)}
+    ${battleCosts(s)}
     ${defenseDetail(s.guardLog)}
     ${s.report?'<h4>上轮结算</h4>'+reportLine(s.report):''}
     ${s.styles?.length?`<h4>我方流派</h4>${s.styles.map(a=>`<p><b>${wornStyle(a)}</b><br>${esc(a.def.desc)}</p>`).join('')}`:''}
@@ -204,7 +203,7 @@ export function presentBattle(s:CombatState,play?:BattlePlay) {
     <canvas id="duel" aria-hidden="true"></canvas>
     <div id="duel-head"></div><div id="duel-display"></div>
     <div id="duel-caption" role="status"></div>
-    ${choice?`<div class="battle-tools">${detail(s,choice.faceBonus)}</div>`:''}
+    ${choice?`<div class="battle-tools">${detail(s)}</div>`:''}
     <div class="duel-actions">${choice?combatPrompt(s,choice.extraShield):''}${play?'<button class="btn skip" data-act="combat-skip">跳过演出</button>':actions(s)}</div>
     ${choice?retreatButton:''}</div>`;
   if(play) {

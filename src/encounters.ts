@@ -1,6 +1,6 @@
-import { BASE, DICE_MAP, STYLE_MAP, EVENTS, EVENT_MAP, EVENT_POOL_MAP, ITEMS, RINGS, activeMap } from './config';
-import { dicePool } from './board';
-import { G, bonuses, defOf, equippedInstances, saveGame } from './state';
+import { DICE_MAP, STYLE_MAP, EVENTS, EVENT_MAP, EVENT_POOL_MAP, ITEMS, RINGS, activeMap } from './config';
+import { dicePool, resourceBase } from './board';
+import { G, defOf, equippedInstances, saveGame } from './state';
 import type { BoardTile, EventDef, EventOption } from './types';
 
 export function eligible(ev:EventDef): boolean {
@@ -120,7 +120,7 @@ export function costProblem(o:EventOption,ev?:EventDef) {
 /** 按每一枚在用资源骰的命中面数，合并投出 0 至 n 枚图标的概率。 */
 export function checkChance(check:ResourceTarget) {
   const {type,need}=check;
-  const base=(type==='move'?BASE.moveRollBase:BASE.searchRollBase)+bonuses()[type];
+  const base=resourceBase(type);
   let chance=[1];
   for(const die of checkDice(check)){
     const p=die.faces.filter(face=>face.icon===type).length/die.faces.length;

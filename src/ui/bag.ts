@@ -3,10 +3,10 @@ import { forgeQuote } from '../forge';
 import { compareGear, vaultExchange } from '../equipment';
 import { gradeName, stockSummary, styleName, styleRanks } from '../progression';
 import { diceByIds, DICE_TYPE_LABEL, EQUIP_SLOTS, EVENT_MAP, ITEM_MAP, STYLE_MAP, SLOT_LABEL, itemSize } from '../config';
-import { G, affixSlots, bagCols, bagRows, floorPlan, defOf, equippedInstances, techniqueSlots, vaultSlots } from '../state';
+import { G, bagCols, bagRows, floorPlan, defOf, equippedInstances, techniqueSlots, vaultSlots } from '../state';
 import { combatDicePool, curTile } from '../board';
 import { bagMeter, chestTone, esc, itemIcon, itemSummary, rarityName, safeColor, wornStyle } from './shared';
-import { affixContent, techniquePanel } from './camp';
+import { techniquePanel } from './camp';
 import { faceStrips } from './dice';
 import type { EquipSlot, ItemDef, ItemInstance } from '../types';
 import type { UIActions } from '../ui';
@@ -50,7 +50,7 @@ function comparison(d:ItemDef) {
     rows.push(`<span>这件装备每箱重骰　${from?.chestRerolls||0} → ${d.chestRerolls||0} 次</span>`);
   if(d.slot==='backpack'&&swap)rows.push(`<span>穿戴后　${from.bagCols}×${from.bagRows} → ${d.bagCols}×${d.bagRows}</span>`);
   if(!rows.length&&!swap)return '';
-  return `<div class="compare-lines"><small>${G.run.active?'实穿':'营地试穿 · 带入的每栏首件'}${swap?' · 换下'+esc(from.name):from?' · 同款':' · 空栏'}</small>
+  return `<div class="compare-lines"><small>${G.run.active?'实穿':'试穿 · 实际带入的每栏首件'}${swap?' · 换下'+esc(from.name):from?' · 同款':' · 空栏'}</small>
     ${rows.join('')}</div>`;
 }
 function diceDetail(d:ItemDef) {
@@ -98,13 +98,14 @@ function inspectActions(it:ItemInstance) {
       '<p class="warn">行囊会缩小，越界的物品将留在脚下。</p>':'';
     return `${caution}${putDown}<button class="btn primary" data-act="wear" data-val="${uid}">穿到${SLOT_LABEL[d.slot]}栏</button>`;
   }
+  if(G.save.vault.includes(it))return `<button class="btn" data-act="vault" data-val="${uid}">放回储物箱</button>`;
   if(!G.save.stash.includes(it))return '';
   const exchange=vaultExchange(it.uid);
-  const into=G.save.vault.length<vaultSlots()?`<button class="btn" data-act="stash" data-val="${uid}">加入保险库</button>`:'';
+  const into=G.save.vault.length<vaultSlots()?`<button class="btn" data-act="stash" data-val="${uid}">装入随身背包</button>`:'';
   if(!exchange)return into;
   const {out,plan}=exchange;
-  const stays=plan.left.length?`<p class="warn">替换后留营 · ${esc(plan.left.map(i=>ITEM_MAP[i.defId]?.name).join('、'))}</p>`:'';
-  return `${stays}<button class="btn primary" data-act="exchange" data-val="${uid}" data-before="${esc(out.uid)}">换下${esc(defOf(out).name)}，送回仓库</button>${into}`;
+  const stays=plan.left.length?`<p class="warn">替换后留在家中 · ${esc(plan.left.map(i=>ITEM_MAP[i.defId]?.name).join('、'))}</p>`:'';
+  return `${stays}<button class="btn primary" data-act="exchange" data-val="${uid}" data-before="${esc(out.uid)}">换下${esc(defOf(out).name)}，放回储物箱</button>${into}`;
 }
 
 export function closeInspect() {
@@ -117,7 +118,7 @@ type ForgePlan=NonNullable<ReturnType<typeof forgeQuote>>;
 function forgePanel(q:ForgePlan){
   const {item,from,to,missing,money,cost,name,stock,count}=q;
   const owns=G.save.vault.concat(G.save.stash).some(i=>i.defId===to.id);
-  const spot=G.save.vault.includes(item)?'保险库':'仓库';
+  const spot=G.save.vault.includes(item)?'随身背包':'储物箱';
   const before=gradeName(from.grade)+' · '+esc(from.name),after=gradeName(to.grade)+' · '+esc(to.name);
   const price=(label:string,total:number,pay:number)=>`<span>${label}　${total} − ${pay}　${total>=pay?'余 '+(total-pay):'差 '+(pay-total)}</span>`;
   return `<button class="text-btn back-inspect" data-act="inspect" data-val="${esc(item.uid)}" autofocus>返回</button>
@@ -349,9 +350,8 @@ export function bagContent() {
         ${haulCard()}
       </section>
       <section class="bag-build">
-        <div class="row"><canvas id="paperdoll" width="128" height="146"></canvas><h3>随身词条 · ${r.affixes.length} / ${affixSlots()}</h3></div>
-        ${styles.length?`<div class="worn-styles">${styles.map(a=>`<span>${wornStyle(a)}</span>`).join('')}</div>`:''}
-        ${affixContent()}
+        <div class="row"><canvas id="paperdoll" width="128" height="146"></canvas><h3>装备流派</h3></div>
+        ${styles.length?`<div class="worn-styles">${styles.map(a=>`<span>${wornStyle(a)}</span>`).join('')}</div>`:'<p class="dim">尚未穿戴流派装备。</p>'}
         <h3>心法 · ${r.techniques.length} / ${techniqueSlots()}</h3>${techniquePanel()}
       </section>
     </div>

@@ -80,7 +80,7 @@ function tripStories(ids:string[]=[]){
   const places=[...new Set(read.map(e=>nextChapter(e.id)).filter(Boolean).map(e=>e.sideStory?'外传《'+e.series+'》 · '+eventPlaceLabel(e.id):eventPlaceLabel(e.id)))];
   return `<div class="result-stories"><div class="row">
     <b>此行见闻 · ${read.length} 段${fresh.length?' · 初遇 '+fresh.length:''}</b>
-    <button class="text-btn" data-act="open-journal">回营看见闻 ›</button>
+    <button class="text-btn" data-act="open-journal">回家看见闻 ›</button>
     </div><div>${read.map(e=>'《'+esc(e.title)+'》').join('　')}</div>
     ${places.length?`<small>续集在 ${esc(places.join('、'))}</small>`:''}</div>`;
 }
@@ -100,7 +100,7 @@ function outfitChanges(s:ResultReport){
 }
 export function resultContent(outcome:'success'|'dead',s:ResultReport,cause?:DeathCause) {
   const ok=outcome==='success';
-  const why=ok?(!s.brought&&s.eventIds?.length?'已记下此行见闻，带入的行装已保留。':'装备已入仓，材料已折算。'):cause==='starve'?'灵力耗尽后，继续行动会损失气血。':cause==='event'?'奇遇中耗尽了最后一点气血。':'斗法中气血耗尽，回营休整吧。';
+  const why=ok?(!s.brought&&s.eventIds?.length?'已记下此行见闻，带入的行装已保留。':'装备已放入储物箱，材料已折算。'):cause==='starve'?'灵力耗尽后，继续行动会损失气血。':cause==='event'?'奇遇中耗尽了最后一点气血。':'斗法中气血耗尽，回家休整吧。';
   return `<div class="result-head">${artImg(ok?'props/chest-open':'cast/girl')}<div><small>第 ${G.save.runs} 次出发 · 走过 ${G.run.step} 步</small>
       <h1>${ok?(s.summit?'闯关归来':'撤离成功'):cause==='starve'?'灵力燃尽':'此行折返'}</h1><p>${why}</p></div></div>
     <div class="receipt">
@@ -116,5 +116,5 @@ export function resultContent(outcome:'success'|'dead',s:ResultReport,cause?:Dea
     ${(ok?s.brought:s.lost)||!s.eventIds?.length?`<h3>${ok?'此行新收获':'未能带回'}</h3><div class="item-summary">${itemSummary(ok?s.gainedIds:s.lostIds)}</div>`:''}
     ${s.keptIds.length?`<h3>出发时的行装 · 保留</h3><div class="item-summary">${itemSummary(s.keptIds)}</div>`:''}
     ${s.bossRing?`<p class="quote">解锁了 ${esc(RINGS[s.bossRing]?.name)}，下次可以从这里出发。</p>`:''}
-    <div class="row end"><button class="btn primary" data-act="open-base">回到营地 ›</button></div>`;
+    <div class="row end"><button class="btn primary" data-act="open-base">回到房间 ›</button></div>`;
 }

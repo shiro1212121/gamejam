@@ -2,7 +2,7 @@ import { validForgePair } from '../data/forgeRule';
 import { lootLights } from '../art/lootLight';
 import { state, touch, newId } from './store';
 import {
-  SECTIONS, FACE_KINDS, FACE_LABEL, DICE_TYPES, EFFECTS, EFFECT_LABEL, STAT_KEYS, STAT_LABEL,
+  SECTIONS, FACE_KINDS, FACE_LABEL, DICE_TYPES, EFFECTS, EFFECT_LABEL,
   itemOptions, diceOptions, colorOptions, colorLabels,
   COND_KINDS, COND_LABEL, CMP_OPTIONS, CMP_LABEL, OP_OPTIONS, OP_LABEL,
   TERM_KINDS, TERM_LABEL,
@@ -35,8 +35,6 @@ function usage(key: string, id: string): string {
       + state.config.ghosts.reduce((s, g) => s + g.gear.filter(x => x === id).length, 0);
   else if (key === 'lootPools')
     n = tabs.reduce((s, t) => s + (t.lootRolls || []).filter(r => r.poolId === id).length, 0);
-  else if (key === 'affixes')
-    n = state.config.quiz.reduce((s, q) => s + q.a.filter(a => a.affix === id).length, 0);
   else if (key === 'diceDefs')
     n = [...state.config.items, ...state.config.enemies, ...state.config.ghosts]
       .reduce((s, x) => s + (x.diceIds || []).filter(d => d === id).length, 0)
@@ -167,15 +165,6 @@ function effectsCell(effects: TechniqueEffect[], path: string, row: number): str
 }
 
 // ---------------------------------------------------------------- 单元格 / 表格
-function statsCell(stats: any, path: string): string {
-  return `<div style="display:flex;flex-wrap:wrap;gap:4px;max-width:280px">${STAT_KEYS.map(k => {
-    const isBool = k === 'extraDie' || k === 'manaSave';
-    const ctl = isBool
-      ? `<input type="checkbox" data-bind="${path}.${k}" data-kind="bool" ${stats?.[k] ? 'checked' : ''} />`
-      : `<input type="number" step="any" data-bind="${path}.${k}" data-kind="number" value="${stats?.[k] ?? ''}" style="width:44px" />`;
-    return `<span style="font-size:11px;color:var(--ed-dim);display:flex;align-items:center;gap:3px">${STAT_LABEL[k]}${ctl}</span>`;
-  }).join('')}</div>`;
-}
 function optionsCell(options:any[],path:string,rowIdx:number):string {
   const prev=state.config.events.find(e=>e.id===state.config.events[rowIdx]?.after);
   const labels=Object.fromEntries((prev?.options||[]).map((o,i)=>[String(i+1),`${i+1} · ${o.label}`]));
@@ -271,7 +260,6 @@ function cellHtml(def: any, row: any, path: string, rowIdx: number): string {
     case 'diceFaces': return diceFacesCell(v || [], path, row.type==='move');
     case 'condition': return condHtml(v, path) + `<div class="ed-hint ed-cond-summary">当前：${esc(conditionLabel(v))}</div>`;
     case 'effects': return effectsCell(v || [], path, rowIdx);
-    case 'stats': return statsCell(v, path);
     case 'options': return optionsCell(v || [], path, rowIdx);
     case 'poolEntries': return poolEntriesCell(v || [], path, rowIdx);
     default: return inputHtml(path, v, 'text', def.key === 'id' ? 'style="width:112px"' : def.wide ? 'style="min-width:160px"' : '');

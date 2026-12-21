@@ -117,7 +117,6 @@ export function buildIndex(c: GameConfig): SearchHit[] {
     if(g.powerDieId)ref(g.powerDieId,`心魔 ${g.id} 的成长骰`,'ghosts');
     for (const id of g.rewards || []) ref(id, `心魔 ${g.id} 的固定掉落`, 'ghosts');
   }
-  for (const q of c.quiz || []) for (const a of q.a || []) ref(a.affix, `答题「${q.q}」的答案`, 'global');
   for (const id of c.balance?.initialStash || []) ref(id, 'balance.initialStash 初始装备', 'global');
 
   const walkCond = (n: TechniqueCondition | undefined, where: string, depth = 0): void => {

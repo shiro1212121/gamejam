@@ -1,6 +1,6 @@
 import { planBag } from './packing';
-import { AFFIXES, AFFIX_MAP, BAG, BASE, INITIAL_STASH, EQUIP_SLOTS, ITEM_MAP, TECHNIQUE_MAP, UPGRADE_DEFS, itemSize } from './config';
-import type { AffixDef, DoorCost, EquipSlot, ItemDef, ItemInstance, RunState, SaveData, TechniqueDef } from './types';
+import { BAG, BASE, INITIAL_STASH, EQUIP_SLOTS, ITEM_MAP, TECHNIQUE_MAP, UPGRADE_DEFS, itemSize } from './config';
+import type { DoorCost, EquipSlot, ItemDef, ItemInstance, RunState, SaveData, TechniqueDef } from './types';
 import { STYLE_IDS } from './types';
 import { SAVE_KEY } from './data/keys';
 import { CONFIG_SOURCE, activeMap } from './data/load';
@@ -19,7 +19,7 @@ export function defOf(inst: ItemInstance): ItemDef {
 
 function defaultSave(): SaveData {
   return {
-    version: 12,
+    version: 13,
     exploredTiles: {},
     observedTiles: {},
     searchFinds: {},
@@ -29,30 +29,29 @@ function defaultSave(): SaveData {
     materials: 12,
     stock: {},
     encounters: {},
-    upgrades: { affix: 0, bag: 0, vault: 0, rare: 0, technique: 0 },
+    upgrades: { bag: 0, vault: 0, rare: 0, technique: 0 },
     techniques: [],
-    stash: [],
-    vault: [],
+    stash: INITIAL_STASH.slice(BASE.vaultSlots).map(makeItem),
+    vault: INITIAL_STASH.slice(0,BASE.vaultSlots).map(makeItem),
     unlockedRing: 0,
-    quizDone: false,
-    initialAffixes: [],
-    affixes: [],
+    introSeen: false,
     runs: 0,
     wins: 0,
   };
 }
 
 /** 配置台切到另一套表，不能让暂时缺少定义的装备被下一次自动保存抹掉。 */
+const progressKey=CONFIG_SOURCE==='draft' ? SAVE_KEY+':draft:'+activeMap().id : SAVE_KEY;
 let trialKey='';
 export function temporaryProgress(){return !!trialKey;}
 function incompatible(data:SaveData) {
   const missing=(ids:unknown,defs:object)=>Array.isArray(ids)&&ids.some(id=>typeof id==='string'&&id&&!Object.hasOwn(defs,id));
   return [data.stash,data.vault].some(arr=>Array.isArray(arr)&&missing(arr.map(i=>i?.defId),ITEM_MAP))
-    ||missing(data.techniques,TECHNIQUE_MAP)||missing(data.affixes,AFFIX_MAP)||missing(data.initialAffixes,AFFIX_MAP);
+    ||missing(data.techniques,TECHNIQUE_MAP);
 }
 
 function readProgress():SaveData | null {
-  const raw=localStorage.getItem(SAVE_KEY);
+  const raw=localStorage.getItem(progressKey) ?? (progressKey!==SAVE_KEY ? localStorage.getItem(SAVE_KEY) : null);
   if(!raw)return null;
   const saved=JSON.parse(raw) as SaveData;
   if(!saved||!incompatible(saved))return saved;
@@ -66,17 +65,14 @@ function readProgress():SaveData | null {
 
 function loadSave(): SaveData {
   try {
-    const parsed=readProgress();
+    const parsed=readProgress() as (SaveData & {quizDone?:boolean}) | null;
     if (!parsed) return defaultSave();
-    // 玩法大改过几轮，旧存档里可能残留已经不存在的词条 / 道具，清洗一遍。
     // 仓库 / 保险库不存网格坐标（进图时会重新摆放），顺手剥掉 x/y。
     const cleanItems = (arr: unknown): ItemInstance[] =>
       Array.isArray(arr)
         ? arr.filter(i => i && ITEM_MAP[(i as ItemInstance).defId])
           .map(i => ({ uid: (i as ItemInstance).uid, defId: (i as ItemInstance).defId })) as ItemInstance[]
         : [];
-    const cleanAffixes = (arr: unknown): string[] =>
-      Array.isArray(arr) ? arr.filter(id => AFFIX_MAP[id as string]) as string[] : [];
     const base = defaultSave();
     // 见闻只记录实际选择过的集数。保留暂时没启用的地图内容。
     const encounters = Object.fromEntries(Object.entries(parsed.encounters || {}).filter(([id,e]) =>
@@ -84,8 +80,12 @@ function loadSave(): SaveData {
     const stock = Object.fromEntries(Object.entries(parsed.stock || {}).filter(([grade,n]) =>
       /^[1-4]$/.test(grade) && Number.isSafeInteger(n) && n >= 0));
     return {
-      ...base, ...parsed,
-      version: 12,
+      ...base,
+      introSeen: parsed.introSeen ?? (parsed.quizDone===true || parsed.runs>0),
+      materials: parsed.materials ?? base.materials,
+      unlockedRing: parsed.unlockedRing ?? 0,
+      runs: parsed.runs ?? 0, wins: parsed.wins ?? 0,
+      version: 13,
       stock, encounters,
       // 旧存档只记得经过了哪里，不能据此推测已搜出哪些装备。
       searchFinds: Object.fromEntries(Object.entries(parsed.searchFinds || {})
@@ -145,27 +145,24 @@ function loadSave(): SaveData {
         }
         return out;
       })(),
-      upgrades: { ...base.upgrades, ...(parsed.upgrades || {}) },
+      upgrades: {
+        bag: parsed.upgrades?.bag ?? 0, vault: parsed.upgrades?.vault ?? 0,
+        rare: parsed.upgrades?.rare ?? 0, technique: parsed.upgrades?.technique ?? 0,
+      },
       stash: cleanItems(parsed.stash),
       vault: cleanItems(parsed.vault),
-      affixes: cleanAffixes(parsed.affixes),
-      initialAffixes: cleanAffixes(parsed.initialAffixes),
     };
   } catch {
     return defaultSave();
   }
 }
 
-export function saveGame(): void {
+export function saveGame(data:SaveData=G.save):boolean {
   try {
-    if(trialKey)sessionStorage.setItem(trialKey,JSON.stringify(G.save));
-    else localStorage.setItem(SAVE_KEY,JSON.stringify(G.save));
-  } catch { /* 不允许将临时副本回写到正式档。 */ }
-}
-
-export function resetSave(): void {
-  G.save = defaultSave();
-  saveGame();
+    if(trialKey)sessionStorage.setItem(trialKey,JSON.stringify(data));
+    else localStorage.setItem(progressKey,JSON.stringify(data));
+    return true;
+  } catch { return false; }
 }
 
 export function emptyEquipped(): Record<EquipSlot, ItemInstance | null> {
@@ -178,7 +175,7 @@ export function createEmptyRun(): RunState {
     hp: 0, maxHp: 0, mana: BASE.manaMax, maxMana: BASE.manaMax,
     ring: 0, maxRing: 0,
     bag: [], broughtUids: [], equipped: emptyEquipped(),
-    affixes: [], techniques: [], log: [], step: 0, pendingMp: 0, lastRoll: null,
+    techniques: [], log: [], step: 0, pendingMp: 0, lastRoll: null,
   };
 }
 
@@ -188,7 +185,6 @@ export const G: { save: SaveData; run: RunState } = {
 };
 
 // ---------------------------------------------------------------- 派生数值
-export function affixSlots(): number { return BASE.affixSlots + G.save.upgrades.affix; }
 export function vaultSlots(): number { return BASE.vaultSlots + G.save.upgrades.vault * 3; }
 /** 心法槽：初始 0（不能装备心法），每级「心法容量」+1 */
 export function techniqueSlots(): number {
@@ -215,52 +211,15 @@ export function bagCells(): number { return bagCols() * bagRows(); }
 /** 兼容旧调用：现在表示「背包总格数」而非「物品件数上限」 */
 export function bagSlots(): number { return bagCells(); }
 
-/** 词条种类随局外养成增加：初始答题解锁 3 个，每级「词条容量」再解锁 1 个 */
-export function availableAffixes(): string[] {
-  const owned = new Set(G.save.initialAffixes);
-  const extra = AFFIXES.filter(a => !owned.has(a.id));
-  return G.save.initialAffixes.concat(extra.slice(0, G.save.upgrades.affix).map(a => a.id));
-}
-
-export function activeAffixes(): AffixDef[] {
-  return G.run.active
-    ? G.run.affixes.map(id => AFFIX_MAP[id]).filter(Boolean)
-    : G.save.affixes.map(id => AFFIX_MAP[id]).filter(Boolean);
-}
-
 /** 本局生效的心法（局外装配、局内不可换），超出的槽位自动忽略 */
 export function activeTechniques(): TechniqueDef[] {
   const list = G.run.active ? G.run.techniques : G.save.techniques;
   return (list || []).slice(0, techniqueSlots()).map(id => TECHNIQUE_MAP[id]).filter(Boolean);
 }
 
-export interface Bonuses {
-  atk: number; shield: number; hp: number;
-  move: number; search: number;
-  extraDie: boolean; manaSave: boolean;
-}
-
-export function bonuses(): Bonuses {
-  const b: Bonuses = {
-    atk: G.save.upgrades.rare,
-    shield: 0,
-    hp: G.save.upgrades.rare * 2,
-    move: 0,
-    search: 0,
-    extraDie: false,
-    manaSave: false,
-  };
-  for (const a of activeAffixes()) {
-    const s = a.stats;
-    b.atk += s.atk || 0;
-    b.shield += s.shield || 0;
-    b.hp += s.hp || 0;
-    b.move += s.move || 0;
-    b.search += s.search || 0;
-    if (s.extraDie) b.extraDie = true;
-    if (s.manaSave) b.manaSave = true;
-  }
-  return b;
+export function startingHp(){return BASE.maxHp+2*G.save.upgrades.rare;}
+export function manaSaveChance(){
+  return equippedInstances().reduce((n,it)=>n+(defOf(it).qualityManaSave||0),0);
 }
 
 /** 本局当前穿在身上的装备（不含背包里的） */
@@ -274,7 +233,7 @@ export function equippedSlotOf(uid: string): EquipSlot | null {
   return null;
 }
 
-/** 用于强度匹配：装备 + 词条 + 稀有属性 */
+/** 用于强度匹配：装备与基础强度 */
 export function playerPower(): number {
   let p = BASE.basePower;
   const pool = G.run.active ? G.run.bag.concat(equippedInstances()) : G.save.stash.concat(G.save.vault);
@@ -282,7 +241,6 @@ export function playerPower(): number {
     const d = defOf(inst);
     if (d && d.kind === 'equipment') p += d.power || 0;
   }
-  for (const a of activeAffixes()) p += a.power;
   return p;
 }
 
@@ -290,7 +248,7 @@ export function rareShare(): number {
   return (G.save.upgrades.rare * BASE.rarePowerPerLevel) / playerPower();
 }
 
-export function upgradeCapReached(key: 'affix' | 'bag' | 'vault' | 'rare' | 'technique'): boolean {
+export function upgradeCapReached(key: 'bag' | 'vault' | 'rare' | 'technique'): boolean {
   if (key !== 'rare') return false;
   const def = UPGRADE_DEFS.find(u => u.key === key)!;
   if (G.save.upgrades.rare >= def.max) return true;
@@ -375,7 +333,7 @@ export function placeInBag(defId: string, uid?: string): ItemInstance | null {
 /** 营地与实际出发共用同一摆法。保险库件数、初始网格和穿戴后的扩容彼此独立。 */
 export function departurePlan(vault=G.save.vault){
   const cols=BAG.cols,rows=BAG.rows+G.save.upgrades.bag;
-  const source=vault.length?vault.slice(0,vaultSlots()):INITIAL_STASH.map((defId,i)=>({defId,uid:'initial-'+i}));
+  const source=vault.slice(0,vaultSlots());
   const plan=planBag([],source,cols,rows);
   return {...plan,cols,rows,left:[...plan.left,...vault.slice(vaultSlots())]};
 }

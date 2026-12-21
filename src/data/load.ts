@@ -117,6 +117,20 @@ function normalizeConfig(c: GameConfig): GameConfig {
   if (!any.balance) any.balance = {};
   if (typeof any.balance.techniqueSlots !== 'number') any.balance.techniqueSlots = 0;
   if (!Array.isArray(any.balance.upgradeDefs)) any.balance.upgradeDefs = [];
+  // 旧配置中的初始问答、词条及对应升级已停用。
+  delete any.affixes;
+  delete any.quiz;
+  delete any.balance.affixSlots;
+  any.balance.upgradeDefs=any.balance.upgradeDefs.filter((u:any)=>u?.key!=='affix');
+  // 仅替换旧版自带的文案，保留策划自定义名称、价格和用料。
+  for(const u of c.balance.upgradeDefs){
+    if(u?.key==='vault'){
+      const vault=defaults.balance.upgradeDefs.find(d=>d.key==='vault')!;
+      if(u.name==='保险库扩容')u.name=vault.name;
+      if(u.desc==='保险库格子 +3')u.desc=vault.desc;
+    }
+    if(u?.key==='rare'&&u.name==='稀有属性')u.name=defaults.balance.upgradeDefs.find(d=>d.key==='rare')!.name;
+  }
   if (!any.balance.upgradeDefs.some((u: any) => u?.key === 'technique')) {
     any.balance.upgradeDefs.push({
       key: 'technique', name: '心法容量', desc: '最大可装备心法数 +1（初始为 0）',
@@ -193,16 +207,7 @@ function normalizeConfig(c: GameConfig): GameConfig {
   if(oldSearch)any.balance.chestQualityByHits=[...defaultQuality];
   for(const it of any.items||[])delete it.searchNeed;
   for(const [index,ring] of (any.rings||[]).entries())ring.chestGradeMax??=chestCap(ring,index);
-  if(oldSearch){
-    migrateTaoyuanChests(c);
-    const gambler=any.affixes?.find((a:any)=>a.id==='gambler');
-    if(gambler?.desc==='行动时额外投 1 枚同类基础骰')gambler.desc='移动、斗法与检定额外投 1 枚基础骰。开箱骰数由箱子决定。';
-    const scout=any.affixes?.find((a:any)=>a.id==='scout');
-    if(scout?.stats?.search===1){
-      scout.stats.chestRerolls??=1;
-      if(scout.desc==='投出的搜集进度 +1')scout.desc='每箱可自选重骰 1 次。暗门与眼力检定 +1。';
-    }
-  }
+  if(oldSearch)migrateTaoyuanChests(c);
   // 早期自定义地图直接在地块存放物品，转成等价的候选库。
   const poolIds = new Set<string>(any.lootPools.map((p: any) => p?.id).filter(Boolean));
   // 旧草稿（v0.11.x）用 layer/lane 表示地图坐标；现在是纯位置 col（列）/ row（行），无层级语义。

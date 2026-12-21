@@ -5,13 +5,13 @@ import { collectionGains, rememberGear } from './collection';
 import { vaultExchange } from './equipment';
 import { play } from './presentation/audio';
 import {
-  BASE, BOARD, INITIAL_STASH, ITEM_MAP, QUIZ, RINGS, SLOT_LABEL, STYLE_MAP, TECHNIQUE_MAP, UPGRADE_DEFS, fleeCostOf,
+  BASE, BOARD, ITEM_MAP, RINGS, SLOT_LABEL, STYLE_MAP, TECHNIQUE_MAP, UPGRADE_DEFS, fleeCostOf,
 } from './config';
 import {
-  G, addLog, affixSlots, availableAffixes, bagCols, bagRows, bonuses, compactBag, consumeDoorCost, createEmptyRun, defOf,
-  departurePlan, equippedInstances, floorKey, floorPlan, placeInstanceInBag,
+  G, addLog, bagCols, bagRows, manaSaveChance, compactBag, consumeDoorCost, defOf,
+  departurePlan, floorKey, floorPlan, placeInstanceInBag,
   dropFromBag, equipFromBag, equippedSlotOf, hasDoorCost, makeItem, markDoorDiscovered, markDoorOpened,
-  markExplored, placeInBag, resetSave, saveGame, techniqueSlots, unequipSlot, vaultSlots,
+  markExplored, placeInBag, saveGame, techniqueSlots, unequipSlot, vaultSlots,
 } from './state';
 import {
   blockedOptions, canRollMove, combatDicePool, curTile, doorByKey, doorCostLabel, entryCost, instantiateBoard, linkBlocked, locationLabel,
@@ -34,7 +34,6 @@ import type {
   BoardLootItem, BoardTile, CombatState, DeathCause, EquipSlot, EventDef, FleeCheckState, RunState,
 } from './types';
 
-let quizAnswers: string[] = [];
 let combat: CombatState | null = null;
 let currentEvent: EventDef | null = null;
 let bossUnlockThisRun = 0;
@@ -145,13 +144,13 @@ function openReplaceBag(count: number): void {
 
 /**
  * 消耗灵力。灵力已经为 0 时，这次行动改为掉血 —— 直到死亡。
- * 拾荒与装备的省灵力概率相加，一次行动只判定一次。
+ * 装备的省灵力概率相加，一次行动只判定一次。
  */
 function spendMana(cost: number): { starved: boolean; dead: boolean } {
   const r = G.run;
   if (!r.active) return { starved: false, dead: false };
   if (cost===0 && r.mana>0) return { starved:false,dead:false };
-  const saveChance=(bonuses().manaSave?25:0)+equippedInstances().reduce((n,it)=>n+(defOf(it).qualityManaSave||0),0);
+  const saveChance=manaSaveChance();
   if (saveChance>0 && Math.random()*100 < saveChance) {
     addLog('这一手省下了灵力。', 'good');
     return { starved: false, dead: false };
@@ -194,11 +193,10 @@ function doMoveRoll(): void {
   const r = G.run;
 
   const { views, total, icons } = rollResource('move');
-  const bonus = bonuses().move;
-  const note = `= ${icons} 个 ➜ 图标 + ${BASE.moveRollBase}${bonus ? ` + ${bonus} 词条` : ''}`;
+  const note = `= ${icons} 个 ➜ 图标 + ${BASE.moveRollBase}`;
 
   UI.playDiceRoll({
-    type: 'move', views, total, label: icons?'移动力':bonus?'移动力（基础与词条）':'基础移动力',
+    type: 'move', views, total, label: icons?'移动力':'基础移动力',
     onDone: () => {
       if (!r.active || G.run!==r) return;
       UI.clearToast();
@@ -369,11 +367,11 @@ function doSearch(): void {
   if(target==='door'){
     // 暗门在本格搜空之后独立判定，仍然使用原有的眼力、基础值和累计进度。
     const d=pendingDiscoverDoor(t.id)!;
-    const {views,total,icons}=rollResource('search'),bonus=bonuses().search;
+    const {views,total,icons}=rollResource('search');
     UI.playDiceRoll({type:'search',views,total,label:'探查进度',onDone:()=>{
       if (!r.active||G.run!==r) return;
       r.lastRoll={type:'search',dice:views,total,found:[],
-        note:`= ${icons} 个 ⌕ 图标 + ${BASE.searchRollBase}${bonus ? ' + '+bonus+' 词条' : ''}`};
+        note:`= ${icons} 个 ⌕ 图标 + ${BASE.searchRollBase}`};
       d.discoverProgress+=total;
       if(d.discoverProgress>=d.searchNeed){
         d.discovered=true;
@@ -547,18 +545,6 @@ function resolveEventChoice(ev:EventDef,index:number,score?:number) {
 
 // ---------------------------------------------------------------- UI 回调
 const actions: UI.UIActions = {
-  onQuizPick(step, affix) {
-    quizAnswers[step] = affix;
-    if (step + 1 < QUIZ.length) { UI.showQuiz(step + 1); return; }
-    G.save.initialAffixes = [...quizAnswers];
-    G.save.affixes = [...quizAnswers];
-    G.save.quizDone = true;
-    G.save.stash = INITIAL_STASH.map(makeItem);
-    saveGame();
-    UI.showBase();
-    UI.refresh();
-  },
-
   onSelectRing(ring) {
     if(G.run.active||!RINGS[ring]||ring>G.save.unlockedRing)return;
     UI.campPage('travel');
@@ -568,7 +554,6 @@ const actions: UI.UIActions = {
 
   onStartRun(ring) {
     if(G.run.active||!RINGS[ring]||ring>G.save.unlockedRing)return;
-    if (!G.save.quizDone) { UI.showQuiz(0); return; }
     UI.clearLootTips();
     UI.closeModal();
     bossUnlockThisRun = 0;
@@ -585,7 +570,7 @@ const actions: UI.UIActions = {
     resizeAll();
     UI.refresh();
     UI.clearToast();
-    if(plan.left.length)UI.toast('留在营地 · '+plan.left.slice(0,3).map(i=>ITEM_MAP[i.defId]?.name).join('、')+(plan.left.length>3?'等':''));
+    if(plan.left.length)UI.toast('留在家中 · '+plan.left.slice(0,3).map(i=>ITEM_MAP[i.defId]?.name).join('、')+(plan.left.length>3?'等':''));
   },
 
   onStyleSelect(id) {
@@ -622,13 +607,13 @@ const actions: UI.UIActions = {
       G.save.stash.splice(idx, 1);
       G.save.vault.push(inst);
       const willPack=departurePlan().packed.some(v=>v.uid===uid);
-      UI.toast(`${d.name} 已入库 · ${willPack?'下局带入':'目前装不下，将留营'}`);
+      UI.toast(`${d.name} 已装入背包 · ${willPack?'下局带入':'目前装不下，将留在家中'}`);
     } else {
       const gain = d.kind === 'material' ? d.materialValue || 1 : Math.max(2, (d.power || 2) * 2);
       if(!confirmed){UI.showRecycle(uid,d.name,gain);return;}
       G.save.materials += gain;
       G.save.stash.splice(idx, 1);
-      UI.toast(`保险库已满，${d.name} 折算为 ${gain} 材料`);
+      UI.toast(`随身背包已满，${d.name} 折算为 ${gain} 材料`);
     }
     saveGame(); UI.showBase(); UI.refresh();
   },
@@ -647,8 +632,8 @@ const actions: UI.UIActions = {
     G.save.stash=change.stash;
     saveGame();UI.showBase();UI.refresh();
     play('select');
-    const line=change.plan.packed.some(it=>it.uid===uid)?'下局带入':'本次留营';
-    UI.toast(`${defOf(change.out).name} 已回仓 · ${defOf(change.incoming).name}${line}`);
+    const line=change.plan.packed.some(it=>it.uid===uid)?'下局带入':'本次留在家中';
+    UI.toast(`${defOf(change.out).name} 已放回储物箱 · ${defOf(change.incoming).name}${line}`);
   },
 
   onPackFirst(uid) {
@@ -670,7 +655,7 @@ const actions: UI.UIActions = {
     G.save.vault.splice(idx, 1);
     G.save.stash.push(inst);
     saveGame(); UI.showBase(); UI.refresh();
-    UI.toast('已从保险库取出');
+    UI.toast('已放回储物箱');
   },
 
   onDropItem(uid, target) {
@@ -744,28 +729,8 @@ const actions: UI.UIActions = {
     UI.refresh();
   },
 
-  onAffixClick(id) {
-    const list = G.run.active ? G.run.affixes : G.save.affixes;
-    if (!availableAffixes().includes(id)) return;
-    const i = list.indexOf(id);
-    if (i >= 0) list.splice(i, 1);
-    else {
-      if (list.length >= affixSlots()) { UI.toast(`词条容量已满（${affixSlots()}）`); return; }
-      list.push(id);
-    }
-    if (G.run.active) {
-      const b = bonuses();
-      const newMax = BASE.maxHp + b.hp;
-      G.run.maxHp = newMax;
-      G.run.hp = Math.min(G.run.hp, newMax);
-      UI.refresh();
-    } else {
-      saveGame(); UI.showBase(); UI.refresh();
-    }
-  },
-
   onTechniqueClick(id) {
-    if (G.run.active) { UI.toast('心法要在营地里装配，进图后不可更换'); return; }
+    if (G.run.active) { UI.toast('心法要在房间里装配，进图后不可更换'); return; }
     const list = G.save.techniques;
     if (!TECHNIQUE_MAP[id]) return;
     const i = list.indexOf(id);
@@ -888,15 +853,15 @@ const actions: UI.UIActions = {
   },
 
   onOpenBase(section) {
-    if (G.run.active) { UI.toast('先撤离，才能回营地'); return; }
-    UI.campPage(section==='journal'?'journal':'travel');
+    if (G.run.active) { UI.toast('先撤离，才能回房间'); return; }
+    UI.campPage(section==='journal'?'journal':'room');
     UI.showBase();
     UI.refresh();
   },
 
   onOpenBag() {
     if (UI.isRolling() || isTraveling() || modalOpen()) return;
-    if (!G.run.active) { UI.toast('先在「局外 · 营地」配置，进图后打开背包'); return; }
+    if (!G.run.active) { UI.toast('可在房间的储物箱整理背包'); return; }
     if (combat || fleeCheck || currentEvent) { UI.toast('先处理眼前的战斗 / 事件'); return; }
     UI.showBag();
   },
@@ -924,22 +889,6 @@ const actions: UI.UIActions = {
 
   onRetryPickup() { retryPickup(); },
 
-  onReset() {
-    resetSave();
-    quizAnswers = [];
-    G.run = createEmptyRun();
-    G.save.stash = [];
-    bossUnlockThisRun = 0;
-    combat = null; fleeCheck = null; currentEvent=null;
-    UI.campPage('travel');
-    saveGame();
-    UI.setSelectedRing(0);
-    focusPlayer();
-    UI.showQuiz(0);
-    UI.refresh();
-  },
-
-  onShowSpec() { UI.showSpec(); },
   onFocus() { focusPlayer(); UI.refresh(); UI.toast('镜头回到角色'); },
 };
 
@@ -1029,7 +978,7 @@ function boot(): void {
   focusPlayer();
   UI.refresh();
   startRenderLoop();
-  if (!G.save.quizDone) UI.showQuiz(0);
+  if (!G.save.introSeen) UI.startStory();
   else UI.showBase();
 }
 

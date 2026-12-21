@@ -11,7 +11,13 @@ function chestFrame(state:'open'|'closed'){
 export const catalog = {...sheet.files,
   'props/chest-closed':chestFrame('closed'),'props/chest-open':chestFrame('open')};
 export const catalogKeys = Object.keys(catalog) as ArtKey[];
+export const roomArt = {
+  wide:'art/scenes/taoyuan/room-b-paper.webp',
+  square:'art/scenes/taoyuan/room-b-paper-square.webp',
+  portrait:'art/scenes/taoyuan/room-b-paper-mobile.webp',
+};
 export const builtIn = new Set([...catalogKeys.flatMap(k => [sheet.files[k].path,catalog[k].path]), ...Object.keys(castSheets),
+  ...Object.values(roomArt),
   ...weapons.flatMap(kind=>[weaponPath(kind),weaponPath(kind,true)])]);
 export const tileKeys: ArtKey[] = ['tiles/01-blossom','tiles/02-dew','tiles/03-grass','tiles/04-cloud'];
 const oldTiles = /^(?:art\/tiles\/(?:cangjing|guanghan|guanxing|huangquan|kunlun|leijie|longgong|taoyuan|xianshi|xiaoleiyin)\.png)$/;

@@ -1,8 +1,8 @@
 import { CONFIG, activeMap } from './data/load';
 import { registerChestQualities } from './data/chestRules';
-import type { GameConfig } from './data/types';
+import type { GameConfig, UpgradeDefData } from './data/types';
 import type {
-  ItemDef, AffixDef, EnemyDef, EventDef, RingDef, EquipSlot, DiceDef,
+  ItemDef, EnemyDef, EventDef, RingDef, EquipSlot, DiceDef,
   DiceColorDef, DiceFace, DiceType, FaceKind, TechniqueDef, LootPoolDef, StyleDef,
 } from './types';
 
@@ -112,10 +112,6 @@ export const ITEM_MAP: Record<string, ItemDef> = Object.fromEntries(ITEMS.map(i 
 registerChestQualities(ITEMS,ITEM_MAP,DICE_MAP,CONFIG.balance.qualityManaSave);
 export const MANA_PILL = 'mana_pill';
 
-export const AFFIXES: AffixDef[] = CONFIG.affixes;
-export const AFFIX_MAP: Record<string, AffixDef> = Object.fromEntries(AFFIXES.map(a => [a.id, a]));
-export const QUIZ = CONFIG.quiz;
-
 export const ENEMIES: EnemyDef[] = CONFIG.enemies;
 export const ENEMY_MAP: Record<string, EnemyDef> = Object.fromEntries(ENEMIES.map(e => [e.id, e]));
 export const GHOSTS = CONFIG.ghosts;
@@ -133,7 +129,7 @@ export function fleeCostOf(tier: number): number {
 
 export const UPGRADE_DEFS: {
   needs?: {grade:number; count:number}[];
-  key: 'affix' | 'bag' | 'vault' | 'rare' | 'technique';
+  key: UpgradeDefData['key'];
   name: string; desc: string; max: number; cost: (lv: number) => number;
 }[] = BASE.upgradeDefs.map(u => ({
   key: u.key, name: u.name, desc: u.desc, max: u.max,

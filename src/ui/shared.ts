@@ -3,7 +3,7 @@ import { itemSign } from '../art/itemSigns';
 import { lootLights } from '../art/lootLight';
 import { artSrc } from '../art/resolve';
 import type { ArtKey } from '../art/refs';
-import { G, bagCells, bagUsedCells, bonuses } from '../state';
+import { G, bagCells, bagUsedCells, manaSaveChance } from '../state';
 import type { ItemDef, StyleRank } from '../types';
 
 export const $=(id:string)=>document.getElementById(id)!;
@@ -30,7 +30,7 @@ export function wornStyle({def,pieces,limit}:StyleRank) {
 export function actionPrice(cost:number) {
   if(G.run.active&&G.run.mana<=0){
     const dmg=BASE.manaStarveDamage;
-    return `<span class="hazard">${bonuses().manaSave?'可能':''}耗 ${dmg} 气血${G.run.hp<=dmg?' · 危险':''}</span>`;
+    return `<span class="hazard">${manaSaveChance()?'可能':''}耗 ${dmg} 气血${G.run.hp<=dmg?' · 危险':''}</span>`;
   }
   return cost?`${cost} 灵力`:'不耗灵力';
 }
