@@ -1,11 +1,35 @@
-import { BARE_DICE, EQUIP_SLOTS, ITEM_MAP, diceByIds } from './config';
-import { G, defOf, departurePlan, equippedInstances } from './state';
+import { BAG, BARE_DICE, EQUIP_SLOTS, ITEM_MAP, diceByIds } from './config';
+import { G, defOf, equippedInstances, makeItem } from './state';
+import { groupStackEntries } from './stacks';
+import { planBag } from './packing';
 import { combatDicePool, curTile, dicePool } from './board';
 import { chestDice } from './chestRoll';
 import { chestTiers } from './data/chestRules';
 import { unopened } from './loot';
 import { styleRanks } from './progression';
-import type { ChestTier, ItemDef, ItemInstance } from './types';
+import type { ChestTier, ItemDef, ItemInstance, RunState } from './types';
+
+/** 只按基础行囊试装。预览按格显示，出发时按实物 uid 从家中取走食物。 */
+export function departurePlan(vault=G.save.vault) {
+  const cols=BAG.cols, rows=BAG.rows+G.save.upgrades.bag;
+  const groups=groupStackEntries(vault);
+  const plan=planBag([],groups.map(g=>g.item),cols,rows);
+  const heads=new Set(plan.packed.map(it=>it.uid));
+  const packedUids=groups.filter(g=>heads.has(g.item.uid)).flatMap(g=>g.uids);
+  return {...plan,cols,rows,packedUids};
+}
+
+/** 只给实际带入的装备保险，带出的食物当场扣除，撤离按剩余实物入库。 */
+export function launchInventory(run:RunState) {
+  const plan=departurePlan();
+  run.bag=plan.packed.map(({defId,x,y,stack})=>({...makeItem(defId),x,y,...(stack?{stack:[...stack]}:{})}));
+  const insured=run.bag.filter(i=>defOf(i).kind==='equipment');
+  run.broughtUids=insured.map(i=>i.uid);
+  run.broughtIds=insured.map(i=>i.defId);
+  const packed=new Set(plan.packedUids);
+  G.save.vault=G.save.vault.filter(i=>!packed.has(i.uid)||defOf(i).kind==='equipment');
+  return plan;
+}
 
 /** 营地只试穿实际带入的每栏首件。局内严格按已穿戴的实物计算。 */
 export function fittingRoom(packed?:ItemInstance[]) {
@@ -69,7 +93,7 @@ export function stockRows(stash:ItemInstance[],filter:StoreFilter) {
   const rows=new Map<string,{it:ItemInstance;n:number}>();
   for(const it of stash) {
     const d=ITEM_MAP[it.defId];
-    if(!d || (filter.slot&&d.slot!==filter.slot) || (filter.style&&d.styleId!==filter.style)
+    if(!d || (filter.slot==='food'?d.kind!=='consumable':filter.slot&&d.slot!==filter.slot) || (filter.style&&d.styleId!==filter.style)
       || (filter.exclusive&&!d.exclusiveEventId))continue;
     const row=rows.get(d.id);
     if(row)row.n++;

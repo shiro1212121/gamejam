@@ -123,22 +123,8 @@ function normalizeConfig(c: GameConfig): GameConfig {
   delete any.affixes;
   delete any.quiz;
   delete any.balance.affixSlots;
+  delete any.balance.manaPillRestore;
   any.balance.upgradeDefs=any.balance.upgradeDefs.filter((u:any)=>u?.key!=='affix');
-  // 仅替换旧版自带的文案，保留策划自定义名称、价格和用料。
-  for(const u of c.balance.upgradeDefs){
-    if(u?.key==='vault'){
-      const vault=defaults.balance.upgradeDefs.find(d=>d.key==='vault')!;
-      if(u.name==='保险库扩容')u.name=vault.name;
-      if(u.desc==='保险库格子 +3')u.desc=vault.desc;
-    }
-    if(u?.key==='rare'&&u.name==='稀有属性')u.name=defaults.balance.upgradeDefs.find(d=>d.key==='rare')!.name;
-  }
-  if (!any.balance.upgradeDefs.some((u: any) => u?.key === 'technique')) {
-    any.balance.upgradeDefs.push({
-      key: 'technique', name: '心法容量', desc: '最大可装备心法数 +1（初始为 0）',
-      max: 3, costBase: 12, costStep: 9,
-    });
-  }
   const colorIds = new Set<string>(any.diceColors.map((x: any) => x?.id));
   // 新数据的流派色只来自显式着色，不能把徒手骰和空面染成首行的流派。
   const explicit = any.styles?.length > 0;
@@ -265,7 +251,49 @@ function normalizeConfig(c: GameConfig): GameConfig {
   migrateExpedition(c,reference);
   migrateKeys(c,defaults as GameConfig);
   migrateMomentum(c,defaults as GameConfig);
+  migrateTrainingConfig(c);
   return c;
+}
+
+/** 旧草稿只有线性价格和单一门槛。替换旧制内容，保留个性化地图与剧情。 */
+function migrateTrainingConfig(c:GameConfig) {
+  const old=c.balance.upgradeDefs as unknown as {key:string;costBase?:number}[];
+  const source=defaults as GameConfig;
+  const legacy=!old.length||old.some(x=>x.key==='vault'||x.costBase!=null);
+  const copy=<T>(v:T):T=>JSON.parse(JSON.stringify(v));
+  for(const it of c.items||[])delete (it as any).upgradeTo;
+  for(const m of c.maps||[]){
+    delete (m as any).forgeCosts;
+    delete (m as any).rareAttackLimit;
+  }
+  if(!legacy)return;
+  c.balance.upgradeDefs=copy(source.balance.upgradeDefs);
+  const sweet=c.items.find(i=>i.id==='mana_pill');
+  if(sweet?.name==='灵力丹')sweet.name='薄荷凉糖';
+  const candyPool=c.lootPools.find(p=>p.id==='ty_get_灵力丹');
+  if(candyPool?.name==='灵力丹')candyPool.name='含在嘴里的那块糖';
+  delete (c.balance as any).rarePowerPerLevel;
+  delete (c.balance as any).rareShareCap;
+  for(const d of source.items.filter(i=>i.recipe)){
+    if(!c.items.some(it=>it.id===d.id))c.items.push(copy(d));
+  }
+  const pearl=c.items.find(i=>i.id==='ty_pearl');
+  if(pearl){pearl.refine=true;pearl.materialValue=0;}
+  const map=c.maps.find(m=>m.id==='taoyuan');
+  if(!map)return;
+  const shipped=source.maps.find(m=>m.id===map.id);
+  for(const tile of map.tiles){
+    const ref=shipped.tiles.find(t=>t.id===tile.id);
+    if(!ref)continue;
+    if(tile.ring&&(tile.moveCost??1)===(['b14','c10'].includes(tile.id)?2:1))tile.moveCost=ref.moveCost;
+    if(tile.id==='c15')tile.lootRolls=tile.lootRolls.filter(r=>r.poolId!=='ty_get_ty_pearl');
+    if(tile.id==='b21'&&!tile.rewardRolls?.some(r=>r.poolId==='ty_get_ty_pearl'))
+      (tile.rewardRolls??=[]).push(copy(ref.rewardRolls.find(r=>r.poolId==='ty_get_ty_pearl')));
+  }
+  for(const e of c.events)for(const opt of e.options)if(opt.items?.includes('ty_pearl')){
+    opt.items=opt.items.map(id=>id==='ty_pearl'?'ty_star':id);
+    if(opt.reply)opt.reply=opt.reply.replace('两粒桃核','两片月亮').replace('一颗桃核','一弯月牙');
+  }
 }
 
 /** 返回干净的副本：编辑器会直接 mutate config，绝不能让它改到随包默认对象 */

@@ -1,6 +1,7 @@
 import { EQUIP_SLOTS, ITEM_MAP, ITEMS, SLOT_LABEL, STYLES } from '../config';
-import { defaultFilter, stockRows, fittingRoom } from '../equipment';
-import { G, bagUsedCells, departurePlan, vaultSlots } from '../state';
+import { defaultFilter, stockRows, fittingRoom, type departurePlan } from '../equipment';
+import { G, bagUsedCells } from '../state';
+import { stackCount } from '../stacks';
 import { artImg, bagMeter, emblem, esc } from './shared';
 import { inventoryTitle, carryGrid, stackCard, equipmentSlots, closeButton } from './inventory';
 
@@ -16,7 +17,7 @@ export function filterStore(key:string,value='') {
 function filters() {
   const option=(v:string,title:string,current:string)=>`<option value="${esc(v)}" ${current===v?'selected':''}>${esc(title)}</option>`;
   return `<div class="store-filters">
-    <select data-filter="slot" aria-label="按部位筛选"><option value="">部位</option>${EQUIP_SLOTS.map(id=>option(id,SLOT_LABEL[id],filter.slot)).join('')}</select>
+    <select data-filter="slot" aria-label="按部位或食物筛选"><option value="">全部</option>${EQUIP_SLOTS.map(id=>option(id,SLOT_LABEL[id],filter.slot)).join('')}${option('food','食物',filter.slot)}</select>
     ${STYLES.length?`<select data-filter="style" aria-label="按流派筛选"><option value="">流派</option>${STYLES.map(s=>option(s.id,s.name,filter.style)).join('')}</select>`:''}
     ${ITEMS.some(d=>d.exclusiveEventId)?`<button data-act="filter" data-val="exclusive" aria-pressed="${filter.exclusive}" aria-label="事件专属"><span>事件</span>专属</button>`:''}
     <button data-act="filter" data-val="highest" aria-pressed="${filter.highest}" aria-label="高阶优先">高阶<span>优先</span></button>
@@ -32,9 +33,9 @@ function storage(){
     ${stash.length?filters():''}
     <div class="kit-scroll">
       ${rows.length?`<div class="kit-catalog">${rows.map(({it,n})=>stackCard(ITEM_MAP[it.defId],n,'stash',it.uid)).join('')}</div>`:
-      `<div class="empty-catalog">${artImg('props/chest-open')}${stash.length?'没有符合筛选的物品':'撤离带回的装备会放在这里'}</div>`}
+      `<div class="empty-catalog">${artImg('props/chest-open')}${stash.length?'没有符合筛选的物品':'撤离带回的装备和食物会放在这里'}</div>`}
     </div>
-    <footer class="kit-foot"><span>${emblem('coin')}材料 <b>${G.save.materials}</b></span>
+    <footer class="kit-foot"><span>${emblem('coin')}灵钱 <b>${G.save.materials}</b></span>
       ${STYLES.length?'<button class="text-btn" data-act="camp-tab" data-val="styles">搜集偏好 ›</button>':''}
     </footer>
   </section>`;
@@ -42,24 +43,25 @@ function storage(){
 
 export function wardrobe(plan:ReturnType<typeof departurePlan>,solo:boolean,edition:string) {
   const {packed,left,cols,rows}=plan,{vault}=G.save;
-  const full=vault.length>=vaultSlots();
+  const used=bagUsedCells(packed);
   return `<section id="camp" class="kit-screen ${solo?'kit-solo':'kit-pair'}" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="camp-heading">
     <section data-drop="vault" class="kit-panel pack-panel">
       ${inventoryTitle(true,solo)}
       <div class="kit-scroll">
-        <div class="kit-section"><h3>装备预览</h3></div>
+        <div class="kit-section"><h3>装备预览</h3>
+          <button class="text-btn" data-act="camp-tab" data-val="meals">制作与携带食物 ›</button></div>
         ${equipmentSlots(fittingRoom(packed),false)}
         <div class="kit-section load-line">
-          <h3>本次带入 ${packed.length} 件</h3>${bagMeter(bagUsedCells(packed),cols*rows)}
+          <h3>占用 ${used} / ${cols*rows} 格</h3>${bagMeter(used,cols*rows)}
           ${solo?'<button class="text-btn" data-act="camp-tab" data-val="gear">打开仓库 ›</button>':
             vault.length?'<button class="btn tiny" data-act="store-all">全部存入</button>':''}
         </div>
         ${carryGrid(packed,cols,rows,false)}
         ${left.length?`<section class="kit-leftovers"><strong>空间不足 · 留在家中</strong>
-          ${left.map(it=>`<div>${stackCard(ITEM_MAP[it.defId],1,'vault',it.uid)}
+          ${left.map(it=>`<div>${stackCard(ITEM_MAP[it.defId],stackCount(it),'vault',it.uid)}
             ${vault[0]?.uid===it.uid?'暂时放不下':`<button class="text-btn" data-act="pack-first" data-val="${esc(it.uid)}">优先带这件</button>`}</div>`).join('')}
         </section>`:''}
-        ${full?'<div class="kit-warning">件数已满，可先存回仓库或替换同部位装备。</div>':''}
+        ${left.length?'<div class="kit-warning">出发按基础行囊排布。进图穿上背包后才会扩容。</div>':''}
         ${edition}
       </div>
     </section>

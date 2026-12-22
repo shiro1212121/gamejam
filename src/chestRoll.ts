@@ -1,7 +1,7 @@
 import { BARE_DICE, BASE } from './config';
-import { equippedDice, rollIconDice } from './board';
+import { dicePool, equippedDice, resourceBase, rollIconDice } from './board';
 import { chestTiers } from './data/chestRules';
-import { activeTechniques, defOf, equippedInstances } from './state';
+import { G } from './state';
 import type { ChestTier, DiceDef, RollDieView } from './types';
 
 /** 箱子固定骰位。装备替换基础骰，不增加骰数，优先用搜集面较多的装备骰。 */
@@ -14,29 +14,34 @@ export function chestDice(tier:ChestTier,gear=equippedDice()):DiceDef[]{
 }
 
 export function chestRetries():number {
-  const effects=[...activeTechniques(),...equippedInstances().map(defOf)];
-  return effects.reduce((n,d)=>n+(d?.chestRerolls||0),0);
+  return G.run.active ? G.run.searchRetries||0 : 0;
 }
 
-/** 一次搜集只认最终向上的搜集面。重投覆盖指定骰位，没选中的骰子连面索引也保持原样。 */
-export class ChestRoll {
-  private readonly dice:DiceDef[];
-  readonly views:RollDieView[];
-  remaining=chestRetries();
+/** 宝箱、暗门和奇遇共用本趟翻找次数。每次判定锁定整组骰（含借骰），最多重投一次。 */
+export class SearchRoll {
+  private readonly run=G.run;
+  views:RollDieView[];
   used=0;
-  constructor(readonly tier:ChestTier){
-    this.dice=chestDice(tier);
+  constructor(private readonly dice=dicePool('search')){
     this.views=rollIconDice(this.dice,'search').views;
   }
   get hits(){return this.views.filter(d=>d.hit).length;}
-  get quality(){return BASE.chestQualityByHits[this.hits];}
+  get total(){return resourceBase('search')+this.hits;}
+  get remaining(){return this.used||this.run!==G.run ? 0 : chestRetries();}
 
-  reroll(indices:ReadonlySet<number>){
-    if(!this.remaining||!indices.size)return false;
-    for(const i of indices)if(!Number.isInteger(i)||!this.dice[i])return false;
-    for(const i of indices)this.views[i]=rollIconDice([this.dice[i]],'search').views[0];
-    this.remaining--;
+  reroll(){
+    const remaining=this.remaining;
+    if(!remaining)return false;
+    this.run.searchRetries=remaining-1;
     this.used++;
+    this.views=rollIconDice(this.dice,'search').views;
     return true;
   }
+}
+
+/** 宝箱只按最终命中数定品质，不加暗门和奇遇的基础眼力。 */
+export class ChestRoll extends SearchRoll {
+  constructor(readonly tier:ChestTier){super(chestDice(tier));}
+  get total(){return this.hits;}
+  get quality(){return BASE.chestQualityByHits[this.hits];}
 }

@@ -36,9 +36,10 @@ function tasks({all,watched,serials}:ReturnType<typeof journalEntries>) {
   const upgrades=UPGRADE_DEFS.filter(u=>u.max>0);
   if(upgrades.length){
     const levels=upgrades.reduce((n,u)=>n+(s.upgrades[u.key]||0),0);
+    const maximum=upgrades.reduce((n,u)=>n+u.max,0);
     list.push({
       icon:'dice/jade-atk', name:'小试身手', done:levels>0,
-      detail:levels?`已在稻草人处强化 ${levels} 次。`:'在房间里找稻草人，完成一次强化。',
+      detail:levels?`稻草人修行已完成 ${levels} / ${maximum} 级。`:'在房间里找稻草人，完成一次强化。',
       link:['camp-tab','practice','去强化'],
     });
   }

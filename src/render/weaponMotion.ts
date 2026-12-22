@@ -12,7 +12,7 @@ export interface Aim {x:number;y:number;at:number;finish:number}
 
 /** 用真实盾面或身体作落点。远程人物只迈半步，近战剑尖随接触点停住。 */
 export function weaponMotion(kind:Weapon,b:Beat,home:number,H:number,aim:Aim,
-  guarding:boolean,hurt:boolean,impact:number):Motion {
+  guarding:boolean,hurt:boolean):Motion {
   const {phase,p}=b;
   const pose:Motion={action:'idle',x:home,lift:0,lean:0};
   if(phase==='throw'||phase==='follow'||phase==='reroll'){
@@ -32,11 +32,10 @@ export function weaponMotion(kind:Weapon,b:Beat,home:number,H:number,aim:Aim,
     }
     pose.lean=-.042*Math.sin(pi*unit(p/fire))+.034*Math.sin(pi*unit((p-fire)/.34));
   }else if(hurt){
-    pose.action='hit';pose.lean=-impact*.061;pose.lift=H*.066*impact;
-    pose.x-=H*.05*impact;
+    pose.action='hit';
   }else if(guarding){
     pose.action='guard';
-    pose.lean=phase==='brace'?.035*Math.sin(pi*p):-impact*.033;
+    pose.lean=phase==='brace'?.035*Math.sin(pi*p):0;
   }
   // 竖屏左边距至少留出发梢、飘带和受击后仰的位置。
   pose.x=Math.max(pose.x,H*.58);
@@ -116,7 +115,8 @@ export function weaponEffect(c:Ctx,kind:Weapon,m:Motion,ground:number,H:number,a
   }else if(m.action==='attack'){
     c.globalAlpha=fade;
     if(kind==='sword'){
-      const length=H*(.27+.84*Math.sin(pi*unit((p-fire)/.47)));
+      // 光尾收在剑柄前，不横穿少女的眼睛。
+      const length=H*(.13+.158*Math.sin(pi*unit((p-fire)/.47)));
       for(let i=-1;i<=1;i++){
         const lineY=sy+i*.063*H;
         const g=c.createLinearGradient(sx-length,0,sx,0);

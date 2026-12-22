@@ -70,4 +70,9 @@ kbd{font-family:inherit;font-weight:700;font-size:.73em;line-height:1;color:inhe
   background:#27283eec;border:2px solid var(--paper);border-radius:22px;box-shadow:0 3px 0 #3d31398c;transition:opacity .14s,transform .14s
 }
 #stage-toast.show{opacity:1;transform:translate(-50%,0)}
+#retry-save{
+  position:fixed;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:120;
+  width:max-content;max-width:94vw;padding:6px 14px;font:inherit;font-size:13px;line-height:1.45;font-weight:700;
+  color:#fff9df;background:#862f23;border:2px solid var(--paper);border-radius:20px;cursor:pointer
+}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important}}

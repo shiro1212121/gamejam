@@ -3,7 +3,8 @@ import { DICE_COLOR_MAP, DICE_FACE_ART, FACE_LABEL, faceKindOfGlyph } from '../c
 import { castPose } from '../render';
 import type { SearchFinds } from './loot';
 import { treasureRoll } from './treasure';
-import type { ChestRoll } from '../chestRoll';
+import { chooseDice } from './reroll';
+import type { ChestRoll, SearchRoll } from '../chestRoll';
 import { artImg, esc, safeColor, userImage, $ } from './shared';
 import type { ArtKey } from '../art/refs';
 import type { DiceFace, FaceKind, FaceResult, RollDieView } from '../types';
@@ -69,6 +70,8 @@ export const shortMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduc
 export interface DiceRollAnim {
   type:'move'|'search'|'flee';
   views:RollDieView[];total:number;label:string;onDone:()=>void;
+  supplement?:boolean;
+  check?:{session:SearchRoll;need:number};
   chest?:ChestRoll;
   collect?:()=>SearchFinds;
 }
@@ -93,20 +96,32 @@ export function playDiceRoll(o:DiceRollAnim){
     });
     return;
   }
-  const label=o.type==='move'?'投移动骰':o.type==='flee'?'投骰绕行':'投搜集骰';
-  const displayCount=Math.max(1,o.views.length),d=Math.min(displayCount-1,6)*37;
-  host.innerHTML=`<div class="roll-stage${o.type==='search'?'':' move-faces'}" style="--count:${displayCount};--wait:${590+d}ms">
-    <div class="roll-name">${label}</div>
-    <div class="roll-dice">${o.views.map(resourceCube).join('')}</div>
-    <div id="roll-total" class="roll-total">${esc(o.label)} <b>+${o.total}</b></div>
-    <small>点击跳过</small>
-  </div>`;
-  tossSound();
-  if(o.type!=='flee')castPose(true);
-  const timer=window.setTimeout(skipDiceRoll,shortMotion()?190:895+d);
-  active=()=>{
-    cancelToss(true);
-    window.clearTimeout(timer);castPose(false);
-    done();
+  const face=(d:RollDieView)=>settled(resourceFace(d));
+  const toss=()=>{
+    host.classList.remove('choosing');
+    const session=o.check?.session,views=session?.views??o.views,total=session?.total??o.total;
+    const label=o.type==='move'?'投移动骰':o.type==='flee'?'投骰绕行':session?.used?'整组重骰':'投搜集骰';
+    const displayCount=Math.max(1,views.length),d=Math.min(displayCount-1,6)*37;
+    host.innerHTML=`<div class="roll-stage${o.type==='search'?'':' move-faces'}${o.supplement?' supplement':''}" style="--count:${displayCount};--wait:${590+d}ms">
+      ${o.supplement?'':`<div class="roll-name">${label}</div>`}
+      <div class="roll-dice">${views.map(o.supplement?face:resourceCube).join('')}</div>
+      <div id="roll-total" class="roll-total">${esc(o.label)} <b>+${total}</b></div>
+      ${o.supplement?'':'<small>点击跳过</small>'}
+    </div>`;
+    tossSound();
+    if(o.type!=='flee')castPose(true);
+    const timer=window.setTimeout(skipDiceRoll,o.supplement||shortMotion()?190:895+d);
+    active=()=>{
+      cancelToss(true);
+      window.clearTimeout(timer);castPose(false);
+      if(!o.check||!session?.remaining){done();return;}
+      active=()=>{}; // 跳过动画不能替玩家确认搜集结果
+      host.classList.add('choosing');
+      const panel=chooseDice(session,face,retry=>retry?toss():done(),{label:o.label,need:o.check.need});
+      host.replaceChildren(panel);
+      panel.tabIndex=-1;
+      panel.focus({preventScroll:true});
+    };
   };
+  toss();
 }

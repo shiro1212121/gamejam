@@ -7,6 +7,9 @@ import { choiceList, doorAt, drawMap, pickAt } from './render/map';
 import { drawMini, miniTransform } from './render/minimap';
 import { heldWeapon } from './art/held';
 import { drawActor } from './render/actor';
+import { ARRIVAL_MS, LAND_MS } from './render/arrival';
+import { Playback } from './presentation/playback';
+import { playLaunch } from './presentation/audio';
 import type { BoardTile } from './types';
 
 export { view };
@@ -156,8 +159,28 @@ function bindCamera(): void {
 }
 
 
-export function isTraveling(){return !!travel;}
+const arrival=new Playback();
+let arrivalMs:number|undefined;
+/** 角色已经在起点。飞入只接管绘制与输入，不产生第二次落格或出发。 */
+export function launchIntoMap(done:()=>void){
+  if(reduced())return;
+  const hud=document.getElementById('hud')!;
+  hud.inert=true;
+  let landed=false;
+  playLaunch('kick');
+  arrival.run(ARRIVAL_MS,t=>{
+    if(!landed&&t>=LAND_MS){landed=true;playLaunch('land');}
+    arrivalMs=t;
+    renderWorld();
+  },()=>{
+    arrivalMs=undefined;
+    hud.inert=false;
+    done();
+  });
+}
+export function isTraveling(){return !!travel||arrival.playing;}
 export function finishTravel(){
+  if(arrival.playing){arrival.skip();return;}
   const old=travel;
   if(!old)return;
   travel=null;window.clearTimeout(travelTimer);
@@ -190,7 +213,7 @@ export function renderWorld(){
     const goal=followPoint(travel.to);
     view.camX=mix(travel.cam.x,goal.x,k);view.camY=mix(travel.cam.y,goal.y,k);
   }else if(r.active&&!view.free&&r.board.length)focusPlayer();
-  drawMap(wctx,{pos,yaw:angle,lift,running,casting,gathering,opening:now<openingUntil},now*.001,reduced());
+  drawMap(wctx,{pos,yaw:angle,lift,running,casting,gathering,opening:now<openingUntil,arrivalMs},now*.001,reduced());
   document.getElementById('btn-focus')?.classList.toggle('show',isPlayerOffscreen());
 }
 export function renderMinimap(){if(mctx&&miniW&&miniH)drawMini(mctx,miniW,miniH);}
@@ -209,6 +232,7 @@ export function renderAll(){
 export function startRenderLoop(){
   let prev=0,rev=-1;
   const tick=(now:number)=>{
+    if(arrival.playing){requestAnimationFrame(tick);return;}
     if(travel && now>=travel.t+travel.duration)finishTravel();
     const loaded=imageRevision()!==rev;
     if(loaded || dirty || travel || (G.run.active&&!gathering&&now-prev>(reduced()?300:48)&&!document.getElementById('modal-root')?.childElementCount)){

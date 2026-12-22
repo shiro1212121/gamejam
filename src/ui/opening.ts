@@ -1,21 +1,31 @@
 import { assetUrl } from '../config';
-import { soundEnabled, toggleSound } from '../presentation/audio';
+import { activateSound, soundEnabled, toggleSound } from '../presentation/audio';
 
 /** 独立模态层让重播保留房间的键盘焦点。 */
 export function playOpening(done:()=>void){
   const dialog=document.createElement('dialog');
   dialog.className='opening';
   dialog.setAttribute('aria-label','开场动画');
+  dialog.setAttribute('aria-description','点击画面或按 Tab 显示控制按钮，按 Esc 跳过。');
   dialog.innerHTML=`
     <video playsinline disablepictureinpicture aria-label="吾乃绝世剑仙"></video>
-    <button class="opening-play btn" hidden>播放开场</button>
-    <div class="opening-actions">
-      <button class="opening-sound"></button>
-      <button class="opening-skip" aria-keyshortcuts="Escape Space Enter" title="跳过开场 · Esc">跳过
-        <svg viewBox="0 0 16 16" width="1em" height="1em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="m2 3 5 5-5 5m7-10 5 5-5 5"/></svg>
+    <button class="opening-play" hidden aria-label="播放开场">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 21 12 6 21Z" fill="currentColor"/></svg>
+    </button>
+    <div class="opening-actions" inert>
+      <button class="opening-skip" aria-label="跳过开场" aria-keyshortcuts="Escape Space Enter">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5 12 12 3 19ZM12 5 21 12 12 19Z" fill="currentColor"/></svg>
+      </button>
+      <button class="opening-sound">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M2 9H6L12 4V20L6 15H2Z" fill="currentColor"/>
+          <path class="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/>
+          <path class="silent" d="M16 9 22 15M22 9 16 15"/>
+        </svg>
       </button>
     </div>`;
   const video=dialog.querySelector('video')!;
+  const actions=dialog.querySelector<HTMLElement>('.opening-actions')!;
   const play=dialog.querySelector<HTMLButtonElement>('.opening-play')!;
   const sound=dialog.querySelector<HTMLButtonElement>('.opening-sound')!;
   const skip=dialog.querySelector<HTMLButtonElement>('.opening-skip')!;
@@ -23,10 +33,19 @@ export function playOpening(done:()=>void){
   dialog.showModal();
   dialog.focus();
 
-  let timeout=0;
+  let timeout=0,hideTimer=0;
+  function showControls(){
+    actions.inert=false;
+    window.clearTimeout(hideTimer);
+    hideTimer=window.setTimeout(()=>{
+      if(actions.contains(document.activeElement))dialog.focus();
+      actions.inert=true;
+    },3000);
+  }
   function finish(){
     if(!dialog.open)return;
     window.clearTimeout(timeout);
+    window.clearTimeout(hideTimer);
     dialog.close();
     video.pause();
     video.removeAttribute('src');
@@ -41,29 +60,40 @@ export function playOpening(done:()=>void){
   }
   function mute(value:boolean){
     video.muted=value;
-    sound.textContent=value?'开启声音':'关闭声音';
+    sound.classList.toggle('muted',value);
+    sound.setAttribute('aria-label',value?'开启声音':'关闭声音');
   }
-  sound.onclick=()=>{
-    const enable=video.muted;
-    if(enable!==soundEnabled())toggleSound();
-    mute(!enable);
+  dialog.onclick=e=>{
+    e.stopPropagation();
+    const button=(e.target as Element).closest('button');
+    if(button===skip){finish();return;}
+    if(button===play){
+      play.hidden=true;
+      dialog.focus();
+      watchProgress();
+      video.play().catch(finish);
+      return;
+    }
+    if(button===sound){
+      const enable=video.muted;
+      if(enable!==soundEnabled())toggleSound();
+      mute(!enable);
+    }
+    showControls();
   };
-  play.onclick=()=>{
-    play.hidden=true;
-    skip.focus();
-    watchProgress();
-    video.play().catch(finish);
-  };
-  skip.onclick=finish;
   dialog.oncancel=finish;
   dialog.onkeydown=e=>{
     e.stopPropagation();
+    if(e.key==='Tab')showControls();
     if(e.key==='Escape'||(e.target!==sound&&e.target!==play&&[' ','Enter'].includes(e.key))){
       e.preventDefault();
       if(!e.repeat)finish();
     }
   };
-  video.onended=video.onerror=finish;
+  // 允许有声自动播放时，即使全程没点过画面，也能听到紧接片尾的踢出和落地声。
+  video.onplaying=()=>{if(!video.muted)activateSound();};
+  video.onended=finish;
+  video.onerror=finish;
   video.ontimeupdate=watchProgress;
   watchProgress();
   video.src=assetUrl('art/opening/intro.mp4');

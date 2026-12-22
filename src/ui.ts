@@ -4,10 +4,12 @@ import { taskKeys, type SceneId, type TaskId } from './data/story';
 import { missionDetails, showTaskNews, storySheet } from './ui/story';
 import { showLootTips, clearLootTips } from './ui/loot';
 import { initSound, play, toggleSound, soundEnabled } from './presentation/audio';
+import type { UpgradeKey } from './types';
 import { EVENTS, EVENT_MAP } from './config';
-import { G, defOf, saveGame } from './state';
+import { G, defOf, saveGame, watchSaveStatus } from './state';
 import { filterStore } from './ui/wardrobe';
 import { isCameraDragClick, isTraveling, renderAll, renderPaperdoll } from './render';
+import { warmArrival } from './render/arrival';
 import { artSrc } from './art/resolve';
 import { bedAction } from './ui/bed';
 import { soundIcon, roomContent } from './ui/room';
@@ -33,8 +35,8 @@ export { battlePlaying, skipBattle } from './ui/battle';
 
 export interface UIActions {
   onSelectRing(ring: number): void;
-  onStartRun(ring: number): void;
-  onUpgrade(key: 'bag' | 'vault' | 'rare' | 'technique'): void;
+  onStartRun(ring: number, fromOpening?: boolean): void;
+  onUpgrade(key: UpgradeKey): void;
   onStyleSelect(id:string):void;
   onRevisit(id:string):void;
   onStashClick(uid: string,confirmed?:boolean,drag?:boolean): void;
@@ -42,7 +44,10 @@ export interface UIActions {
   onPickGround(entry:BoardLootItem,spot?:{x:number;y:number}):void;
   onVaultClick(uid: string): void;
   onExchange(uid:string,oldUid:string):void;
-  onForge(uid:string,fromId:string):boolean;
+  onCook(id:string,count:number):void;
+  onPackFood(id:string,count:number):void;
+  onEat(defId:string,source:string|BoardLootItem):void;
+  onStack(uid:string,action:'split'|'drop',count:number):void;
   onPackFirst(uid:string):void;
   /** 拖拽落点：装备槽 / 背包网格 / 地面 */
   onDropItem(uid: string, target: EquipSlot | 'bag' | 'ground',spot?:{x:number;y:number}): void;
@@ -74,6 +79,17 @@ let A: UIActions;
 let toastTimer=0;
 export function initUI(actions:UIActions) {
   A=actions;
+  const retry=document.createElement('button');
+  retry.id='retry-save';
+  retry.type='button';
+  retry.textContent='进度未保存，请勿刷新 · 点击重试';
+  retry.onclick=e=>{
+    e.stopPropagation();
+    if(saveGame())toast('进度已保存');
+    else toast('仍无法保存，请检查浏览器存储空间');
+  };
+  document.body.append(retry);
+  watchSaveStatus(pending=>{retry.hidden=!pending;});
   // 先处理已有的纸签，再由原按钮响应点击。领取奖励或跳过开箱的同一次点击不会关闭新纸签。
   document.addEventListener('click',e=>{
     if(!suppressClick(e)&&!isCameraDragClick(e))dismissLootTips();
@@ -157,10 +173,22 @@ function onClick(e:MouseEvent) {
       break;
     }
     case 'back-inspect': closeInspect();break;
-    case 'forge-preview': inspect(val,'forge');break;
-    case 'forge':
-      if(closeInspect())inspect(val,A.onForge(val,el.dataset.before||'')?'done':'forge');
+    case 'cook':
+    case 'pack-food': {
+      const n=el.closest('[data-food-row]')?.querySelector('input')?.valueAsNumber;
+      if(act==='cook')A.onCook(val,n);
+      else A.onPackFood(val,n);
       break;
+    }
+    case 'recycle-preview': {
+      const it=G.save.stash.find(i=>i.uid===val);
+      if(!G.run.active&&it&&defOf(it).kind==='equipment'){
+        closeInspect();
+        const d=defOf(it);
+        showRecycle(val,d.name,Math.max(2,(d.power||2)*2));
+      }
+      break;
+    }
     case 'filter': filterStore(val);showBase(true);break;
     case 'exchange': closeInspect();A.onExchange(val,el.dataset.before||'');break;
     case 'wear': {
@@ -171,7 +199,7 @@ function onClick(e:MouseEvent) {
     }
     case 'ring': A.onSelectRing(Number(val)); break;
     case 'start': laterLoot=[]; A.onStartRun(Number(val)); break;
-    case 'upgrade': A.onUpgrade(val as 'bag' | 'vault' | 'rare' | 'technique'); break;
+    case 'upgrade': A.onUpgrade(val as UpgradeKey); break;
     case 'stash': closeInspect();A.onStashClick(val); break;
     case 'style': A.onStyleSelect(val); break;
     case 'style-stock':
@@ -299,17 +327,18 @@ function openMission(){
 }
 
 export function showRecycle(uid:string,name:string,gain:number){
-  panel('recycle',`<h2>折算「${esc(name)}」？</h2>
-    <p class="quote">随身背包已满。折算可得 ${gain} 材料，装备会永久消失。也可以取消，先从随身背包移出一件。</p>
+  panel('recycle',`<h2>回收「${esc(name)}」？</h2>
+    <p class="quote">回收可得 ${gain} 灵钱。这件装备将永久消失。</p>
     <div class="row end"><button class="btn primary" data-act="close">保留装备</button>
-    <button class="btn danger" data-act="recycle" data-val="${esc(uid)}">确认折算 +${gain}</button></div>`);
+    <button class="btn danger" data-act="recycle" data-val="${esc(uid)}">确认回收 +${gain}</button></div>`);
 }
 export function startStory(){
+  warmArrival();
   playOpening(()=>{
     G.save.introSeen=true;
+    if(!G.save.runs){A.onStartRun(0,true);return;}
     saveGame();
     showBase();
-    if(storyMap()&&!G.save.runs&&!G.save.story.read.includes('errand'))openScenes(['errand'],'home');
   });
 }
 let lastSpot='travel';

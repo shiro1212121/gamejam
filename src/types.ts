@@ -1,5 +1,5 @@
 export type Rarity = 'common' | 'rare' | 'epic';
-/** consumable = 搜到即生效的消耗品（灵力丹），不占背包 */
+/** consumable = 食物，放在行囊或脚下，战斗外主动按份食用 */
 export type ItemKind = 'equipment' | 'material' | 'consumable' | 'quest';
 export type EquipSlot = 'weapon' | 'armor' | 'shoes' | 'trinket' | 'backpack';
 
@@ -76,26 +76,26 @@ export interface ItemDef {
   grade?: number;
   /** 非宝箱奖励的默认光色。开箱品质只读本次最终命中的骰面数。 */
   lootLevel?: number;
-  /** 开箱得到的同款品质版本，仍使用原款的地区品阶与升阶路线。 */
+  /** 开箱得到的同款品质版本，仍使用原款的地区品阶。 */
   baseId?: string;
   /** 由开箱品质计算，穿戴时节省灵力的概率（百分点）。 */
   qualityManaSave?: number;
-  /** 穿戴时每箱增加的自选重骰次数。 */
+  /** 每趟首次穿戴时增加的搜集重骰次数。 */
   chestRerolls?: number;
   styleId?: StyleId;
   /** 成功带回时另计同阶修行用料 */
   refine?: boolean;
   /** 持久开门后，钥匙战利品改给这一材料 */
   afterUnlock?: string;
-  /** 普通装备升阶的目标。事件专属不能作为原件或成品。 */
-  upgradeTo?: string;
   /** 仅允许该事件发放 */
   exclusiveEventId?: string;
   /** 提供的骰子：引用 diceDefs 里的 id，一件装备可以带多枚 */
   diceIds?: string[];
   color?: string;
   materialValue?: number;
-  /** 灵力丹：搜到即恢复灵力，不占背包 */
+  /** 可制作食物按 grade 消耗一份同阶库存。 */
+  recipe?: boolean;
+  hpRestore?: number;
   manaRestore?: number;
   power?: number;
   /** 背包网格中占用的宽 / 高（格数）。不填则由 itemSize() 按 kind / slot 推断 */
@@ -107,7 +107,8 @@ export interface ItemDef {
 }
 
 /** 一个物品实例。在背包里时 x/y 是左上角坐标；穿在装备栏里时不占格子、没有坐标 */
-export interface ItemInstance { uid: string; defId: string; x?: number; y?: number; }
+/** stack 按件保留首件之外的同款物品 ID 与品质。 */
+export interface ItemInstance { uid: string; defId: string; stack?: string[]; x?: number; y?: number; }
 
 /** 心法条件比较方式：达到 / 恰好 / 不超过 */
 export type CondCmp = '>=' | '==' | '<=';
@@ -331,6 +332,7 @@ export interface RingDef {
   bossName: string;
 }
 
+export type UpgradeKey = 'bag'|'health'|'rare'|'technique'|'search'|'mana';
 export interface SaveData {
   story: import('./data/story').StorySave;
   version: number;
@@ -348,13 +350,14 @@ export interface SaveData {
   keyring: Record<string, string[]>;
   /** 已通过搜集发现的暗门跨局永久保留：地图 id → 门的稳定 key 列表 */
   discoveredDoors: Record<string, string[]>;
+  /** 灵钱。旧存档沿用 materials 字段。 */
   materials: number;
   /** 按阶分开保存，避免加载其他地图时丢弃已有用料 */
   stock: Record<string,number>;
   focus?: StyleId;
   encounters: Record<string,EventMemory>;
   revisit?: string;
-  upgrades: { bag: number; vault: number; rare: number; technique: number };
+  upgrades: Record<UpgradeKey,number>;
   /** 局外装配的心法 id（受心法容量限制，初始为 0 槽） */
   techniques: string[];
   stash: ItemInstance[];
@@ -386,6 +389,9 @@ export type DeathCause = 'combat' | 'starve' | 'event';
 export interface BagNotice { missing: string[]; }
 
 export interface RunState {
+  searchRetries?:number;
+  searchGearBonuses?:string[];
+  lastMoveRollStep?:number;
   story?: import('./data/story').StoryRun;
   active: boolean;
   /** 本局所用地图的 id（已探索记录按地图分开存） */
@@ -406,7 +412,7 @@ export interface RunState {
   bag: ItemInstance[];
   /** 本趟新入袋且尚未打开行囊查看的物品。 */
   unreadBag?: string[];
-  /** 出发时从保险库带进来的物品 uid */
+  /** 出发时已保留的装备 UID，食物不在其中 */
   broughtUids: string[];
   broughtIds?: string[];
   /** 已穿戴的装备（不占背包格；卸下 / 拖出时再处理去留） */
@@ -438,6 +444,7 @@ export interface FaceResult {
   index: number;
   die: DiceDef;
 }
+export type ContactKind='block'|'break'|'hit'|'finish';
 export interface Impact {
   raw: number;
   guard: number;
@@ -469,7 +476,7 @@ export interface TurnReport {
 export interface CollectionGain {
   styleId:string;
   held:number;
-  slots:{itemId:string;before:number}[];
+  slots:{itemId:string;before:number;beforeQuality?:number}[];
 }
 
 export interface ResultReport {

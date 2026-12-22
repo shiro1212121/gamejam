@@ -1,12 +1,19 @@
 import { lootLevel, lootLights } from '../art/lootLight';
 import { DICE_TYPE_LABEL, ITEM_MAP, STYLE_MAP, diceByIds } from '../config';
 import { lockFor } from '../state';
-import { gradeName } from '../progression';
+import { gradeName, supplyName } from '../progression';
+import type { ItemDef } from '../types';
 import { $, esc, itemIcon } from './shared';
 
 export interface SearchFinds {
   got:string[];
   newLeft:{id:string;count:number}[];
+}
+export function foodRestore(d:ItemDef){
+  return [d.hpRestore&&`气血 +${d.hpRestore}`,d.manaRestore&&`灵力 +${d.manaRestore}`].filter(Boolean).join(' · ');
+}
+export function materialReturn(d:ItemDef,n=1){
+  return [d.grade!==4&&`灵钱 +${(d.materialValue??1)*n}`,d.refine&&`${supplyName(d.grade)} +${n}`].filter(Boolean).join(' · ');
 }
 export function rewardRows({got,newLeft}:SearchFinds){
   const rows=new Map<string,{id:string;level:number;picked:number;left:number}>();
@@ -70,8 +77,9 @@ export function showRewards(rows:Rewards){
     const summary=[...new Set(dice.map(k=>k.type))].map(type=>
       DICE_TYPE_LABEL[type]+'×'+dice.filter(k=>k.type===type).length).join(' ');
     const detail=left?(picked?'另有 '+left+' 件留在脚下':'行囊放不下 · 留在脚下'):
-      lockFor(id)?'已入钥匙库':d.kind==='consumable'?'已服用':d.styleId?STYLE_MAP[d.styleId]?.name:
-      d.slot==='backpack'?'穿戴后扩容':d.slot?'':d.refine?'带回修行':d.afterUnlock?'可开门':'已放入行囊';
+      lockFor(id)?'已入钥匙库':d.kind==='consumable'?'已装包 · '+foodRestore(d):
+      d.kind==='material'?'撤离后 '+materialReturn(d,picked):d.styleId?STYLE_MAP[d.styleId]?.name:
+      d.slot==='backpack'?'穿戴后扩容':d.slot?'':d.afterUnlock?'可开门':'已放入行囊';
     const amount=picked||left;
     const info=[!left&&summary,gradeName(d.grade),detail].filter(Boolean).join(' · ');
     return `<div class="loot-tip" data-level="${level}" style="--aura:${light.light};--edge:${light.rim}">

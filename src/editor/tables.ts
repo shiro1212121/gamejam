@@ -1,4 +1,3 @@
-import { validForgePair } from '../data/forgeRule';
 import { lootLights } from '../art/lootLight';
 import { state, touch, newId } from './store';
 import {
@@ -50,7 +49,7 @@ function usage(key: string, id: string): string {
   if(key==='eventPools')n+=tabs.filter(t=>t.eventPoolId===id).length;
   if(key==='events')n+=(c.eventPools||[]).filter(p=>p.events.includes(id)).length+c.events.filter(e=>e.after===id).length+c.items.filter(it=>it.exclusiveEventId===id).length;
   if(key==='lootPools')n+=tabs.flatMap(t=>t.rewardRolls||[]).filter(r=>r.poolId===id).length+c.events.flatMap(e=>e.options).filter(o=>o.poolId===id).length;
-  if(key==='items')n+=c.events.flatMap(e=>e.options).filter(o=>o.items?.includes(id)).length+c.items.filter(it=>it.afterUnlock===id||it.upgradeTo===id).length+tabs.flatMap(t=>t.doors||[]).flatMap(d=>d.cost).filter(k=>k.id===id).length+[...c.enemies,...c.ghosts].filter(e=>e.rewards?.includes(id)).length;
+  if(key==='items')n+=c.events.flatMap(e=>e.options).filter(o=>o.items?.includes(id)).length+c.items.filter(it=>it.afterUnlock===id).length+tabs.flatMap(t=>t.doors||[]).flatMap(d=>d.cost).filter(k=>k.id===id).length+[...c.enemies,...c.ghosts].filter(e=>e.rewards?.includes(id)).length;
   if(key==='diceDefs')n+=(c.styles||[]).filter(s=>s.bonusDice?.includes(id)||s.guardDice?.includes(id)).length;
   return n ? `${n} 处引用` : '—';
 }
@@ -230,13 +229,6 @@ function cellHtml(def: any, row: any, path: string, rowIdx: number): string {
         const dice=state.config.diceDefs.filter(d=>d.type==='attack'||d.type==='defense');
         const labels=Object.fromEntries(dice.map(d=>[d.id!,d.name+' · '+d.id]));
         return selectHtml(path,v||'',['',...dice.map(d=>d.id!)],'optional',{'':'徒手攻击骰',...labels});
-      }
-      if(def.key==='upgradeTo'){
-        const targets=state.config.items.filter(it=>validForgePair(row,it));
-        if(!targets.length&&!v)return '—';
-        const ids=targets.map(it=>it.id);
-        if(v&&!ids.includes(v))ids.push(v);
-        return selectHtml(path,v||'',['',...ids],'optional',Object.fromEntries(targets.map(it=>[it.id,it.name+' · '+it.id])));
       }
       return contentRef(path,def.key,v);
     case 'caps':return Array.from({length:5},(_,i)=>inputHtml(path+'.'+i,v?.[i],'number','style="width:46px"')).join(' ');

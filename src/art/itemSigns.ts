@@ -141,6 +141,35 @@ const signs: Record<string,[title:string, paths:string]> = {
     <path fill="#71d5c0" d="M8 34q26 8 48 0l-1 13q-20 7-47 0Z"/>
     <path fill="none" stroke="#fff3ce" stroke-width="2.7" d="m17 41 6 3m16 0 6-3"/>
     <path fill="#ffaf47" d="m32 37 6 6-6 6-6-6Z"/>`],
+  'item/peach-biscuit': ['桃花饼', `
+    <path fill="#d57839" d="M6 29h52v10C58 62 6 62 6 39Z"/>
+    <path fill="none" stroke="#ffb462" d="M15 41v5m9-2v6m16-6v6m9-9v5"/>
+    <ellipse cx="32" cy="28" rx="26" ry="20" fill="#ffcb73"/>
+    <ellipse cx="32" cy="28" rx="20" ry="15" fill="#ffedb5" stroke="#de803b" stroke-width="2.5"/>
+    <path fill="#fa818a" stroke="#a74042" stroke-width="2" d="M26 24c-5-10 16-10 12 0 13-4 13 11 2 9 3 10-8 10-8 2-4 9-14 5-9-3-11 0-9-13 3-8Z"/>
+    <circle fill="#ffe088" cx="32" cy="28" r="3" stroke="none"/>`],
+  'item/cloud-brew': ['醒神茶', `
+    <path fill="#a2dfc1" d="M21 51h22l-3 7H24Z"/>
+    <path fill="#fffbe1" d="M6 26q5 30 26 28 21 2 26-28Z"/>
+    <ellipse fill="#5db2a0" cx="32" cy="26" rx="26" ry="9"/>
+    <ellipse fill="#eeb045" cx="32" cy="28" rx="19" ry="5" stroke-width="2"/>
+    <path fill="#61b975" d="M31 28Q17 32 16 16q13-2 15 12ZM32 28Q30 7 49 6q1 19-17 22Z"/>
+    <path fill="none" stroke="#26776e" stroke-width="4" d="M15 39q9 10 17 1 8 10 17-1"/>
+    <path fill="none" stroke="#fff6ac" stroke-width="2.4" d="m36 23 8-11"/>`],
+  'item/crescent-puff': ['月牙酥', `
+    <path fill="#d77d35" d="M6 32h13q5 15 35 5l3 6C43 69 6 61 6 32Z"/>
+    <path fill="#ffca55" d="M31 6C-1 7-5 48 28 51q21 3 29-16Q21 45 31 6Z"/>
+    <path d="M13 32q-4-11 8-16m3 27 3 1" fill="none" stroke="#fffbce" stroke-width="4"/>
+    <path fill="none" stroke="#a35328" stroke-width="3" d="m21 23 5-3m-4 13 6-5m3 12 4-7m6 10 1-6"/>
+    <path fill="#fffac9" d="m47 7 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" stroke-width="2.8"/>`],
+  'item/kernel-cake': ['桃核糕', `
+    <path fill="#50ac7b" d="M3 43Q22 24 58 37L48 55Q21 66 3 43Z"/>
+    <path fill="#da7a59" d="M11 24h42v18Q35 55 11 42Z"/>
+    <path fill="#ffeab5" d="M11 32q21 12 42 0v7q-21 12-42 0Z" stroke-width="2"/>
+    <path fill="#ffa997" d="M11 24C12 8 51 9 53 24q-18 14-42 0Z"/>
+    <path fill="#a75a38" d="M22 19Q21 13 31 5q15 9 10 15-8 7-19-1Z"/>
+    <path fill="none" stroke="#ffca79" stroke-width="3" d="M31 12q-4 5-1 6"/>
+    <path fill="#ffdc93" d="m54 5 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" stroke-width="2"/>`],
   'item/lotus': ['打死结的藕丝', `
     <path fill="#df9957" d="M9 31C7 17 34-1 50 10S62 46 38 54L21 54Z"/>
     <circle fill="#ffdf9c" cx="24" cy="35" r="20"/>

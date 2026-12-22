@@ -4,7 +4,7 @@ import {
 } from './config';
 import {
   G, addLog, defOf, discoveredDoorKeys, emptyEquipped, equippedInstances, exploredIds, markExplored, markObserved,
-  observedIds, openedDoorKeys, startingHp,
+  activeTechniques, observedIds, openedDoorKeys, startingHp, startingMana,
 } from './state';
 import { unopened } from './loot';
 import { dealContents } from './expedition';
@@ -206,7 +206,7 @@ export function instantiateBoard(startRing: number): RunState {
   spawn.observed = true;
   markExplored(map.id, spawn.defId);
 
-  const maxHp = startingHp();
+  const maxHp = startingHp(), maxMana = startingMana();
   const run: RunState = {
     active: true,
     mapId: map.id,
@@ -215,7 +215,7 @@ export function instantiateBoard(startRing: number): RunState {
     cur: spawn.id,
     prev: spawn.id,
     hp: maxHp, maxHp,
-    mana: BASE.manaMax, maxMana: BASE.manaMax,
+    mana: maxMana, maxMana,
     ring: spawn.ring,
     maxRing: Math.max(startRing, spawn.ring),
     bag: [],
@@ -228,6 +228,8 @@ export function instantiateBoard(startRing: number): RunState {
     lastRoll: null,
   };
   G.run = run;
+  run.searchRetries = (G.save.upgrades.search || 0) +
+    activeTechniques().reduce((n,t) => n + (t.chestRerolls || 0), 0);
 
   // 局外「传送」：直接落到配置里为该圈层指定的格子
   if (startRing > 0) {
@@ -273,7 +275,10 @@ export function dirLabel(from: BoardTile, to: BoardTile): string {
 
 /** 进入某格还需要多少移动力 */
 export function entryCost(t: BoardTile): number {
-  if (t.explored) return 1;
+  // 桃源后两区只按本趟足迹折返。旧探索记录仍保留，但不会减免下趟的地形价格。
+  if (G.run.mapId === 'taoyuan' && (t.ring === 1 || t.ring === 2)) {
+    if (t.visited || t.kind === 'extract' || t.defId === 'b0' || t.defId === 'c0') return 1;
+  } else if (t.explored) return 1;
   return Math.max(1, t.moveCost);
 }
 

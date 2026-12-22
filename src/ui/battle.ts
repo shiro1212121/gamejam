@@ -1,4 +1,4 @@
-import { play as sound } from '../presentation/audio';
+import { play as sound, playImpact } from '../presentation/audio';
 import { BASE, ITEM_MAP } from '../config';
 import { G, hasKey, mapLocks } from '../state';
 import { previewCombatRoll } from '../combat';
@@ -222,8 +222,7 @@ export function presentBattle(s:CombatState,play?:BattlePlay) {
       return;
     }
     const cued=new Set<string>();
-    let lastContact=-100;
-    const cue=(label:string,key:'guard'|'block'|'impact'|'land'|'settle'|'cast-red')=>{if(!cued.has(label)){cued.add(label);sound(key);}};
+    const cue=(label:string,key:'guard'|'impact'|'land'|'settle'|'cast-red')=>{if(!cued.has(label)){cued.add(label);sound(key);}};
     playback.run(duration,t=>{
       const beat=beatAt(seq,t),report=s.report;
       if(beat.phase==='ready'&&!cued.has('ready')){cued.add('ready');sound('gate');}
@@ -236,11 +235,10 @@ export function presentBattle(s:CombatState,play?:BattlePlay) {
       if(beat.phase==='venom'&&beat.p>=.35)cue('poison','impact');
       if(beat.phase==='brace'&&(report.strike.guard||report.counter.guard))cue('raise','guard');
       if(beat.phase==='strike'||beat.phase==='counter'){
-        const impact=report[beat.phase];
-        const touch=clashAt(impact,beat.p);
-        const label=beat.phase+touch.used;
-        if(touch.used&&!cued.has(label)&&t-lastContact>=90){
-          cue(label,touch.block?'block':'impact');lastContact=t;
+        const {accent}=clashAt(report[beat.phase],beat.p);
+        if(accent&&accent.age<accent.hold+60){
+          const label=beat.phase+accent.point;
+          if(!cued.has(label)){cued.add(label);playImpact(accent.kind,accent.power);}
         }
       }
       paint(beat);

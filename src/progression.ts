@@ -1,5 +1,5 @@
-import { DICE_COLOR_MAP, ITEMS, ITEM_MAP, STYLES, STYLE_MAP, UPGRADE_DEFS, activeMap } from './config';
-import { G, activeTechniques, defOf, equippedInstances, upgradeCapReached } from './state';
+import { BAG, BASE, DICE_COLOR_MAP, ITEM_MAP, STYLES, STYLE_MAP, UPGRADE_DEFS, activeMap } from './config';
+import { G, activeTechniques, defOf, equippedInstances, startingHp, startingMana } from './state';
 import type { ItemDef, StyleDef, StyleRank } from './types';
 
 export const gradeName = (grade:number) => ['','一阶','二阶','三阶','四阶'][grade] || '';
@@ -39,8 +39,7 @@ export function resourcesIn(ids:string[]):Record<string,number> {
   return stock;
 }
 export function supplyName(grade:number) {
-  const set=ITEMS.filter(i=>i.refine && i.grade===grade);
-  return set.length===1?set[0].name:gradeName(grade)+'用料';
+  return ['','桃丝','云絮','月片','桃核舍利'][grade] || gradeName(grade)+'用料';
 }
 export function stockSummary(stock:Record<string,number> = {}) {
   return Object.entries(stock).filter(([,n])=>n>0).map(([k,n])=>`${supplyName(+k)} ×${n}`).join('、');
@@ -48,39 +47,47 @@ export function stockSummary(stock:Record<string,number> = {}) {
 
 type UpgradeKey=keyof typeof G.save.upgrades;
 
-/** 修行只放大对应攻击图标。心法、流派和爆发都不占这部分上限。 */
+export function combatRetries(lv=G.save.upgrades.rare) {
+  return BASE.combatRerolls+Math.min(2,lv);
+}
+
+/** 总伤害只结算一次，空面、心法独立伤害和爆发不触发。 */
 export function trainingBonus(weight:number,lv=G.save.upgrades.rare) {
-  const limit=activeMap().rareAttackLimit;
-  const max=limit==null?undefined:lv*limit;
-  const raw=weight*lv;
-  return {lv,raw,max,atk:max==null?raw:Math.min(max,raw)};
+  return {lv,atk:lv>=3&&weight>0?1:0};
 }
-
 export function trainingLabel(lv=G.save.upgrades.rare) {
-  const {max}=trainingBonus(0,lv);
-  return `气血 +${lv*2} · 攻击加成 +${lv}${max!=null?'，每轮最多 +'+max:''}`;
+  return '每场战斗重骰 '+combatRetries(lv)+' 次'+(lv>=3?' · 有攻击或暴击时总攻 +1':'');
 }
 
-/** 预览与实际付款使用同一张价单，先扣符合要求的最低阶。 */
+export function upgradeEffect(key:UpgradeKey,lv:number) {
+  switch(key){
+    case 'bag': return '基础行囊 '+BAG.cols+' × '+(BAG.rows+lv);
+    case 'health': return '出发气血 '+startingHp(lv);
+    case 'rare': return trainingLabel(lv);
+    case 'technique': return '可同时装配 '+(BASE.techniqueSlots+lv)+' 门心法';
+    case 'search': return '每趟可整组重骰 '+lv+' 次，每次搜集限一次';
+    case 'mana': return '满灵出发 · 灵力上限 '+startingMana(lv);
+  }
+}
+
+/** 同阶库存才能支付，灵钱和所有用料校验通过后一起扣。 */
 export function upgradeQuote(key:UpgradeKey) {
   const u=UPGRADE_DEFS.find(x=>x.key===key);
   if (!u) return null;
   const lv=G.save.upgrades[key]||0, cost=u.cost(lv);
-  const need=activeMap().useStock ? u.needs?.[lv] : undefined;
-  const payment:Record<string,number> = {};
-  let remaining=need?.count || 0;
-  if (need) {
-    for (let grade=need.grade;grade<=4&&remaining;grade++) {
-      const take=Math.min(remaining,G.save.stock[grade]||0);
-      if (take) payment[grade]=take;
-      remaining-=take;
-    }
+  const need=activeMap().useStock ? u.needs[lv]||[] : [];
+  const payment:Record<string,number>={};
+  const missing:string[]=[];
+  for(const {grade,count} of need){
+    payment[grade]=count;
+    const short=count-(G.save.stock[grade]||0);
+    if(short>0)missing.push(supplyName(grade)+' ×'+short);
   }
-  const why=lv>=u.max?'已满级':upgradeCapReached(key)?'超出上限':
-    remaining?`缺 ${gradeName(need.grade)}或以上 ×${remaining}`:
-    G.save.materials<cost?`还差 ${cost-G.save.materials} 材料`:'';
+  if(G.save.materials<cost)missing.unshift((cost-G.save.materials)+' 灵钱');
+  const why=lv>=u.max?'已满级':missing.length?'还差 '+missing.join('、'):'';
   return {lv,cost,need,payment,why};
 }
+
 export function payUpgrade(key:UpgradeKey) {
   if(G.run.active)return false;
   const q=upgradeQuote(key);

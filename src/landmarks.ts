@@ -56,7 +56,7 @@ export function returnStep(list=leads()) {
     const steps=known?`共 ${path.length-1} 步到${dest}`:`可回${dest}`;
     const convert=now.kind==='extract'&&keys.length&&keys.every(k=>!lockFor(k.id)&&k.kind==='material'&&
       !r.bag.some(i=>(ITEM_MAP[i.defId]?.baseId||i.defId)===k.id&&r.broughtUids.includes(i.uid)));
-    const warning=convert?`撤离会将${names}折为材料。`:'';
+    const warning=convert?`撤离会将${names}折为灵钱。`:'';
     return {next,note:`${lead}，${steps}。${warning}`};
   }
 }

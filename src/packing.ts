@@ -1,7 +1,8 @@
 import { ITEM_MAP, itemSize } from './config';
+import { groupStackEntries, groupStacks, stackCount, stackKey, stackLimit } from './stacks';
 import type { ItemInstance } from './types';
 
-type Request=Pick<ItemInstance,'defId'|'uid'>;
+type Request=ItemInstance;
 export interface PackingPlan {
   carry: ItemInstance[];
   packed: ItemInstance[];
@@ -83,4 +84,39 @@ export function planBag(carry:ItemInstance[],wants:Request[],cols:number,rows:nu
   }
   // 自定义摆法搜不到解时保留原行囊，绝不丢弃已有物品。
   return result(best||place([])||carry,left);
+}
+
+/**
+ * 脚下清单逐件领取，试排时先预留已有堆的空位，再按新堆占格。
+ * 返回的 carry 只含行囊原物，packed 按原领取编号逐件给出落点，多件可共用一格。
+ */
+export function planFloorPickups(bag:ItemInstance[],wants:ItemInstance[],cols:number,rows:number,locked:boolean):PackingPlan {
+  const carry=locked?bag:groupStacks(bag);
+  const openings=carry.map(it=>stackLimit(it.defId)-stackCount(it));
+  const joins=new Map<string,number>(),rest:ItemInstance[]=[];
+  for(const unit of wants){
+    const key=stackKey(unit.defId);
+    const slot=carry.findIndex((it,i)=>openings[i]>0&&stackKey(it.defId)===key);
+    if(slot===-1)rest.push(unit);
+    else{
+      openings[slot]--;
+      joins.set(unit.uid,slot);
+    }
+  }
+  const groups=groupStackEntries(rest);
+  const plan=planBag(carry,groups.map(g=>g.item),cols,rows,locked);
+  const placed=new Map(plan.packed.map(it=>[it.uid,it]));
+  const positions=new Map<string,ItemInstance>();
+  for(const [uid,i] of joins)positions.set(uid,plan.carry[i]);
+  for(const {item,uids} of groups){
+    const place=placed.get(item.uid);
+    if(place)for(const uid of uids)positions.set(uid,place);
+  }
+  const packed:ItemInstance[]=[],left:ItemInstance[]=[];
+  for(const unit of wants){
+    const pos=positions.get(unit.uid);
+    if(pos)packed.push({...unit,x:pos.x,y:pos.y});
+    else left.push(unit);
+  }
+  return {carry:plan.carry,packed,left};
 }

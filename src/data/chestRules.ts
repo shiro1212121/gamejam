@@ -39,7 +39,7 @@ function improveDie(die:DiceDef,level:number,id:string,points:number):DiceDef {
 
 /**
  * 地区决定原款和品阶，开箱命中数只决定同款的品质。用稳定 ID 存进原有行囊、
- * 仓库和保险库，不向编辑器的物品表加六份副本。升阶时保留同一品质。
+ * 仓库和保险库，不向编辑器的物品表加六份副本。
  */
 export function registerChestQualities(defs:ItemDef[],items:Record<string,ItemDef>,dice:Record<string,DiceDef>,savePerLevel:number){
   for(const index of lootLights.keys()){
@@ -47,9 +47,8 @@ export function registerChestQualities(defs:ItemDef[],items:Record<string,ItemDe
     for(const base of defs){
       if(base.exclusiveEventId||base.kind==='quest')continue;
       const id=qualityId(base.id,level);
-      const d:ItemDef={...base,id,baseId:base.id,name:name+'·'+base.name,lootLevel:level,
-        upgradeTo:base.upgradeTo?qualityId(base.upgradeTo,level):undefined};
-      if(d.kind==='material')d.materialValue=(base.materialValue||1)+index;
+      const d:ItemDef={...base,id,baseId:base.id,name:name+'·'+base.name,lootLevel:level};
+      if(d.kind==='material')d.materialValue=base.grade===4?0:(base.materialValue??1)+index;
       if(d.kind==='consumable')d.manaRestore=(base.manaRestore||0)+index;
       if(d.kind==='equipment'&&index){
         const ids=[...(base.diceIds||[])];

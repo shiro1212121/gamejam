@@ -1,5 +1,4 @@
 import { checkQuestItems, checkStory } from './story';
-import { validForgePair } from './forgeRule';
 import { checkKeyLocks } from './keyLocks';
 import { openRoads, shuffleGroups } from './routes';
 import { chestCap, chestTiers, defaultQuality, regionalItem } from './chestRules';
@@ -29,7 +28,7 @@ export function checkContent(c:GameConfig,err:Issue,warn:Issue) {
     if(!grade(chestCap(ring,index)))err('圈层 · '+index,'宝箱最高品阶应为 1 至 4 的整数');
   }
   const retries=(n:number|undefined,scope:string)=>{
-    if(n!==undefined&&(!Number.isSafeInteger(n)||n<0))err(scope,'每箱重骰次数应为非负整数');
+    if(n!==undefined&&(!Number.isSafeInteger(n)||n<0))err(scope,'每趟搜集重骰次数应为非负整数');
   };
   const nonnegative=(n:number)=>Number.isSafeInteger(n)&&n>=0;
   if(!nonnegative(c.balance?.combatRerolls))err('斗法','每场重投次数应为非负整数');
@@ -90,8 +89,9 @@ export function checkContent(c:GameConfig,err:Issue,warn:Issue) {
     if(it.styleId && (!styles.has(it.styleId)||it.kind!=='equipment'||it.slot==='backpack'||!it.slot||!grade(it.grade)))
       err(scope,'流派只适用于有品阶的武器、衣服、鞋或饰品，需要有效的流派 ID');
     if(it.refine && (it.kind!=='material'||!grade(it.grade)))err(scope,'修行用料需要分阶材料');
-    if(it.upgradeTo!=null&&!validForgePair(it,items.get(it.upgradeTo)))
-      err(scope,'升阶必须指定同流派、同部位、高一阶的普通装备，事件专属不参与');
+    if(it.recipe&&(it.kind!=='consumable'||!grade(it.grade)||!positive(it.hpRestore)||!nonnegative(it.manaRestore)))
+      err(scope,'食物需设置食材品阶、正整数回血量及非负整数回灵量');
+    if(it.kind==='consumable'&&[it.hpRestore,it.manaRestore].some(n=>n!=null&&!nonnegative(n)))err(scope,'食物回复量无效');
     if(it.afterUnlock){
       const next=items.get(it.afterUnlock);
       if(it.kind!=='material'||next?.kind!=='material'||it.id===it.afterUnlock)err(scope,'开门后的替代物需为其他材料');
@@ -101,10 +101,14 @@ export function checkContent(c:GameConfig,err:Issue,warn:Issue) {
       err(scope,'专属道具在指定事件里没有对应的发放选项');
   }
   for(const u of c.balance.upgradeDefs){
-    if(u.needs===undefined)continue;
     if(!Array.isArray(u.needs)||u.needs.length!==u.max||
-       u.needs.some(n=>!grade(n?.grade)||!positive(n?.count)))err('修行',u.name+' 需要逐级指定有效用料阶级和数量');
-    else if(u.needs.some(n=>!c.items.some(d=>d.refine && d.grade>=n.grade)))err('修行',u.name+' 需要的高阶用料没有定义');
+        u.needs.some(list=>!Array.isArray(list)||list.some(n=>!grade(n?.grade)||!positive(n?.count))||
+          new Set(list.map(n=>n.grade)).size!==list.length))
+      err('修行',u.name+' 需逐级填写有效用料，同一级不能重复指定同阶材料');
+    else if(c.maps.some(m=>m.useStock)&&u.needs.flat().some(n=>!c.items.some(d=>d.refine&&d.grade===n.grade)))
+      err('修行',u.name+' 需要的同阶材料没有定义');
+    if((u.key==='health'||u.key==='mana')&&(!Array.isArray(u.gains)||u.gains.length!==u.max||!u.gains.every(positive)))
+      err('修行',u.name+' 需逐级设置正整数增量');
   }
   for(const id of c.balance.initialStash||[])common(id,'初始装备');
   for(const e of [...c.enemies,...c.ghosts])for(const id of e.rewards||[])common(id,e.name);
@@ -161,15 +165,6 @@ export function checkContent(c:GameConfig,err:Issue,warn:Issue) {
   }
   for(const m of c.maps) {
     const scope='地图 · '+m.id;
-    if(m.forgeCosts!=null){
-      if(!m.useStock)err(scope,'装备升阶需要启用分阶修行');
-      if(!Array.isArray(m.forgeCosts)||m.forgeCosts.length!==3||
-        [0,1,2].some(i=>!positive(m.forgeCosts[i]?.cost)||!positive(m.forgeCosts[i]?.count)))
-        err(scope,'装备升阶需要填写三个阶级的材料价格和同阶用料数，均须为正整数');
-      for(const level of [1,2,3])if(!c.items.some(d=>d.refine&&d.grade===level))
-        err(scope,'装备升阶缺少 '+level+' 阶修行用料');
-    }
-    if(m.rareAttackLimit!=null&&!positive(m.rareAttackLimit))err(scope,'稀有属性每级回合加伤上限需为正整数，留空不限制');
     checkStory(c,m,msg=>err(scope,msg));
     checkKeyLocks(c,m,msg=>err(scope,msg));
     const tiles=new Map(m.tiles.map(t=>[t.id,t]));

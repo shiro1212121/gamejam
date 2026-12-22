@@ -21,7 +21,7 @@ const CMP = ['>=', '==', '<='];
 const OPS = ['+', '-', '*', '/'];
 const TERM_KINDS = ['const', 'icon', 'color'];
 const TECH_EFFECTS = ['damage', 'shield'];
-const UPGRADE_KEYS = ['bag', 'vault', 'rare', 'technique'];
+const UPGRADE_KEYS = ['bag','health','rare','technique','search','mana'];
 /** id 里这些字符会破坏编辑器绑定路径 / 连线键 / data 属性；中文是允许的 */
 const RISKY_ID = /[.\s|>"'<]/;
 /** 美术资源路径：public 下的 art/**.png|webp|jpg|jpeg|gif */
@@ -122,9 +122,10 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
     if (!UPGRADE_KEYS.includes(u.key)) err('数值', `升级项 key 非法：${u.key}`);
     if (upgKeys.has(u.key)) err('数值', `升级项 key 重复：${u.key}`);
     upgKeys.add(u.key);
-    if (!(u.max >= 0) || !(u.costBase >= 0)) err('数值', `升级项 ${u.key} 的 max / costBase 非法`);
+    if (u.max!==(u.key==='search'?2:3) || !Array.isArray(u.costs) || u.costs.length!==u.max ||
+        u.costs.some(n=>!Number.isSafeInteger(n)||n<0))err('数值',u.key+' 需要完整的逐级灵钱价格');
   }
-  if (!upgKeys.has('technique')) err('数值', '缺少 technique（心法容量）升级项');
+  for(const key of UPGRADE_KEYS)if(!upgKeys.has(key))err('数值','缺少升级项 '+key);
 
   // ---- 道具库：多组「道具 / 个数 / 权重」
   for (const p of c.lootPools || []) {

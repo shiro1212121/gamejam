@@ -20,7 +20,7 @@ export const done=(k:TaskId)=>G.save.story.done.includes(k)||
 export const activeTask=():TaskId|undefined=>storyMap()?plot.find(k=>!done(k)):undefined;
 export const storyRing=(id:TaskId)=>['bridge','lid','deliver','grade','crane'].includes(id)?1:
   ['clock','seat','tiger','home'].includes(id)?2:0;
-export const chapter=(id:TaskId)=>id==='soy'&&!done('soy')?'桃溪 · 婶婶的差事':storyMap().chapters[storyRing(id)];
+export const chapter=(id:TaskId)=>id==='soy'&&!done('soy')?'桃溪 · 飞升那天的差事':storyMap().chapters[storyRing(id)];
 
 const notices:TaskId[]=[];
 export function takeRewardNotices(){return notices.splice(0);}
@@ -120,6 +120,8 @@ export function storySignal(signal:Signal,item?:ItemDef){
   }
   if(signal==='start'){
     r.story={queue:[],learned:[]};
+    // 落地前刷新会中断演出，下次出发补上未读的差事。买过酱油后不再提醒。
+    if(!s.story.paid&&!done('soy')&&!s.story.read.includes('errand'))queue('errand');
     if(r.bag.some(i=>ITEM_MAP[i.defId]?.kind==='equipment'))complete('pack');
   }
   if(signal==='wear'&&item?.kind==='equipment'){
@@ -190,7 +192,7 @@ export function finishStory(success:boolean){
   if(!line&&!success&&curTile()?.kind==='gate'){
     if(here('crane'))line='下趟可以先搜云桥上层，从纸鸢渡带回装备和用料，再来过验票楼。';
     if(here('lion'))line='去竹径搜搜看。带回装备和用料，整备后再过山门。';
-    if(here('tiger'))line='观礼席也能撤离。可以先带收获回家，升阶后再战白虎。';
+    if(here('tiger'))line='观礼席也能撤离。可以先带收获回家，换好装备再战白虎。';
   }
   return line;
 }

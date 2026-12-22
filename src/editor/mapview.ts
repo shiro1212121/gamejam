@@ -362,12 +362,6 @@ export function renderProps(): string {
   const banner = selectionBanner();
   if (!t) return `${banner}<h3>格子属性</h3><div class="none">在左侧画布点一个格子。<br /><br />地图名称与落点：<div style="margin-top:10px">
     <label class="ed-f"><span>分阶修行</span>${inputHtml('map.useStock',m.useStock,'bool')}</label>
-    <div class="ed-f"><span>装备升阶</span><button class="ed-btn" data-ed-act="toggle-forge">${m.forgeCosts?'移除升阶价目':'启用升阶与分阶修行'}</button>
-      ${m.forgeCosts?[0,1,2].map(i=>`<div style="margin-top:5px">${i+1}→${i+2} 阶　材料 ${inputHtml('map.forgeCosts.'+i+'.cost',m.forgeCosts[i]?.cost,'number','style="width:48px"')}　
-        同阶用料 ${inputHtml('map.forgeCosts.'+i+'.count',m.forgeCosts[i]?.count,'number','style="width:48px"')}</div>`).join(''):''}
-      <div class="ed-hint">成品在「道具」表的升阶成品列中指定。只可升到同栏、同派的下一阶。</div>
-    </div>
-    <label class="ed-f"><span>稀有属性每级回合加伤上限</span>${inputHtml('map.rareAttackLimit',m.rareAttackLimit,'number','min="1" placeholder="留空不限制"')}</label>
     <label class="ed-f"><span>地图名称</span>${inputHtml('map.name', m.name, 'text')}</label>
     <label class="ed-f"><span>起点</span>${selectHtml('map.startTileId', m.startTileId, m.tiles.map(x => x.id))}</label>
     ${[0, 1, 2].map(r => `<label class="ed-f"><span>圈层 ${r} 落点</span>${selectHtml(`map.spawnByRing.${r}`, m.spawnByRing?.[r] || '', m.tiles.map(x => x.id), 'optional')}</label>`).join('')}
@@ -505,13 +499,6 @@ export function handleMapClick(act: string, ds: DOMStringMap): boolean {
       { id: 'a0', col: 0, row: 1, ring: 0, kind: 'start', links: [], moveCost: 1, lootRolls: [], lootMax: 0 },
     ] });
     state.mapId = id; state.selectedTileId = 'a0';
-  } else if(act==='toggle-forge'){
-    if(m.forgeCosts)delete m.forgeCosts;
-    else {
-      m.useStock=true;
-      const sample=state.config.maps.find(o=>o.forgeCosts?.length===3)?.forgeCosts;
-      m.forgeCosts=[0,1,2].map(i=>({...sample?.[i]||{cost:1,count:1}}));
-    }
   } else if (act === 'use-map') {
     state.config.meta.activeMapId = m.id;
   } else if (act === 'del-map') {

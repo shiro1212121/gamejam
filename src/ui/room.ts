@@ -54,7 +54,7 @@ export function roomContent(covered:boolean,preview?:Weapon) {
     </div>
     <header class="home-bar">
       <h1>${emblem('flower')}${name}</h1>
-      <div class="room-funds">${emblem('coin')}<span>材料</span><b>${G.save.materials}</b></div>
+      <div class="room-funds" aria-label="灵钱 ${G.save.materials}">${emblem('coin')}<span>灵钱</span><b>${G.save.materials}</b></div>
       <button data-act="opening" aria-label="重看开场" title="重看开场">${glyph('opening')}</button>
       <button data-act="sound" aria-label="${sound}" title="${sound}">${soundIcon()}</button>
     </header>

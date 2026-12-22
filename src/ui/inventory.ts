@@ -2,15 +2,20 @@ import { ENEMY_MAP, EQUIP_SLOTS, ITEM_MAP, RINGS, SLOT_LABEL, STYLE_MAP, itemSiz
 import { G, defOf, hasKey, mapLocks, openedDoorKeys } from '../state';
 import { activeMap } from '../data/load';
 import { gradeName } from '../progression';
+import { stackCount } from '../stacks';
 import { weaponNames, weaponOf } from '../art/held';
 import type { ItemDef, ItemInstance } from '../types';
 import { artImg, chestTone, emblem, esc, itemIcon } from './shared';
 import '../styles/inventory.css';
+import '../styles/stacks.css';
 
 const slotName=(d:ItemDef)=>weaponNames[weaponOf(d)]||SLOT_LABEL[d.slot];
 const shortName=(d:ItemDef)=>esc(ITEM_MAP[d.baseId]?.name||d.name);
 function itemName(d:ItemDef){
   return [gradeName(d.grade),STYLE_MAP[d.styleId]?.name,slotName(d),d.name].filter(Boolean).join(' · ');
+}
+function mealAction(d:ItemDef){
+  return `data-act="camp-tab" data-val="meals" data-info="${esc(d.id)}"`;
 }
 
 export function inventoryTitle(home:boolean,solo:boolean){
@@ -58,12 +63,18 @@ export function carryGrid(items:ItemInstance[],cols:number,rows:number,field:boo
   const cells=Array.from({length:cols*rows},(_,i)=>
     `<i aria-hidden="true" class="kit-cell" style="grid-area:${Math.floor(i/cols)+1}/${i%cols+1}"></i>`).join('');
   const cards=items.map(it=>{
-    const d=defOf(it),{w,h}=itemSize(d),uid=esc(it.uid);
+    const first=defOf(it),mixed=it.stack?.some(id=>id!==it.defId);
+    const d=mixed&&first.baseId?ITEM_MAP[first.baseId]:first;
+    const {w,h}=itemSize(d),uid=esc(it.uid);
     const shape=h===1?(w===1?'single':'wide'):w===1?'tall':'square';
-    return `<button class="bag-item" data-shape="${shape}" data-source="${field?'bag':'vault'}" data-act="inspect" data-val="${uid}" data-item="${uid}"
-      data-rarity="${d.rarity}" aria-label="${esc(itemName(d))}" style="${chestTone(d)}grid-area:${it.y+1}/${it.x+1}/span ${h}/span ${w}">
+    const n=stackCount(it);
+    const action=!field&&d.kind==='consumable'?mealAction(d):
+      `data-source="${field?'bag':'vault'}" data-act="inspect" data-val="${uid}" data-item="${uid}"`;
+    return `<button class="bag-item" data-shape="${shape}" ${action}
+      data-rarity="${d.rarity}" aria-label="${esc(itemName(d))}${mixed?' · 多种品质':''}${n>1?' ×'+n:''}" style="${chestTone(d)}grid-area:${it.y+1}/${it.x+1}/span ${h}/span ${w}">
       ${itemIcon(d)}<b>${shortName(d)}</b>
       ${d.grade?`<small class="kit-grade">${gradeName(d.grade)}</small>`:''}
+      ${n>1?`<em class="kit-count">×${n}</em>`:''}
     </button>`;
   }).join('');
   return `<div class="grid-scroll"><div class="bag-grid-v2" data-cols="${cols}" data-rows="${rows}" style="--cols:${cols};--rows:${rows}">
@@ -71,8 +82,9 @@ export function carryGrid(items:ItemInstance[],cols:number,rows:number,field:boo
 }
 export function stackCard(d:ItemDef,n:number,source:'ground'|'stash'|'vault',id:string){
   const ground=source==='ground';
-  return `<button class="kit-item" data-source="${source}" data-rarity="${d.rarity}"
-    data-act="${ground?'pickup-one':'inspect'}" data-val="${esc(id)}" ${ground?'data-info="'+esc(d.id)+'"':'data-item="'+esc(id)+'"'}
+  const action=!ground&&d.kind==='consumable'?mealAction(d):
+    `data-source="${source}" data-act="${ground?'pickup-one':'inspect'}" data-val="${esc(id)}" ${ground?'data-info="'+esc(d.id)+'"':'data-item="'+esc(id)+'"'}`;
+  return `<button class="kit-item" ${action} data-rarity="${d.rarity}"
     aria-label="${ground?'捡起':''}${esc(itemName(d))}${n>1?' ×'+n:''}" style="${chestTone(d)}">
     ${itemIcon(d)}<b>${shortName(d)}</b>${d.grade?`<small class="kit-grade">${gradeName(d.grade)}</small>`:''}
     ${n>1?`<em>×${n}</em>`:''}

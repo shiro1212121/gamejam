@@ -26,7 +26,7 @@ function awardLine(ids:TaskId[],label='奖励'){
     const icon=ITEMS.find(i=>i.refine&&i.grade===Number(g));
     return `<strong>${itemIcon(icon)}${esc(supplyName(+g))} ×${n}</strong>`;
   });
-  if(materials)amounts.unshift(`<strong>${emblem('coin')}材料 +${materials}</strong>`);
+  if(materials)amounts.unshift(`<strong>${emblem('coin')}灵钱 +${materials}</strong>`);
   return amounts.length?`<span class="quest-prize"><em>${label}</em>${amounts.join('')}</span>`:'';
 }
 /** 白虎胜利只在当趟有效，归家页合并展示尚待同次撤离的两笔。 */
@@ -64,7 +64,7 @@ export function missionDesk(completed:boolean){
   if(completed){
     const rows=map.tasks.filter(t=>done(t.id));
     if(!rows.length)return '';
-    return `<section class="quest-log"><h3>${done('soy')?'我家的锅先飞升了':'婶婶的差事'}</h3>
+    return `<section class="quest-log"><h3>${done('soy')?'我家的锅先飞升了':'飞升那天的差事'}</h3>
       ${rows.map(t=>`<div><span><b>${esc(t.title)}</b><small>${esc(t.record)}</small>${awardLine([t.id],'已得')}</span>
         ${recapFor(t.id).length?`<button class="text-btn" data-act="retell" data-val="${t.id}">重看 ›</button>`:'<em>完成</em>'}</div>`).join('')}</section>`;
   }
@@ -120,7 +120,7 @@ function sceneText(id:SceneId,live:boolean){
   if(id==='buy'&&G.run.story?.refill)return {...q,line:'掌柜瞅了一眼壶底的记号，二话没说，又给你打满了。',reply:'「这回，可要端稳了。」'};
   if(id==='lid'){
     const line=here('depot')?'纸人把锅盖从失物架上取了下来。':'顺着绳梯一捞，摸到一只热乎乎的锅盖。';
-    return {...q,line,reply:'咣咣，咣——婶婶叫你吃饭的暗号！'+(roomForLid()?'锅盖占一格。':'行囊满了，先腾一格。')};
+    return {...q,line,reply:'咣咣，咣——婶婶叫你吃饭的暗号。桥上那面催工鼓，也正敲着这个点。'+(roomForLid()?'锅盖占一格。':'行囊满了，先腾一格。')};
   }
   return q;
 }

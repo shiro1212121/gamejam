@@ -1,6 +1,7 @@
 #stage{position:relative;background:var(--meadow) center/cover}
 #world{display:block;touch-action:none;cursor:grab}
 #world:active{cursor:grabbing}
+#hud[inert]{visibility:hidden}
 #hud{
   --gap:clamp(14px,min(2.05vw,3.4vh),46px);
   --pill:min(26vw,360px);

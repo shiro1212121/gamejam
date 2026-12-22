@@ -42,6 +42,11 @@
 .face-4{transform:rotateX(90deg) translateZ(var(--z))}
 .face-5{transform:rotateX(-90deg) translateZ(var(--z))}
 .roll-die>.settled{opacity:0;animation:dieRest .06s calc(var(--delay) + var(--span) - 45ms) forwards}
+.roll-stage.supplement .roll-total{animation:none}
+@media(prefers-reduced-motion:no-preference){
+ .roll-stage.supplement .roll-dice{animation:quickRoll .16s ease-out both}
+}
+@keyframes quickRoll{from{transform:translateY(12px) scale(.82) rotate(-12deg)}60%{transform:translateY(-4px) scale(1.06)}to{transform:none}}
 @keyframes revealRoll{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
 @keyframes dieRest{to{opacity:1}}
 @keyframes ghostToss{0%{opacity:0;transform:translateY(38%)}30%{opacity:.32}60%,87%,100%{opacity:1;transform:none}73%{opacity:.7}}

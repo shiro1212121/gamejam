@@ -6,6 +6,7 @@ import type { ArtKey } from '../art/refs';
 import type { Weapon } from '../art/weapons';
 import { weaponEffect, weaponMotion } from './weaponMotion';
 import { drawActor, petals } from './actor';
+import { impactBurst, impactField, impactText, reaction } from './impact';
 import { disk, label, pill } from './primitives';
 
 export type Phase='ready'|'throw'|'reroll'|'choose'|'follow'|'brace'|'strike'|'venom'|'counter'|'release'|'settled';
@@ -59,19 +60,6 @@ function arc(ctx:Ctx,x:number,y:number,r:number,dir:number,p:number,flash:number
   }
   for(let i=-1;i<=1;i++)disk(ctx,Math.cos(i*.66)*size,Math.sin(i*.66)*size,size*.042,'#fffac3','#27755d');
   ctx.restore();
-}
-function sparkle(ctx:Ctx,x:number,y:number,size:number,p:number,guard:boolean) {
-  if(p<0||p>=1)return;
-  ctx.save();ctx.translate(x,y);ctx.globalAlpha=1-p*p;
-  const color=guard?'#56e7dc':'#ffbd35';
-  for(let i=0;i<12;i++){
-    ctx.save();ctx.rotate(Math.PI*i/6+p*.21);
-    ctx.translate(size*(.2+.78*p),0);
-    const len=size*(.23+.22*(i%2))*(1-p*.42);
-    ctx.beginPath();ctx.moveTo(0,-len*.2);ctx.lineTo(len,0);ctx.lineTo(0,len*.2);ctx.closePath();
-    ctx.fillStyle=i%2?paper:color;ctx.fill();ctx.restore();
-  }
-  disk(ctx,0,0,size*(1-p)*.32,paper,color);ctx.restore();
 }
 /** 按红骰的实际图标识别当前击。单剑一道，双剑两点各一道，封掉的骰面完全跳过。 */
 function enemySwing(r:TurnReport,point:number){
@@ -133,25 +121,32 @@ export function paintBattle(canvas:HTMLCanvasElement,s:CombatState,beat:Beat,wea
   const impact=touch?Math.sin(Math.PI*touch.flash):0;
   const swing=intoHero&&touch?.used?enemySwing(r,touch.used):0;
   const recoil=impact*(swing?.046:.028);
-  const press=live?smooth(clamp(p/.36))*(1-smooth(clamp((p-.66)/.34)))*(intoHero?1-recoil:1):0;
+  const at=hit?.absorbed?.36:.42;
+  const press=live?smooth(clamp((p-.07)/(at-.07)))*(1-smooth(clamp((p-.66)/.34)))*(intoHero?1-recoil:1):0;
   const hop=live?Math.sin(Math.PI*clamp(p/.38))*h*.096+Math.sin(Math.PI*clamp((p-.73)/.27))*h*.038:0;
-  const shiver=impact*(touch?.block?.28:1);
   // 短屏停帧给回合总结留出位置，战斗演出期间的接触点不变。
   const tight=w<=600&&h<=680&&phase==='settled';
   const y=tight?h*.79:w<=600?h*.773:h*.757;
   const heroH=tight?Math.min(w*.36,h*.2):w<=600?Math.min(w*.405,h*.24):Math.min(w*.288,h*.51);
   const foeH=tight?Math.min(w*.3,h*.19):w<=600?Math.min(w*.31,h*.21):Math.min(w*.24,h*.426);
   const fs=Math.max(15,Math.min(25,w*.0178));
+  const dir=intoHero?-1:1, accent=touch?.accent;
+  const fx=reaction(accent,dir,intoHero?heroH:foeH);
   // 正式斗法中擂台铺在背景层，交手的纸偶从攻守栏前方掠过。独立画布仍可完整导出。
-  if(canvas.id==='duel')ctx.clearRect(0,0,w,h);
-  else cover(ctx,'scenes/court',w,h);
+  if(canvas.id==='duel'){
+    ctx.clearRect(0,0,w,h);
+    canvas.parentElement?.style.setProperty('--shake',fx.dx||fx.dy?`translate(${fx.dx}px,${fx.dy}px)`:'');
+  }else cover(ctx,'scenes/court',w,h);
+  ctx.save();
+  ctx.translate(fx.dx,fx.dy);
   const img=portrait(s.foeId);
   const path=img&&img!==art('cast/tiger')?img:'';
   // 两侧分别起盾，即便这一回合没有对应来袭或未消耗完。
   const display=visibleFrame(s,beat);
   const cast=phase==='throw'||phase==='reroll'||phase==='follow';
-  const heroGuarding=phase==='brace'&&!!r?.counter.guard || intoHero&&!!hit?.guard&&p<.67;
-  const foeGuarding=phase==='brace'&&!!r?.strike.guard || phase==='strike'&&!!hit?.guard&&p<.67;
+  const guarding=!!hit?.guard&&!touch?.lost&&p<.67;
+  const heroGuarding=phase==='brace'&&!!r?.counter.guard || intoHero&&guarding;
+  const foeGuarding=phase==='brace'&&!!r?.strike.guard || phase==='strike'&&guarding;
   const shieldReach=(hero:boolean)=>Math.min(hero?heroH*.41:foeH*.52,w*.126);
   const edge=(hero:boolean,blocked:boolean)=>blocked
     ?(hero?heroH:foeH)*.085+shieldReach(hero):(hero?heroH:foeH)*.26;
@@ -159,32 +154,44 @@ export function paintBattle(canvas:HTMLCanvasElement,s:CombatState,beat:Beat,wea
   const pierces=!!hit?.absorbed&&!!hit.loss;
   const reach=(hero:boolean)=>edge(hero,!!hit?.absorbed)-
     (pierces?smooth(clamp((p-.5)/.10))*(edge(hero,true)-edge(hero,false)):0);
-  const aim={x:w*.814-reach(false),y:y-foeH*.41,at:hit?.absorbed?.36:.42,finish:contact};
+  // 两边都给发梢、尾巴和受击后的后仰留出边距。
+  const home=Math.max(w*.176,heroH*(weapon?.59:.526));
+  const foeHome=Math.min(w*.814,w-foeH*.77);
+  const line=y-(intoHero||weapon==='sword'?heroH:foeH)*.45;
+  const aim={x:foeHome-reach(false),y:line,at,finish:contact};
   const hurt=intoHero&&!!hit?.loss&&p>=contact&&p<.91;
-  const home=Math.max(w*.176,heroH*.59);
-  const motion=weapon&&weaponMotion(weapon,{...beat,p},home,heroH,aim,heroGuarding||!!(phase==='release'&&display?.heroGuard),hurt,impact);
+  const origin=intoHero?home:foeHome;
+  const point=origin-dir*edge(intoHero,!!touch?.block);
+  if(accent)impactField(ctx,accent,w,h,point,line);
+  const motion=weapon&&weaponMotion(weapon,{...beat,p},home,heroH,aim,heroGuarding||!!(phase==='release'&&display?.heroGuard),hurt);
   if(motion&&phase==='strike'){
     motion.x-=recoil*heroH;
     motion.lean-=recoil*.86;
   }
-  const left=motion?.x??w*(.176+(intoHero?-shiver*.016:press*.375));
-  const approach=weapon?w*.814-home-reach(true)-foeH*(path?.38:.522):w*.375;
-  const right=w*.814+(intoHero?-press*approach:shiver*w*.016);
+  // 默认剑尖与持械动作都贴合实际碰撞点，宽屏上不会隔空命中。
+  const lunge=aim.x-home-heroH*.547;
+  const left=intoHero?Math.max(heroH*(weapon?.53:.43),home-heroH*fx.shove)
+    :motion?.x??(home+press*lunge-recoil*heroH);
+  const approach=foeHome-home-reach(true)-foeH*(path?.38:.522);
+  const right=intoHero?foeHome-press*approach:Math.min(foeHome+foeH*fx.shove,w-foeH*.67);
   let girl:ArtKey=cast?'cast/g1':heroGuarding?'cast/g4':'cast/girl';
   const toss=phase==='throw'?Math.sin(Math.PI*clamp((p-.09)/.48)):0;
   let tiger:ArtKey=toss>.24?(path?'cast/t3':'cast/t1'):foeGuarding?'cast/t2':'cast/tiger';
   if(live&&!intoHero)girl=p<.25||p>.83?'cast/g2':'cast/g3';
   if(intoHero)tiger='cast/t3';
   if(phase==='venom'&&p>.35)tiger='cast/t4';
-  if((phase==='strike'&&p>=contact&&hit?.loss&&p<.84)||((phase==='settled'||phase==='release')&&s.victory))tiger='cast/t4';
+  if((phase==='strike'&&touch?.lost&&(p<.84||!hit.hpAfter))||((phase==='settled'||phase==='release')&&s.victory))tiger='cast/t4';
   const heroDown=phase==='settled'&&s.over&&!s.victory;
   const foeDown=(phase==='release'||phase==='settled')&&s.victory;
   const drawHero=()=>drawActor(ctx,{scene:'battle',key:girl,weapon,action:motion?.action,x:left,y,
     height:heroH*(!weapon&&girl==='cast/g3'?.86:1),
-    lift:motion?.lift??(live&&!intoHero?hop:0),lean:heroDown?-.26:motion?.lean??(intoHero?-shiver*.15:0)});
+    squash:intoHero?fx.squash:0,white:intoHero&&fx.white,
+    lift:intoHero?heroH*fx.lift:motion?.lift??(live?hop:0),
+    lean:heroDown?-.26:intoHero?-fx.shove*.95:(motion?.lean??press*.136)});
   const drawFoe=()=>drawActor(ctx,{scene:'battle',key:tiger,x:right,y,height:foeH,path,
-    lift:intoHero?hop+foeH*recoil*.68:toss*foeH*.063,
-    lean:path&&foeDown?.45:intoHero?(path?-press*.13:0)+recoil*(swing===2?-1.45:1):shiver*.15-toss*.095,opacity:foeDown?.76:1});
+    squash:intoHero?0:fx.squash,white:!intoHero&&fx.white,
+    lift:intoHero?hop+foeH*recoil*.68:foeH*(toss*.063+fx.lift),
+    lean:path&&foeDown?.45:intoHero?(path?-press*.13:0)+recoil*(swing===2?-1.45:1):fx.shove*.96-toss*.095,opacity:foeDown?.76:1});
   if(intoHero){drawHero();drawFoe();}else{drawFoe();drawHero();}
   if(weapon&&motion&&phase==='strike')weaponEffect(ctx,weapon,motion,y,heroH,aim,p);
   const guardAlpha = phase==='brace'?smooth(clamp(p*3)):phase==='release'?1-p:1;
@@ -213,21 +220,19 @@ export function paintBattle(canvas:HTMLCanvasElement,s:CombatState,beat:Beat,wea
     if(phase==='release'&&leftOver) {
       floater(ctx,x+sign*w*.16,y-H*.73,`余盾 ${leftOver} 消散`,jade,fs*.87,p);
     }
-    if(directed&&touch) {
-      const point=x+sign*(radius+H*.085);
-      if(hero&&touch.used)slash(ctx,touch.block?point:x+sign*H*.26,y-H*.41,H,swing,touch.flash,touch.block);
-      if(touch.block){
-        sparkle(ctx,point,y-H*.41,H*.32,touch.flash,true);
-        floater(ctx,labelX,labelY,`格挡 ${touch.blocked}`,jade,fs,(p-.36)/.64);
+    if(directed&&touch&&accent) {
+      if(hero)slash(ctx,point,line,H,swing,touch.flash,touch.block);
+      else if(!touch.block&&(!weapon||weapon==='sword')){
+        // 连段的中间几点保留交替剑痕与跳字，只有关键一击才整身闪白。
+        ctx.save();ctx.translate(point+H*.12,line);
+        ctx.scale(touch.used%2?1:-1,1);
+        slash(ctx,0,0,H,0,touch.flash,false);ctx.restore();
       }
-      if(touch.lost) {
-        sparkle(ctx,x+sign*H*.26,y-H*.41,H*.32,touch.flash,false);
-        // 横屏头顶是血条，把伤害移到人物外侧。竖屏则向头顶留白飘起。
-        const wide=w>h;
-        const damageX=weapon?Math.max(fs*2.65,Math.min(w-fs*2.65,x-sign*H*(wide?.41:.18))):x-sign*H*.17;
-        const damageY=weapon?Math.max(y-H*(wide?.86:1.11),Math.min(164,h*.3)+fs*2.45):y-H*.6;
-        floater(ctx,damageX,damageY,`−${touch.lost}`,red,fs*1.22,(p-contact)/(1-contact));
-      }
+      impactBurst(ctx,accent,point,line,H,dir);
+      // 横屏人物会被推向外侧，数字留在头顶内侧。竖屏让出上方的骰盘。
+      const textX=origin-dir*H*(w>h?(hero?.205:.13):.03);
+      const textY=w>h?Math.max(y-H*1.08,h*.29+fs*1.46):y-H*1.1;
+      impactText(ctx,accent,textX,textY,dir,fs,touch.block?touch.blocked:touch.lost);
     }
     if(phase==='release'&&guard.guard&&guardAlpha>0) {
       ctx.save();ctx.globalAlpha=guardAlpha;
@@ -247,4 +252,5 @@ export function paintBattle(canvas:HTMLCanvasElement,s:CombatState,beat:Beat,wea
   }
   if(phase==='brace'&&r?.heal)floater(ctx,left-heroH*.2,y-heroH*.6,`+${r.heal}`,jade,fs,p);
   if(phase==='settled'&&s.victory)petals(ctx,w,h,now,22);
+  ctx.restore();
 }

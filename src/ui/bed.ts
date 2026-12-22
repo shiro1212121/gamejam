@@ -2,7 +2,7 @@ import { readStory, validStory } from '../data/story';
 import { ITEM_MAP, TECHNIQUE_MAP, UPGRADE_DEFS } from '../config';
 import { SAVE_KEY } from '../data/keys';
 import { activeMap, CONFIG_SOURCE } from '../data/load';
-import { createEmptyRun, G, restoreKeyring, saveGame, temporaryProgress } from '../state';
+import { createEmptyRun, G, migrateTraining, restoreKeyring, saveGame, temporaryProgress } from '../state';
 import { STYLE_IDS, type SaveData } from '../types';
 import '../styles/bed.css';
 
@@ -16,7 +16,7 @@ const record = (v:unknown) => !!v && typeof v==='object' && !Array.isArray(v);
 function usable(s:SaveData) {
   if(!s || s.version!==G.save.version || !validStory(s.story) || s.introSeen!==true ||
     ![s.runs,s.wins,s.materials,s.unlockedRing].every(count) || s.wins>s.runs ||
-    !record(s.upgrades) || ![s.upgrades.bag,s.upgrades.vault,s.upgrades.rare,s.upgrades.technique].every(count) ||
+    !record(s.upgrades) || ![s.upgrades.bag,s.upgrades.health,s.upgrades.mana,s.upgrades.rare,s.upgrades.technique,s.upgrades.search].every(count) ||
     UPGRADE_DEFS.some(u=>s.upgrades[u.key]>u.max) ||
     !record(s.stock) || !Object.entries(s.stock).every(([grade,n])=>/^[1-4]$/.test(grade)&&count(n)) ||
     (s.focus!==undefined && !STYLE_IDS.includes(s.focus)) ||
@@ -24,7 +24,7 @@ function usable(s:SaveData) {
   if(!Array.isArray(s.techniques) || !s.techniques.every(id=>typeof id==='string'&&Object.hasOwn(TECHNIQUE_MAP,id)) ||
     !Array.isArray(s.stash) || !Array.isArray(s.vault)) return false;
   const items = [...s.stash,...s.vault];
-  if(items.some(i=>!i || typeof i.uid!=='string' || !i.uid || typeof i.defId!=='string' ||
+  if(items.some(i=>!i || i.stack!=null || typeof i.uid!=='string' || !i.uid || typeof i.defId!=='string' ||
     !Object.hasOwn(ITEM_MAP,i.defId)) || new Set(items.map(i=>i.uid)).size!==items.length) return false;
   const maps = [s.exploredTiles,s.observedTiles,s.searchFinds,s.exhaustedLoot,s.openedDoors,s.discoveredDoors,s.keyring];
   return maps.every(m=>record(m) && Object.values(m).every(ids=>Array.isArray(ids)&&ids.every(id=>typeof id==='string'))) &&
@@ -39,9 +39,16 @@ function readSlot(n:number):Slot {
   catch { return {revision:'blocked',label:'无法访问浏览器存储'}; }
   if(raw===null)return {revision:'empty',label:'空存档'};
   try {
-    const {savedAt,data}=JSON.parse(raw);
+    const saved=JSON.parse(raw),savedAt=saved.savedAt;
+    let data=saved.data;
     if(data?.version===13){data.story=readStory();data.version=14;}
     if(data?.version===14&&data.story){data.story.rewarded=[];data.keyring={};data.version=15;}
+    if(data?.version===15){
+      const u=data.upgrades;
+      if(!record(u)||![u.bag,u.vault,u.rare,u.technique,data.materials].every(count)||u.vault>4)
+        return {revision:'invalid',label:'旧存档的修行进度异常'};
+      data=migrateTraining(data);
+    }
     const date=new Date(savedAt);
     if(count(savedAt) && Number.isFinite(date.getTime()) && usable(data)){
       data.story=readStory(data.story);
@@ -56,7 +63,7 @@ function readSlot(n:number):Slot {
 
 function summary(data:SaveData) {
   if(![data.runs,data.wins,data.materials].every(count))return '进度异常';
-  return `出发 ${data.runs} 次 · 撤离 ${data.wins} 次 · 材料 ${data.materials}`;
+  return `出发 ${data.runs} 次 · 撤离 ${data.wins} 次 · 灵钱 ${data.materials}`;
 }
 
 function slotRow(n:number,confirm='') {

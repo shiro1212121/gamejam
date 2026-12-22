@@ -29,7 +29,7 @@ export function renderStoryEditor(){
   const tabs=Object.entries(pages).map(([k,name])=>
     `<button class="ed-btn ${page===k?'primary':''}" data-ed-act="story-tab" data-tab="${k}" aria-pressed="${page===k}">${name} ${Object.keys(s[k]||{}).length}</button>`).join('');
   const panel=()=>{
-    if(page==='tasks')return `<p class="ed-sub">任务完成自动入账。只给材料时，用料阶级和数量都填 0。目标文字会根据脚下情况和持有物品换成具体提示。点击地名定位到地图。</p>
+    if(page==='tasks')return `<p class="ed-sub">任务完成自动入账。只给灵钱时，用料阶级和数量都填 0。目标文字会根据脚下情况和持有物品换成具体提示。点击地名定位到地图。</p>
       <section class="script-chapters">${s.chapters.map((name,i)=>field('第 '+(i+1)+' 章','chapters.'+i,name)).join('')}</section>
       ${s.tasks.map((q,i)=>`<article>
         <header><b>${String(i+1).padStart(2,'0')}　${plot.includes(q.id)?'主线':'顺路'}</b>
@@ -38,7 +38,7 @@ export function renderStoryEditor(){
           ${field('目标','tasks.'+i+'.goal',q.goal)}
           ${field('书桌回顾','tasks.'+i+'.record',q.record)}</div>
         <div class="script-awards">${(['materials','grade','count'] as const).map((k,n)=>
-          `<label>${['通用材料','用料阶级（0–3）','用料数量'][n]}${inputHtml('map.mainStory.tasks.'+i+'.reward.'+k,q.reward?.[k],'number','min="0" max="'+(n===1?3:999)+'"')}</label>`).join('')}</div></article>`).join('')}`;
+          `<label>${['灵钱','用料阶级（0–3）','用料数量'][n]}${inputHtml('map.mainStory.tasks.'+i+'.reward.'+k,q.reward?.[k],'number','min="0" max="'+(n===1?3:999)+'"')}</label>`).join('')}</div></article>`).join('')}`;
     if(page==='scenes')return `<p class="ed-sub">酱铺补领、锅盖所在位置与行囊是否已满会改变现场对白。书桌回顾使用这里的正文。</p>
       ${s.scenes.map((q,i)=>`<article class="script-scene">${storyArt(q.art)}
         <div>${field('画面标题','scenes.'+i+'.title',q.title)}

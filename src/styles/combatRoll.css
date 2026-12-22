@@ -18,7 +18,10 @@
 }
 
 /* 两边共用中间的攻、守印。纸偶在交手时越过计数栏，投骰时退到骰子下方。 */
-.battle{background:#b4e2d5 var(--court) center/cover no-repeat}
+.battle::before{
+  content:"";position:absolute;inset:-12px;z-index:-2;pointer-events:none;
+  background:var(--court) center/cover no-repeat;transform:var(--shake,none)
+}
 #duel{pointer-events:none}
 #duel-head,.duel-actions{z-index:4}
 #duel-caption{z-index:3}

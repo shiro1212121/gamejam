@@ -3,6 +3,8 @@ import { bypassWarning } from '../story';
 import { BASE, DICE_MAP, EVENT_MAP, ITEM_MAP, LOOT_POOL_MAP, RINGS, SLOT_LABEL, STYLE_MAP } from '../config';
 import { checkChance, costProblem, eventPlaceLabel, followsChoice, nextChapter, recap } from '../encounters';
 import { trailReceipt } from '../trails';
+import { chestRetries } from '../chestRoll';
+import { qualityName } from '../data/chestRules';
 import { gradeName, stockSummary } from '../progression';
 import { doorCostLabel, locationLabel } from '../board';
 import { G, lockFor, hasDoorCost } from '../state';
@@ -37,11 +39,11 @@ function choiceInfo(o:EventOption,ev:EventDef) {
     const odds=p>0&&p<.01?'<1%':p<1&&p>.99?'>99%':Math.round(p*100)+'%';
     const die=DICE_MAP[o.check.loanDieId];
     if(die)terms.push('借 '+die.name+' 一枚');
-    terms.push(`${o.check.type==='move'?'移动':'搜集'} ≥ ${o.check.need}（${odds}）`);
+    terms.push(`${o.check.type==='move'?'移动':'搜集'} ≥ ${o.check.need}（首投 ${odds}）`);
+    if(o.check.type==='search'&&chestRetries())terms.push('可整组重骰一次');
   }
   if(o.effect==='heal')terms.push(restoreText('气血',o.value,r.maxHp-r.hp+(o.hpCost||0)));
-  const pills=(o.items||[]).reduce((sum,id)=>sum+(ITEM_MAP[id]?.manaRestore||0),0);
-  const mana=(o.effect==='mana'?o.value:0)+pills;
+  const mana=o.effect==='mana'?o.value:0;
   if(mana)terms.push(restoreText('灵力',mana,r.maxMana-r.mana+(o.manaCost||0)));
   if(o.effect==='damage')terms.push('气血 −'+o.value);
   if(o.effect==='loot'||o.effect==='material')terms.push('材料 ×'+o.value);
@@ -93,8 +95,9 @@ function outfitChanges(s:ResultReport){
   if(!rows.length)return '';
   const lines=rows.map(row=>{
     const label=esc(STYLE_MAP[row.styleId]?.name);
-    const slots=row.slots.map(({itemId,before})=>{
+    const slots=row.slots.map(({itemId,before,beforeQuality})=>{
       const d=ITEM_MAP[itemId];
+      if(beforeQuality)return SLOT_LABEL[d.slot]+' 同阶新获 · '+qualityName(beforeQuality)+' → '+qualityName(d.lootLevel);
       return `${SLOT_LABEL[d.slot]} ${before?gradeName(before)+'→':'新得'}${gradeName(d.grade)}`;
     });
     return `<div><button class="text-btn" data-act="style-stock" data-val="${esc(row.styleId)}">${label} · ${row.held===4?'四栏齐全':row.held+'/4'} ›</button>
@@ -104,21 +107,21 @@ function outfitChanges(s:ResultReport){
 }
 export function resultContent(outcome:'success'|'dead',s:ResultReport,cause?:DeathCause) {
   const ok=outcome==='success';
-  const why=ok?(!s.brought&&s.eventIds?.length?'已记下此行见闻，带入的行装已保留。':'装备已放入储物箱，材料已折算。'):cause==='starve'?'灵力耗尽后，继续行动会损失气血。':cause==='event'?'奇遇中耗尽了最后一点气血。':'斗法中气血耗尽，回家休整吧。';
+  const why=ok?(!s.brought&&s.eventIds?.length?'已记下此行见闻，带入的行装已保留。':'装备和食物已入库，灵钱与用料已结算。'):cause==='starve'?'灵力耗尽后，继续行动会损失气血。':cause==='event'?'奇遇中耗尽了最后一点气血。':'斗法中气血耗尽，回家休整吧。';
   return `<div class="result-head">${artImg(ok?'props/chest-open':'cast/girl')}<div><small>第 ${G.save.runs} 次出发 · 走过 ${G.run.step} 步</small>
       <h1>${ok?(s.summit?'闯关归来':'撤离成功'):cause==='starve'?'灵力燃尽':'此行折返'}</h1><p>${why}</p></div></div>
     ${storyResult()}
     <div class="receipt">
-      <div><small>${ok?'新带出':'损失物品'}</small><strong>${ok?s.brought:s.lost} 件</strong></div>
-      <div><small>带入保留</small><strong>${s.keptIds.length} 件</strong></div>
-      <div><small>通用材料</small><strong>+ ${s.materials}</strong></div>
+      <div><small>${ok?'带回物品':'损失物品'}</small><strong>${ok?s.brought:s.lost} 件</strong></div>
+      <div><small>保留装备</small><strong>${s.keptIds.length} 件</strong></div>
+      <div><small>灵钱</small><strong>+ ${s.materials}</strong></div>
     </div>
     ${ok?outfitChanges(s):''}
     ${tripStories(s.eventIds)}
     ${trailReceipt(s.firstSteps).map(line=>`<p class="gain">足迹　${esc(line)}</p>`).join('')}
     ${s.recovered?.length?`<p class="gain">沿途搜齐　${esc(s.recovered.join('、'))}</p>`:''}
     ${stockSummary(s.stock)?`<p class="gain">另存修行用料　${esc(stockSummary(s.stock))}</p>`:''}
-    ${(ok?s.brought:s.lost)||!s.eventIds?.length?`<h3>${ok?'此行新收获':'未能带回'}</h3><div class="item-summary">${itemSummary(ok?s.gainedIds:s.lostIds)}</div>`:''}
+    ${(ok?s.brought:s.lost)||!s.eventIds?.length?`<h3>${ok?'此行带回':'未能带回'}</h3><div class="item-summary">${itemSummary(ok?s.gainedIds:s.lostIds)}</div>`:''}
     ${s.keptIds.length?`<h3>出发时的行装 · 保留</h3><div class="item-summary">${itemSummary(s.keptIds)}</div>`:''}
     ${s.bossRing?`<p class="quote">解锁了 ${esc(RINGS[s.bossRing]?.name)}，下次可以从这里出发。</p>`:''}
     <div class="row end"><button class="btn primary" data-act="open-base">回到房间 ›</button></div>`;

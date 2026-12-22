@@ -94,12 +94,11 @@ export const BAG = CONFIG.layout.bag;
 
 /**
  * 道具在背包里占几格。可在 ItemDef 上用 w/h 覆盖，默认按类型 / 槽位推断：
- *   衣服(护甲) 2×2 · 剑(武器) 1×2 · 鞋子 2×1 · 饰品 / 背包道具 / 材料 1×1 · 消耗品 0（不占）
+ *   衣服(护甲) 2×2 · 剑(武器) 1×2 · 鞋子 2×1 · 饰品 / 背包道具 / 材料 / 食物 1×1
  */
 export function itemSize(d: ItemDef): { w: number; h: number } {
   if (d.w && d.h) return { w: d.w, h: d.h };
-  if (d.kind === 'consumable') return { w: 0, h: 0 };
-  if (d.kind === 'material') return { w: 1, h: 1 };
+  if (d.kind === 'consumable' || d.kind === 'material') return { w: 1, h: 1 };
   if (d.slot === 'armor') return { w: 2, h: 2 };
   if (d.slot === 'weapon') return { w: 1, h: 2 };
   if (d.slot === 'shoes') return { w: 2, h: 1 };
@@ -110,7 +109,7 @@ export function itemSize(d: ItemDef): { w: number; h: number } {
 export const ITEMS: ItemDef[] = CONFIG.items;
 export const ITEM_MAP: Record<string, ItemDef> = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 registerChestQualities(ITEMS,ITEM_MAP,DICE_MAP,CONFIG.balance.qualityManaSave);
-export const MANA_PILL = 'mana_pill';
+export const MEALS = ITEMS.filter(it=>it.kind==='consumable'&&it.recipe);
 
 export const ENEMIES: EnemyDef[] = CONFIG.enemies;
 export const ENEMY_MAP: Record<string, EnemyDef> = Object.fromEntries(ENEMIES.map(e => [e.id, e]));
@@ -127,14 +126,14 @@ export function fleeCostOf(tier: number): number {
   return BASE.fleeMoveBase + tier * BASE.fleeMovePerTier;
 }
 
-export const UPGRADE_DEFS: {
-  needs?: {grade:number; count:number}[];
-  key: UpgradeDefData['key'];
-  name: string; desc: string; max: number; cost: (lv: number) => number;
-}[] = BASE.upgradeDefs.map(u => ({
-  key: u.key, name: u.name, desc: u.desc, max: u.max,
-  needs: u.needs, cost: (lv: number) => u.costBase + lv * u.costStep,
+export const UPGRADE_DEFS = BASE.upgradeDefs.map(u => ({
+  ...u, cost:(lv:number)=>u.costs[lv] ?? 0,
 }));
+
+export function levelGain(key:UpgradeDefData['key'],level:number) {
+  const gains=UPGRADE_DEFS.find(u=>u.key===key)?.gains || [];
+  return gains.slice(0,level).reduce((n,x)=>n+x,0);
+}
 
 export const SLOT_LABEL: Record<EquipSlot, string> = {
   weapon: '武器', armor: '衣服', shoes: '鞋子', trinket: '饰品', backpack: '背包',

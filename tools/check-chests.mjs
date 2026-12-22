@@ -1,4 +1,4 @@
-/** 在独立的 Node 进程中跑真实配置、装配、开箱和升阶逻辑。不会启动监听端口或读取浏览器存档。 */
+/** 在独立的 Node 进程中跑真实配置、装配、移动与搜集逻辑。不会启动监听端口或读取浏览器存档。 */
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 
@@ -19,18 +19,19 @@ try {
   const {defaultConfig,parseConfig,activeMap}=await load('data/load');
   const {validateConfig}=await load('data/validate');
   const {ITEM_MAP,DICE_MAP,BARE_DICE,FACE_ICON,LOOT_POOL_MAP,RINGS,STYLES}=await load('config');
-  const {G,makeItem,hasDoorCost,consumeDoorCost,exhaustedLootKeys,mapLocks,receiveKey,hasKey,markDoorOpened}=await load('state');
+  const {G,makeItem,hasDoorCost,consumeDoorCost,exhaustedLootKeys,mapLocks,receiveKey,hasKey,markDoorOpened,
+    equipFromBag,unequipSlot,migrateTraining,markExplored}=await load('state');
   const {chestCap,chestTiers,qualityId}=await load('data/chestRules');
   const {makeChest,openTileChest,chestEntries,victoryDrops}=await load('loot');
-  const {instantiateBoard,searchTarget,combatDicePool,rollResource}=await load('board');
-  const {ChestRoll,chestRetries,chestDice}=await load('chestRoll');
-  const {forge}=await load('forge');
+  const {instantiateBoard,searchTarget,combatDicePool,rollResource,entryCost,canRollMove}=await load('board');
+  const {ChestRoll,SearchRoll,chestRetries,chestDice}=await load('chestRoll');
+  const {checkDice}=await load('encounters');
 
   const config=defaultConfig(),map=activeMap(),tiers={low:3,medium:5,high:7};
   const issues=c=>validateConfig(c).filter(x=>x.level==='error');
   assert.deepEqual(issues(config),[]);
   assert.deepEqual(RINGS.map((r,i)=>chestCap(r,i)),[1,2,4]);
-  const run=instantiateBoard(0);
+  let run=instantiateBoard(0);
   assert.equal(chestRetries(),0);
   const pips=d=>d.faces.reduce((n,f)=>n+Number(!!f.icon)+Number(!!f.extra),0);
   const gear=(s,slot,g,q)=>ITEM_MAP[qualityId('ty_'+s.id+'_'+slot+g,q)];
@@ -95,7 +96,7 @@ try {
   };
   for(const [tier,n] of Object.entries(tiers)){
     assert.equal(chestTiers[tier].dice,n);
-    for(let hits=0;hits<=n;hits++)assert.equal(makeRoll(tier,hits).reroll(new Set([0])),false);
+    for(let hits=0;hits<=n;hits++)assert.equal(makeRoll(tier,hits).reroll(),false);
   }
   const counts={low:0,medium:0,high:0};
   let results=0,variants=0;
@@ -122,7 +123,7 @@ try {
             assert.equal(variant.grade,base.grade);
             assert.equal(variant.lootLevel,level);
             if(base.kind==='equipment')verifyQuality(base,variant,level);
-            if(base.kind==='material')assert.equal(variant.materialValue,(base.materialValue||1)+level-1);
+            if(base.kind==='material')assert.equal(variant.materialValue,base.grade===4?0:(base.materialValue??1)+level-1);
             if(base.kind==='consumable')assert.equal(variant.manaRestore,(base.manaRestore||0)+level-1);
             variants++;
           }
@@ -152,24 +153,65 @@ try {
 
   assert.equal(chestRetries(),0);
   assert.equal(chestDice('low').length,3);
-  G.save.upgrades.technique=1;
-  run.techniques=['art_fortune'];
-  const session=makeRoll('high',3),before=session.views.slice();
-  assert.equal(session.remaining,1);
-  for(const indices of [[],[0,7],[-1],[1.5]])assert.equal(session.reroll(new Set(indices)),false);
-  assert.equal(session.remaining,1);
+  const stale=makeRoll('low',1);
+  Object.assign(G.save.upgrades,{technique:1,search:2,health:3,mana:3});
+  G.save.techniques=['art_fortune'];
+  for(const id of ['a21','b3','c1'])markExplored(map.id,id);
+  run=instantiateBoard(2);
+  assert.deepEqual([run.hp,run.maxHp,run.mana,run.maxMana],[30,30,29,29]);
+  assert.equal(run.board[run.cur].defId,'c0');
+  assert.equal(run.pendingMp,0);
+  const at=id=>run.board.find(t=>t.defId===id);
+  assert.equal(entryCost(at('a21')),1);
+  assert.equal(entryCost({...at('a21'),explored:false}),2);
+  for(const t of run.board.filter(t=>t.ring===1||t.ring===2)){
+    const id=t.defId;
+    const cost=t.kind==='extract'||id==='b0'||id==='c0'?1:
+      t.ring===1?(['b1','b2','b3','b11'].includes(id)?2:3):(/^c[1-4]$/.test(id)?4:5);
+    assert.equal(entryCost({...t,explored:true,visited:false}),cost,id);
+    assert.equal(entryCost({...t,visited:true}),1,id);
+  }
+  assert.equal(Array.from({length:9},(_,i)=>entryCost(at('c'+(i+1)))).reduce((a,b)=>a+b),37);
+  run.pendingMp=3;assert.ok(canRollMove());
+  run.pendingMp=4;assert.ok(!canRollMove());
+  run.pendingMp=0;
+  run.mapId='custom';
+  assert.equal(entryCost(at('c1')),1);
+  run.mapId=map.id;
+  console.log('桃源上限、跨趟价格、折返、补投与修钟撤离路线通过');
+
+  assert.equal(stale.reroll(),false);
+  const session=makeRoll('high',3);
+  assert.equal(session.remaining,3);
   let rolls=0;
-  assert.ok(fixed(()=>{rolls++;return 0;},()=>session.reroll(new Set([3,4,5]))));
-  assert.equal(rolls,3);
-  assert.equal(session.hits,6);assert.equal(session.quality,6);
-  for(const i of [0,1,2,6])assert.equal(session.views[i],before[i]);
-  assert.equal(session.reroll(new Set([6])),false);
+  assert.ok(fixed(()=>{rolls++;return .999;},()=>session.reroll()));
+  assert.equal(rolls,7);
+  assert.equal(session.hits,0);assert.equal(session.quality,1);
+  assert.equal(session.reroll(),false);
   assert.equal(session.used,1);
-  run.equipped.backpack=makeItem('ty_story_net');
-  assert.equal(chestRetries(),2);assert.equal(chestDice('low')[0].id,'ty_seek3');
+  assert.equal(chestRetries(),2);
+  const door=fixed(()=>.999,()=>new SearchRoll());
+  assert.equal(door.total,1);
+  assert.ok(fixed(()=>0,()=>door.reroll()));
+  assert.equal(door.total,2);assert.equal(door.reroll(),false);
+  const event=fixed(()=>0,()=>new SearchRoll(checkDice({type:'search',need:3,loanDieId:'ty_seek2'})));
+  assert.equal(event.total,3);
+  assert.ok(fixed(()=>.999,()=>event.reroll()));
+  assert.equal(event.views.length,2);assert.equal(event.total,1);
+  assert.equal(chestRetries(),0);assert.equal(run.mana,29);
+  const net=makeItem('ty_story_net');
+  run.bag.push(net);
+  assert.ok(equipFromBag(net.uid,'backpack').ok);
+  assert.equal(chestRetries(),1);assert.equal(chestDice('low')[0].id,'ty_seek3');
   assert.equal(chestDice('high').length,7);
-  run.techniques=[];
-  assert.equal(chestRetries(),1);
+  assert.ok(new ChestRoll('medium').reroll());
+  assert.ok(unequipSlot('backpack').ok);
+  assert.ok(equipFromBag(net.uid,'backpack').ok);
+  const copy=makeItem('ty_story_net');
+  run.bag.push(copy);
+  assert.ok(equipFromBag(copy.uid,'backpack').ok);
+  assert.equal(chestRetries(),0);
+  assert.equal(new SearchRoll().reroll(),false);
 
   // 一次性库在实际开箱后才耗用，试探、离开和没开箱都不能吞掉奖励。
   const one={id:'check',ring:0,lootMax:1,lootRolls:[{poolId:'ty_weapon_I',chance:100,refresh:false}]};
@@ -203,18 +245,21 @@ try {
   }
   assert.equal(G.save.keyring[map.id].length,mapLocks.length);
   run.active=false;
-  const item=makeItem(weapon.id);
-  G.save.stash=[item];G.save.stock[1]=100;G.save.materials=1000;
-  const next=forge(item.uid,weapon.id);
-  assert.equal(next.grade,2);assert.equal(next.lootLevel,6);
-  assert.equal(next.styleId,ITEM_MAP[weapon.id].styleId);
-  console.log('基础骰、额外次数、保留与重骰、地区回退、钥匙、升阶通过');
+  assert.ok(!config.items.some(i=>'upgradeTo' in i));
+  console.log('基础骰、翻找共用次数、整组重骰、漏勺防刷、地区回退、钥匙通过');
+
+  const priorSave={...G.save,version:15,materials:3,upgrades:{bag:1,rare:2,technique:1,vault:4}};
+  const migrated=migrateTraining(priorSave);
+  assert.deepEqual(migrated.upgrades,{bag:1,health:2,rare:2,technique:1,search:0,mana:0});
+  assert.equal(migrated.materials,3+10+17+24+31);
+  assert.deepEqual(migrateTraining(migrated),migrated);
 
   const old=structuredClone(config),tiles=activeMap(old).tiles;
   old.affixes=[{id:'keen'}];old.quiz=[];old.balance.affixSlots=3;
-  old.balance.upgradeDefs.push({key:'affix'});
-  Object.assign(old.balance.upgradeDefs.find(u=>u.key==='vault'),{name:'保险库扩容',desc:'保险库格子 +3'});
-  Object.assign(old.balance.upgradeDefs.find(u=>u.key==='rare'),{name:'剑术修为',costBase:19});
+  old.balance.upgradeDefs=[{key:'affix'},{key:'vault',name:'保险库扩容',desc:'保险库格子 +3'},
+    {key:'rare',name:'剑术修为',costBase:19}];
+  for(const t of tiles)if(t.ring)t.moveCost=['b14','c10'].includes(t.id)?2:1;
+  tiles.find(t=>t.id==='c7').moveCost=8;
   delete old.balance.qualityManaSave;
   old.dice.bare.move.faces[2]={icon:'defense'};
   const oldWeapon=old.items.find(i=>i.id==='ty_combo_weapon1');
@@ -234,8 +279,9 @@ try {
   assert.deepEqual(issues(upgraded),[]);
   assert.ok(!('affixes' in upgraded)&&!('quiz' in upgraded)&&!('affixSlots' in upgraded.balance));
   assert.equal(upgraded.balance.upgradeDefs.some(u=>u.key==='affix'),false);
-  assert.deepEqual(upgraded.balance.upgradeDefs.find(u=>u.key==='vault'),config.balance.upgradeDefs.find(u=>u.key==='vault'));
-  assert.deepEqual(upgraded.balance.upgradeDefs.find(u=>u.key==='rare'),old.balance.upgradeDefs.find(u=>u.key==='rare'));
+  assert.deepEqual(upgraded.balance.upgradeDefs,config.balance.upgradeDefs);
+  for(const t of activeMap(upgraded).tiles.filter(t=>t.ring))
+    assert.equal(t.moveCost,t.id==='c7'?8:map.tiles.find(u=>u.id===t.id).moveCost);
   assert.equal(upgraded.techniques.find(t=>t.id==='art_fortune').chestRerolls,1);
   assert.equal(upgraded.items.find(i=>i.id==='ty_story_net').chestRerolls,1);
   assert.deepEqual(upgraded.dice.bare.move,config.dice.bare.move);

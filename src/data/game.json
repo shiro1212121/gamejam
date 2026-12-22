@@ -14,73 +14,202 @@
     "combatRerolls": 2,
     "manaCostFlee": 1,
     "manaStarveDamage": 2,
-    "manaPillRestore": 5,
     "fleeMoveBase": 1,
     "fleeMovePerTier": 1,
     "moveRollBase": 1,
     "searchRollBase": 1,
-    "rarePowerPerLevel": 2,
     "basePower": 40,
-    "rareShareCap": 0.2,
     "upgradeDefs": [
       {
         "key": "bag",
-        "name": "背包扩容",
-        "desc": "背包 +1 行（3 格）",
+        "name": "行囊",
+        "desc": "基础行囊每级增加一行",
         "max": 3,
-        "costBase": 6,
-        "costStep": 5
+        "costs": [
+          6,
+          12,
+          20
+        ],
+        "needs": [
+          [],
+          [
+            {
+              "grade": 1,
+              "count": 2
+            }
+          ],
+          [
+            {
+              "grade": 2,
+              "count": 2
+            }
+          ]
+        ]
       },
       {
-        "key": "vault",
-        "name": "背包件数",
-        "desc": "随身背包可携带的道具上限 +3 件",
-        "max": 4,
-        "costBase": 10,
-        "costStep": 7
+        "key": "health",
+        "name": "强身",
+        "desc": "增加气血上限，出发时回满",
+        "max": 3,
+        "costs": [
+          8,
+          14,
+          22
+        ],
+        "needs": [
+          [
+            {
+              "grade": 1,
+              "count": 1
+            }
+          ],
+          [
+            {
+              "grade": 2,
+              "count": 1
+            }
+          ],
+          [
+            {
+              "grade": 3,
+              "count": 2
+            }
+          ]
+        ],
+        "gains": [
+          3,
+          3,
+          4
+        ]
       },
       {
         "key": "rare",
-        "name": "强身练剑",
-        "desc": "攻击 +1 / 生命 +2（占总强度 ≤20%）",
+        "name": "练剑",
+        "desc": "前两级每场多一次战斗重骰，末级攻击或暴击时总攻 +1",
         "max": 3,
-        "costBase": 14,
-        "costStep": 10,
+        "costs": [
+          8,
+          16,
+          32
+        ],
         "needs": [
-          {
-            "grade": 1,
-            "count": 2
-          },
-          {
-            "grade": 2,
-            "count": 2
-          },
-          {
-            "grade": 3,
-            "count": 2
-          }
+          [
+            {
+              "grade": 1,
+              "count": 1
+            }
+          ],
+          [
+            {
+              "grade": 2,
+              "count": 2
+            }
+          ],
+          [
+            {
+              "grade": 3,
+              "count": 3
+            },
+            {
+              "grade": 4,
+              "count": 1
+            }
+          ]
         ]
       },
       {
         "key": "technique",
-        "name": "心法容量",
-        "desc": "最大可装备心法数 +1（初始为 0）",
+        "name": "心法",
+        "desc": "每级增加一个可装配的心法槽",
         "max": 3,
-        "costBase": 12,
-        "costStep": 9,
+        "costs": [
+          12,
+          18,
+          30
+        ],
         "needs": [
-          {
-            "grade": 1,
-            "count": 1
-          },
-          {
-            "grade": 2,
-            "count": 1
-          },
-          {
-            "grade": 3,
-            "count": 1
-          }
+          [
+            {
+              "grade": 1,
+              "count": 1
+            }
+          ],
+          [
+            {
+              "grade": 2,
+              "count": 1
+            }
+          ],
+          [
+            {
+              "grade": 3,
+              "count": 3
+            },
+            {
+              "grade": 4,
+              "count": 1
+            }
+          ]
+        ]
+      },
+      {
+        "key": "search",
+        "name": "翻找",
+        "desc": "每级每趟增加一次搜集重骰，整组重投，每次搜集限一次",
+        "max": 2,
+        "costs": [
+          10,
+          18
+        ],
+        "needs": [
+          [
+            {
+              "grade": 1,
+              "count": 2
+            }
+          ],
+          [
+            {
+              "grade": 2,
+              "count": 2
+            }
+          ]
+        ]
+      },
+      {
+        "key": "mana",
+        "name": "养气",
+        "desc": "增加灵力上限，出发时回满",
+        "max": 3,
+        "costs": [
+          6,
+          10,
+          14
+        ],
+        "needs": [
+          [
+            {
+              "grade": 1,
+              "count": 1
+            }
+          ],
+          [
+            {
+              "grade": 2,
+              "count": 1
+            }
+          ],
+          [
+            {
+              "grade": 3,
+              "count": 1
+            }
+          ]
+        ],
+        "gains": [
+          3,
+          3,
+          3
         ]
       }
     ],
@@ -265,7 +394,7 @@
       "slot": "weapon",
       "color": "#c9704a",
       "power": 3,
-      "desc": "最普通的一把刃。攻击骰 ×1。",
+      "desc": "最普通的一把刃。普通到它自己都有点不好意思。",
       "diceIds": [
         "die_rusty_blade"
       ]
@@ -279,7 +408,7 @@
       "slot": "weapon",
       "color": "#a8c06a",
       "power": 3,
-      "desc": "轻，偶尔能扎中要害。攻击骰 ×1（带暴击面）。",
+      "desc": "轻，偶尔能扎中要害。多数时候是风帮的忙。",
       "diceIds": [
         "die_wood_bow"
       ]
@@ -293,7 +422,7 @@
       "slot": "weapon",
       "color": "#c9a06a",
       "power": 3,
-      "desc": "探进缝里把东西勾出来。搜集骰 ×1。",
+      "desc": "探进缝里把东西勾出来，顺带勾出一句谁掉的。",
       "diceIds": [
         "die_scav_hook"
       ]
@@ -309,7 +438,7 @@
       "power": 8,
       "w": 2,
       "h": 2,
-      "desc": "灯芯里烧着别人的记忆。强力攻击骰 ×1。个头也大，占 2×2。",
+      "desc": "灯芯里烧着别人的记忆，烧到哪一截就讲哪一截。",
       "diceIds": [
         "die_void_lantern"
       ]
@@ -323,7 +452,7 @@
       "slot": "armor",
       "color": "#6f9f7f",
       "power": 3,
-      "desc": "聊胜于无。防御骰 ×1。占 2×2。",
+      "desc": "聊胜于无。它自己也这么觉得。",
       "diceIds": [
         "die_cloth_armor"
       ]
@@ -337,7 +466,7 @@
       "slot": "armor",
       "color": "#8fa8c8",
       "power": 5,
-      "desc": "沉，但能扛。防御骰 ×1（带治疗面）。占 2×2。",
+      "desc": "沉，但能扛。扛完还要叹口气。",
       "diceIds": [
         "die_iron_mail"
       ]
@@ -351,7 +480,7 @@
       "slot": "armor",
       "color": "#7fc7b8",
       "power": 5,
-      "desc": "布料吸雾，走起来轻。移动骰 ×1。占 2×2。",
+      "desc": "布料吸雾，走起来轻，回头看脚印都是雾给的。",
       "diceIds": [
         "die_mist_coat"
       ]
@@ -365,7 +494,7 @@
       "slot": "shoes",
       "color": "#b08b62",
       "power": 3,
-      "desc": "皮靴踩实了，雾也没那么吓人。混合骰 ×1。占 2×1。",
+      "desc": "皮靴踩实了，雾也没那么吓人。",
       "diceIds": [
         "die_leather_cap"
       ]
@@ -379,7 +508,7 @@
       "slot": "shoes",
       "color": "#e8d488",
       "power": 5,
-      "desc": "走到哪儿都先探一步。搜集骰 ×1。占 2×1。",
+      "desc": "走到哪儿都先探一步，比主人还谨慎。",
       "diceIds": [
         "die_probe_lamp"
       ]
@@ -393,7 +522,7 @@
       "slot": "shoes",
       "color": "#f0cf7a",
       "power": 5,
-      "desc": "某个失败者留下的靴子，走得更狠。攻击骰 ×1（偏暴击）。占 2×1。",
+      "desc": "某个失败者留下的靴子，走得更狠，像替他把路走完。",
       "diceIds": [
         "die_crown_shard"
       ]
@@ -407,7 +536,7 @@
       "slot": "trinket",
       "color": "#e8b45c",
       "power": 3,
-      "desc": "两面都是正面，只是你不知道哪一面。混合骰 ×1。",
+      "desc": "两面都是正面，只是你不知道哪一面。",
       "diceIds": [
         "die_lucky_coin"
       ]
@@ -421,7 +550,7 @@
       "slot": "trinket",
       "color": "#c7a86b",
       "power": 3,
-      "desc": "指针不指北，只指「那边雾薄一点」。移动骰 ×1。",
+      "desc": "指针不指北，只指「那边雾薄一点」。",
       "diceIds": [
         "die_brass_compass"
       ]
@@ -437,7 +566,7 @@
       "power": 8,
       "w": 1,
       "h": 2,
-      "desc": "看得越远，拿得越多。强力搜集骰 ×1。细长，占 1×2。",
+      "desc": "看得越远，拿得越多。远到连明天那顿也看见了。",
       "diceIds": [
         "die_spyglass"
       ]
@@ -451,7 +580,7 @@
       "slot": "trinket",
       "color": "#ff8f5e",
       "power": 8,
-      "desc": "还烫着。高数值攻击骰 ×1。",
+      "desc": "还烫着。谁捡谁先吹三下。",
       "diceIds": [
         "die_ember_charm"
       ]
@@ -467,20 +596,20 @@
       "power": 8,
       "w": 2,
       "h": 1,
-      "desc": "风推着你走。强力移动骰 ×1。占 2×1。",
+      "desc": "风推着你走，它说不收车费。",
       "diceIds": [
         "die_gale_bell"
       ]
     },
     {
       "id": "mana_pill",
-      "name": "灵力丹",
+      "name": "薄荷凉糖",
       "icon": "◉",
       "kind": "consumable",
       "rarity": "common",
       "manaRestore": 8,
       "power": 0,
-      "desc": "含住一颗，雾里的凉意会退开一点。搜到即恢复 8 点灵力，不占背包。",
+      "desc": "含住一颗，雾里的凉意会退开一点。婶婶说别空腹吃。",
       "diceIds": []
     },
     {
@@ -490,7 +619,7 @@
       "kind": "material",
       "rarity": "common",
       "materialValue": 1,
-      "desc": "局外养成的基础材料。",
+      "desc": "从前有一撮灰摆在我面前，我没珍惜，等锅糊了才追悔莫及。",
       "power": 0,
       "diceIds": []
     },
@@ -501,7 +630,7 @@
       "kind": "material",
       "rarity": "rare",
       "materialValue": 3,
-      "desc": "提纯链条的中段产物。",
+      "desc": "它说自己是路过的，可谁都看得出来它憋着大招。",
       "power": 0,
       "diceIds": []
     },
@@ -512,7 +641,7 @@
       "kind": "material",
       "rarity": "epic",
       "materialValue": 8,
-      "desc": "只从核心圈带得出来。",
+      "desc": "它不解释自己从哪来，只说了一句：你居然真的走到了这儿。",
       "power": 0,
       "diceIds": []
     },
@@ -549,7 +678,7 @@
       "kind": "material",
       "rarity": "common",
       "power": 0,
-      "desc": "仙界所使用的通用货币，散发着微弱的光芒",
+      "desc": "仙界通用，光芒很微弱，跟它的购买力一样谦虚。",
       "color": "#8fa0ac",
       "diceIds": []
     },
@@ -576,7 +705,7 @@
       "kind": "equipment",
       "rarity": "rare",
       "power": 2,
-      "desc": "一枚小小的戒指，里面却放得下 5×5 的东西。装备后背包变为 5×5。",
+      "desc": "一枚小小的戒指，里面却住着一整间库房，还自带一句「别乱翻」。",
       "color": "#8fa0ac",
       "diceIds": [],
       "w": 1,
@@ -619,7 +748,7 @@
     },
     {
       "id": "灵力丹",
-      "name": "灵力丹",
+      "name": "含在嘴里的那块糖",
       "icon": "✦",
       "kind": "consumable",
       "rarity": "common",
@@ -640,7 +769,7 @@
       "slot": "backpack",
       "color": "#b08b62",
       "power": 2,
-      "desc": "破旧但能装。装备后背包变为 4×3。",
+      "desc": "破旧但能装，装过的人都说它比看着争气。",
       "bagCols": 4,
       "bagRows": 3,
       "w": 1,
@@ -656,7 +785,7 @@
       "slot": "backpack",
       "color": "#6fb7ff",
       "power": 4,
-      "desc": "雾里织成的行囊。装备后背包变为 4×4。",
+      "desc": "雾里织成的行囊，抖一抖还能抖出一场小雨。",
       "bagCols": 4,
       "bagRows": 4,
       "w": 2,
@@ -677,8 +806,7 @@
       "power": 3,
       "diceIds": [
         "ty_combo_atk1"
-      ],
-      "upgradeTo": "ty_combo_weapon2"
+      ]
     },
     {
       "id": "ty_combo_weapon2",
@@ -690,13 +818,12 @@
       "slot": "weapon",
       "rarity": "rare",
       "color": "#e9aa23",
-      "desc": "前一声还没落地，下一声已经到了。",
+      "desc": "从前有一拍没接住，等散场了才追悔莫及。",
       "power": 5,
       "diceIds": [
         "ty_combo_atk2",
         "ty_combo_atk2"
-      ],
-      "upgradeTo": "ty_combo_weapon3"
+      ]
     },
     {
       "id": "ty_combo_weapon3",
@@ -708,13 +835,12 @@
       "slot": "weapon",
       "rarity": "epic",
       "color": "#e9aa23",
-      "desc": "前一声还没落地，下一声已经到了。",
+      "desc": "不是针对谁，在座这几位拍子都不太准。",
       "power": 7,
       "diceIds": [
         "ty_combo_atk3",
         "ty_combo_atk3"
-      ],
-      "upgradeTo": "ty_combo_weapon4"
+      ]
     },
     {
       "id": "ty_combo_weapon4",
@@ -726,7 +852,7 @@
       "slot": "weapon",
       "rarity": "epic",
       "color": "#e9aa23",
-      "desc": "前一声还没落地，下一声已经到了。",
+      "desc": "名册点到最后一个，天宫就该熄灯了。",
       "power": 9,
       "diceIds": [
         "ty_combo_atk4",
@@ -748,8 +874,7 @@
       "power": 3,
       "diceIds": [
         "ty_combo_def1"
-      ],
-      "upgradeTo": "ty_combo_armor2"
+      ]
     },
     {
       "id": "ty_combo_armor2",
@@ -761,12 +886,11 @@
       "slot": "armor",
       "rarity": "rare",
       "color": "#e9aa23",
-      "desc": "穿上走路，要按拍子交过路费。",
+      "desc": "赶场迟到半拍，全街坊都替你着急。",
       "power": 5,
       "diceIds": [
         "ty_combo_def2"
-      ],
-      "upgradeTo": "ty_combo_armor3"
+      ]
     },
     {
       "id": "ty_combo_armor3",
@@ -778,13 +902,12 @@
       "slot": "armor",
       "rarity": "epic",
       "color": "#e9aa23",
-      "desc": "穿上走路，要按拍子交过路费。",
+      "desc": "不是我针对谁，这条街的安静就交给你了。",
       "power": 7,
       "diceIds": [
         "ty_combo_def3",
         "ty_combo_def3"
-      ],
-      "upgradeTo": "ty_combo_armor4"
+      ]
     },
     {
       "id": "ty_combo_armor4",
@@ -796,7 +919,7 @@
       "slot": "armor",
       "rarity": "epic",
       "color": "#e9aa23",
-      "desc": "穿上走路，要按拍子交过路费。",
+      "desc": "一响起来，连天宫都要问一句谁在加班。",
       "power": 9,
       "diceIds": [
         "ty_combo_def4",
@@ -817,8 +940,7 @@
       "power": 2,
       "diceIds": [
         "ty_stride1"
-      ],
-      "upgradeTo": "ty_combo_shoes2"
+      ]
     },
     {
       "id": "ty_combo_shoes2",
@@ -830,12 +952,11 @@
       "slot": "shoes",
       "rarity": "rare",
       "color": "#e9aa23",
-      "desc": "右脚总差半拍，所以送你一步。",
+      "desc": "两只脚都忙着，谁也别提回头的事。",
       "power": 4,
       "diceIds": [
         "ty_stride2"
-      ],
-      "upgradeTo": "ty_combo_shoes3"
+      ]
     },
     {
       "id": "ty_combo_shoes3",
@@ -847,12 +968,11 @@
       "slot": "shoes",
       "rarity": "epic",
       "color": "#e9aa23",
-      "desc": "右脚总差半拍，所以送你一步。",
+      "desc": "有本事你追上来，我这还空着三拍。",
       "power": 6,
       "diceIds": [
         "ty_stride3"
-      ],
-      "upgradeTo": "ty_combo_shoes4"
+      ]
     },
     {
       "id": "ty_combo_shoes4",
@@ -864,7 +984,7 @@
       "slot": "shoes",
       "rarity": "epic",
       "color": "#e9aa23",
-      "desc": "右脚总差半拍，所以送你一步。",
+      "desc": "一步九拍，剩下八拍是给观众鼓掌用的。",
       "power": 8,
       "diceIds": [
         "ty_stride4"
@@ -884,12 +1004,11 @@
       "power": 2,
       "diceIds": [
         "ty_seek1"
-      ],
-      "upgradeTo": "ty_combo_trinket2"
+      ]
     },
     {
       "id": "ty_combo_trinket2",
-      "name": "赶鸭铜哨",
+      "name": "点卯赶鸭铜哨",
       "kind": "equipment",
       "icon": "佩",
       "grade": 2,
@@ -897,12 +1016,11 @@
       "slot": "trinket",
       "rarity": "rare",
       "color": "#e9aa23",
-      "desc": "别摇。还没到散场的时候。",
+      "desc": "哨子一响，鸭子都比你先站好队。",
       "power": 4,
       "diceIds": [
         "ty_seek2"
-      ],
-      "upgradeTo": "ty_combo_trinket3"
+      ]
     },
     {
       "id": "ty_combo_trinket3",
@@ -914,12 +1032,11 @@
       "slot": "trinket",
       "rarity": "epic",
       "color": "#e9aa23",
-      "desc": "别摇。还没到散场的时候。",
+      "desc": "真相只有一个，铃声却响了三遍。",
       "power": 6,
       "diceIds": [
         "ty_seek3"
-      ],
-      "upgradeTo": "ty_combo_trinket4"
+      ]
     },
     {
       "id": "ty_combo_trinket4",
@@ -931,7 +1048,7 @@
       "slot": "trinket",
       "rarity": "epic",
       "color": "#e9aa23",
-      "desc": "别摇。还没到散场的时候。",
+      "desc": "一炷香敲完，天宫集体下班。",
       "power": 8,
       "diceIds": [
         "ty_seek4"
@@ -951,8 +1068,7 @@
       "power": 3,
       "diceIds": [
         "ty_crit_atk1"
-      ],
-      "upgradeTo": "ty_crit_weapon2"
+      ]
     },
     {
       "id": "ty_crit_weapon2",
@@ -964,17 +1080,16 @@
       "slot": "weapon",
       "rarity": "rare",
       "color": "#e9aa23",
-      "desc": "辛苦修炼一甲子，拍蒜还是用这面。",
+      "desc": "这一锤下去，年糕都说自己从没见过世面。",
       "power": 5,
       "diceIds": [
         "ty_crit_atk2",
         "ty_crit_atk2"
-      ],
-      "upgradeTo": "ty_crit_weapon3"
+      ]
     },
     {
       "id": "ty_crit_weapon3",
-      "name": "一锤醒木",
+      "name": "天鼓一锤醒木",
       "kind": "equipment",
       "icon": "剑",
       "grade": 3,
@@ -982,13 +1097,12 @@
       "slot": "weapon",
       "rarity": "epic",
       "color": "#e9aa23",
-      "desc": "辛苦修炼一甲子，拍蒜还是用这面。",
+      "desc": "一锤定音的事，就别开第二回合了。",
       "power": 7,
       "diceIds": [
         "ty_crit_atk3",
         "ty_crit_atk3"
-      ],
-      "upgradeTo": "ty_crit_weapon4"
+      ]
     },
     {
       "id": "ty_crit_weapon4",
@@ -1000,7 +1114,7 @@
       "slot": "weapon",
       "rarity": "epic",
       "color": "#e9aa23",
-      "desc": "辛苦修炼一甲子，拍蒜还是用这面。",
+      "desc": "敲天门之前，麻烦先报个名号。",
       "power": 9,
       "diceIds": [
         "ty_crit_atk4",
@@ -1022,8 +1136,7 @@
       "power": 3,
       "diceIds": [
         "ty_crit_def1"
-      ],
-      "upgradeTo": "ty_crit_armor2"
+      ]
     },
     {
       "id": "ty_crit_armor2",
@@ -1035,12 +1148,11 @@
       "slot": "armor",
       "rarity": "rare",
       "color": "#e9aa23",
-      "desc": "拍案前把茶挪远一点。",
+      "desc": "大人，这回连桌子都站起来了。",
       "power": 5,
       "diceIds": [
         "ty_crit_def2"
-      ],
-      "upgradeTo": "ty_crit_armor3"
+      ]
     },
     {
       "id": "ty_crit_armor3",
@@ -1052,13 +1164,12 @@
       "slot": "armor",
       "rarity": "epic",
       "color": "#e9aa23",
-      "desc": "拍案前把茶挪远一点。",
+      "desc": "裂开的不是石头，是场面。",
       "power": 7,
       "diceIds": [
         "ty_crit_def3",
         "ty_crit_def3"
-      ],
-      "upgradeTo": "ty_crit_armor4"
+      ]
     },
     {
       "id": "ty_crit_armor4",
@@ -1070,7 +1181,7 @@
       "slot": "armor",
       "rarity": "epic",
       "color": "#e9aa23",
-      "desc": "拍案前把茶挪远一点。",
+      "desc": "他一开口，天宫的碗先抖了三抖。",
       "power": 9,
       "diceIds": [
         "ty_crit_def4",
@@ -1091,8 +1202,7 @@
       "power": 2,
       "diceIds": [
         "ty_stride1"
-      ],
-      "upgradeTo": "ty_crit_shoes2"
+      ]
     },
     {
       "id": "ty_crit_shoes2",
@@ -1104,12 +1214,11 @@
       "slot": "shoes",
       "rarity": "rare",
       "color": "#e9aa23",
-      "desc": "高度以落地的声音为准。",
+      "desc": "一步一个坑，路人已经开始绕道。",
       "power": 4,
       "diceIds": [
         "ty_stride2"
-      ],
-      "upgradeTo": "ty_crit_shoes3"
+      ]
     },
     {
       "id": "ty_crit_shoes3",
@@ -1121,12 +1230,11 @@
       "slot": "shoes",
       "rarity": "epic",
       "color": "#e9aa23",
-      "desc": "高度以落地的声音为准。",
+      "desc": "你踩的不是地，是别人的出场音乐。",
       "power": 6,
       "diceIds": [
         "ty_stride3"
-      ],
-      "upgradeTo": "ty_crit_shoes4"
+      ]
     },
     {
       "id": "ty_crit_shoes4",
@@ -1138,7 +1246,7 @@
       "slot": "shoes",
       "rarity": "epic",
       "color": "#e9aa23",
-      "desc": "高度以落地的声音为准。",
+      "desc": "落地那一声，比报幕还准。",
       "power": 8,
       "diceIds": [
         "ty_stride4"
@@ -1158,8 +1266,7 @@
       "power": 2,
       "diceIds": [
         "ty_seek1"
-      ],
-      "upgradeTo": "ty_crit_trinket2"
+      ]
     },
     {
       "id": "ty_crit_trinket2",
@@ -1171,12 +1278,11 @@
       "slot": "trinket",
       "rarity": "rare",
       "color": "#e9aa23",
-      "desc": "别拿它试后院那口缸。",
+      "desc": "午时一到，连核桃都主动交代了。",
       "power": 4,
       "diceIds": [
         "ty_seek2"
-      ],
-      "upgradeTo": "ty_crit_trinket3"
+      ]
     },
     {
       "id": "ty_crit_trinket3",
@@ -1188,12 +1294,11 @@
       "slot": "trinket",
       "rarity": "epic",
       "color": "#e9aa23",
-      "desc": "别拿它试后院那口缸。",
+      "desc": "这么小一点，偏要挑最大的架打。",
       "power": 6,
       "diceIds": [
         "ty_seek3"
-      ],
-      "upgradeTo": "ty_crit_trinket4"
+      ]
     },
     {
       "id": "ty_crit_trinket4",
@@ -1205,7 +1310,7 @@
       "slot": "trinket",
       "rarity": "epic",
       "color": "#e9aa23",
-      "desc": "别拿它试后院那口缸。",
+      "desc": "天鼓一响，满天神佛都在找耳机。",
       "power": 8,
       "diceIds": [
         "ty_seek4"
@@ -1225,8 +1330,7 @@
       "power": 3,
       "diceIds": [
         "ty_ward_atk1"
-      ],
-      "upgradeTo": "ty_ward_weapon2"
+      ]
     },
     {
       "id": "ty_ward_weapon2",
@@ -1238,13 +1342,12 @@
       "slot": "weapon",
       "rarity": "rare",
       "color": "#3993eb",
-      "desc": "祖传的，汤还热。",
+      "desc": "锅盖一横：这锅，我来守。",
       "power": 5,
       "diceIds": [
         "ty_ward_atk2",
         "ty_ward_atk2"
-      ],
-      "upgradeTo": "ty_ward_weapon3"
+      ]
     },
     {
       "id": "ty_ward_weapon3",
@@ -1256,13 +1359,12 @@
       "slot": "weapon",
       "rarity": "epic",
       "color": "#3993eb",
-      "desc": "祖传的，汤还热。",
+      "desc": "晚饭摆成长城，谁也别想绕过去。",
       "power": 7,
       "diceIds": [
         "ty_ward_atk3",
         "ty_ward_atk3"
-      ],
-      "upgradeTo": "ty_ward_weapon4"
+      ]
     },
     {
       "id": "ty_ward_weapon4",
@@ -1274,7 +1376,7 @@
       "slot": "weapon",
       "rarity": "epic",
       "color": "#3993eb",
-      "desc": "祖传的，汤还热。",
+      "desc": "这锅卤了三百年，主打一个进不来。",
       "power": 9,
       "diceIds": [
         "ty_ward_atk4",
@@ -1296,8 +1398,7 @@
       "power": 3,
       "diceIds": [
         "ty_ward_def1"
-      ],
-      "upgradeTo": "ty_ward_armor2"
+      ]
     },
     {
       "id": "ty_ward_armor2",
@@ -1309,12 +1410,11 @@
       "slot": "armor",
       "rarity": "rare",
       "color": "#3993eb",
-      "desc": "叠得越厚，越敢往前站。",
+      "desc": "下雨天穿它，雨都得排队。",
       "power": 5,
       "diceIds": [
         "ty_ward_def2"
-      ],
-      "upgradeTo": "ty_ward_armor3"
+      ]
     },
     {
       "id": "ty_ward_armor3",
@@ -1326,13 +1426,12 @@
       "slot": "armor",
       "rarity": "epic",
       "color": "#3993eb",
-      "desc": "叠得越厚，越敢往前站。",
+      "desc": "一层层掀上去，每层都说自己还没下班。",
       "power": 7,
       "diceIds": [
         "ty_ward_def3",
         "ty_ward_def3"
-      ],
-      "upgradeTo": "ty_ward_armor4"
+      ]
     },
     {
       "id": "ty_ward_armor4",
@@ -1344,7 +1443,7 @@
       "slot": "armor",
       "rarity": "epic",
       "color": "#3993eb",
-      "desc": "叠得越厚，越敢往前站。",
+      "desc": "灶王披甲，今天这顿谁也别想掀桌。",
       "power": 9,
       "diceIds": [
         "ty_ward_def4",
@@ -1365,8 +1464,7 @@
       "power": 2,
       "diceIds": [
         "ty_stride1"
-      ],
-      "upgradeTo": "ty_ward_shoes2"
+      ]
     },
     {
       "id": "ty_ward_shoes2",
@@ -1378,12 +1476,11 @@
       "slot": "shoes",
       "rarity": "rare",
       "color": "#3993eb",
-      "desc": "路过门槛，顺便把门槛带走。",
+      "desc": "鞋沿一高，连回头路都显得客气。",
       "power": 4,
       "diceIds": [
         "ty_stride2"
-      ],
-      "upgradeTo": "ty_ward_shoes3"
+      ]
     },
     {
       "id": "ty_ward_shoes3",
@@ -1395,12 +1492,11 @@
       "slot": "shoes",
       "rarity": "epic",
       "color": "#3993eb",
-      "desc": "路过门槛，顺便把门槛带走。",
+      "desc": "不是拦你，是这门槛跟你挺投缘。",
       "power": 6,
       "diceIds": [
         "ty_stride3"
-      ],
-      "upgradeTo": "ty_ward_shoes4"
+      ]
     },
     {
       "id": "ty_ward_shoes4",
@@ -1412,7 +1508,7 @@
       "slot": "shoes",
       "rarity": "epic",
       "color": "#3993eb",
-      "desc": "路过门槛，顺便把门槛带走。",
+      "desc": "山门左右各一只，合起来才算放行。",
       "power": 8,
       "diceIds": [
         "ty_stride4"
@@ -1432,8 +1528,7 @@
       "power": 2,
       "diceIds": [
         "ty_seek1"
-      ],
-      "upgradeTo": "ty_ward_trinket2"
+      ]
     },
     {
       "id": "ty_ward_trinket2",
@@ -1445,16 +1540,15 @@
       "slot": "trinket",
       "rarity": "rare",
       "color": "#3993eb",
-      "desc": "里面是个小小的避雨处。",
+      "desc": "茶盏不倒，外面的雨就先不急。",
       "power": 4,
       "diceIds": [
         "ty_seek2"
-      ],
-      "upgradeTo": "ty_ward_trinket3"
+      ]
     },
     {
       "id": "ty_ward_trinket3",
-      "name": "太平瓦当",
+      "name": "天宫太平瓦当",
       "kind": "equipment",
       "icon": "佩",
       "grade": 3,
@@ -1462,12 +1556,11 @@
       "slot": "trinket",
       "rarity": "epic",
       "color": "#3993eb",
-      "desc": "里面是个小小的避雨处。",
+      "desc": "一片瓦当，撑起一整场太平。",
       "power": 6,
       "diceIds": [
         "ty_seek3"
-      ],
-      "upgradeTo": "ty_ward_trinket4"
+      ]
     },
     {
       "id": "ty_ward_trinket4",
@@ -1479,7 +1572,7 @@
       "slot": "trinket",
       "rarity": "epic",
       "color": "#3993eb",
-      "desc": "里面是个小小的避雨处。",
+      "desc": "天穹倒扣过来，正好够一家人躲雨。",
       "power": 8,
       "diceIds": [
         "ty_seek4"
@@ -1499,8 +1592,7 @@
       "power": 3,
       "diceIds": [
         "ty_counter_atk1"
-      ],
-      "upgradeTo": "ty_counter_weapon2"
+      ]
     },
     {
       "id": "ty_counter_weapon2",
@@ -1512,13 +1604,12 @@
       "slot": "weapon",
       "rarity": "rare",
       "color": "#3993eb",
-      "desc": "今天收到的信，明早一并奉还。",
+      "desc": "有借有还，再来一趟也不算多。",
       "power": 5,
       "diceIds": [
         "ty_counter_atk2",
         "ty_counter_atk2"
-      ],
-      "upgradeTo": "ty_counter_weapon3"
+      ]
     },
     {
       "id": "ty_counter_weapon3",
@@ -1530,13 +1621,12 @@
       "slot": "weapon",
       "rarity": "epic",
       "color": "#3993eb",
-      "desc": "今天收到的信，明早一并奉还。",
+      "desc": "礼尚往来嘛，你那一招我原样寄回。",
       "power": 7,
       "diceIds": [
         "ty_counter_atk3",
         "ty_counter_atk3"
-      ],
-      "upgradeTo": "ty_counter_weapon4"
+      ]
     },
     {
       "id": "ty_counter_weapon4",
@@ -1548,7 +1638,7 @@
       "slot": "weapon",
       "rarity": "epic",
       "color": "#3993eb",
-      "desc": "今天收到的信，明早一并奉还。",
+      "desc": "原封奉还，连包装纸都没动过。",
       "power": 9,
       "diceIds": [
         "ty_counter_atk4",
@@ -1570,8 +1660,7 @@
       "power": 3,
       "diceIds": [
         "ty_counter_def1"
-      ],
-      "upgradeTo": "ty_counter_armor2"
+      ]
     },
     {
       "id": "ty_counter_armor2",
@@ -1583,12 +1672,11 @@
       "slot": "armor",
       "rarity": "rare",
       "color": "#3993eb",
-      "desc": "挨一下也要记账，账不隔夜。",
+      "desc": "借你的力，走我的路，回头再谢。",
       "power": 5,
       "diceIds": [
         "ty_counter_def2"
-      ],
-      "upgradeTo": "ty_counter_armor3"
+      ]
     },
     {
       "id": "ty_counter_armor3",
@@ -1600,13 +1688,12 @@
       "slot": "armor",
       "rarity": "epic",
       "color": "#3993eb",
-      "desc": "挨一下也要记账，账不隔夜。",
+      "desc": "弹回去那一下，对方还在原地摆造型。",
       "power": 7,
       "diceIds": [
         "ty_counter_def3",
         "ty_counter_def3"
-      ],
-      "upgradeTo": "ty_counter_armor4"
+      ]
     },
     {
       "id": "ty_counter_armor4",
@@ -1618,7 +1705,7 @@
       "slot": "armor",
       "rarity": "epic",
       "color": "#3993eb",
-      "desc": "挨一下也要记账，账不隔夜。",
+      "desc": "千钧压过来，它只回了一句：慢走。",
       "power": 9,
       "diceIds": [
         "ty_counter_def4",
@@ -1639,8 +1726,7 @@
       "power": 2,
       "diceIds": [
         "ty_stride1"
-      ],
-      "upgradeTo": "ty_counter_shoes2"
+      ]
     },
     {
       "id": "ty_counter_shoes2",
@@ -1652,12 +1738,11 @@
       "slot": "shoes",
       "rarity": "rare",
       "color": "#3993eb",
-      "desc": "走着走着总想杀个回马枪。",
+      "desc": "说好走了，鞋尖却先拐了回来。",
       "power": 4,
       "diceIds": [
         "ty_stride2"
-      ],
-      "upgradeTo": "ty_counter_shoes3"
+      ]
     },
     {
       "id": "ty_counter_shoes3",
@@ -1669,16 +1754,15 @@
       "slot": "shoes",
       "rarity": "epic",
       "color": "#3993eb",
-      "desc": "走着走着总想杀个回马枪。",
+      "desc": "吃劲越深，回头那一脚越有话说。",
       "power": 6,
       "diceIds": [
         "ty_stride3"
-      ],
-      "upgradeTo": "ty_counter_shoes4"
+      ]
     },
     {
       "id": "ty_counter_shoes4",
-      "name": "踏浪回潮",
+      "name": "天河踏浪回潮",
       "kind": "equipment",
       "icon": "履",
       "grade": 4,
@@ -1686,7 +1770,7 @@
       "slot": "shoes",
       "rarity": "epic",
       "color": "#3993eb",
-      "desc": "走着走着总想杀个回马枪。",
+      "desc": "浪都退回去了，人还在往前。",
       "power": 8,
       "diceIds": [
         "ty_stride4"
@@ -1706,8 +1790,7 @@
       "power": 2,
       "diceIds": [
         "ty_seek1"
-      ],
-      "upgradeTo": "ty_counter_trinket2"
+      ]
     },
     {
       "id": "ty_counter_trinket2",
@@ -1719,12 +1802,11 @@
       "slot": "trinket",
       "rarity": "rare",
       "color": "#3993eb",
-      "desc": "山谷说它只是路过。",
+      "desc": "信寄出去了，第二天自己敲的门。",
       "power": 4,
       "diceIds": [
         "ty_seek2"
-      ],
-      "upgradeTo": "ty_counter_trinket3"
+      ]
     },
     {
       "id": "ty_counter_trinket3",
@@ -1736,12 +1818,11 @@
       "slot": "trinket",
       "rarity": "epic",
       "color": "#3993eb",
-      "desc": "山谷说它只是路过。",
+      "desc": "绕一圈回来，正好落在你手心。",
       "power": 6,
       "diceIds": [
         "ty_seek3"
-      ],
-      "upgradeTo": "ty_counter_trinket4"
+      ]
     },
     {
       "id": "ty_counter_trinket4",
@@ -1753,7 +1834,7 @@
       "slot": "trinket",
       "rarity": "epic",
       "color": "#3993eb",
-      "desc": "山谷说它只是路过。",
+      "desc": "你喊的那句，整座山替你还回来了。",
       "power": 8,
       "diceIds": [
         "ty_seek4"
@@ -1761,7 +1842,7 @@
     },
     {
       "id": "ty_poison_weapon1",
-      "name": "隔夜葱",
+      "name": "灶王爷的隔夜葱",
       "kind": "equipment",
       "icon": "剑",
       "grade": 1,
@@ -1773,8 +1854,7 @@
       "power": 3,
       "diceIds": [
         "ty_poison_atk1"
-      ],
-      "upgradeTo": "ty_poison_weapon2"
+      ]
     },
     {
       "id": "ty_poison_weapon2",
@@ -1786,13 +1866,12 @@
       "slot": "weapon",
       "rarity": "rare",
       "color": "#3d3346",
-      "desc": "闻着有点凶，放久了更凶。",
+      "desc": "一勺下去，隔壁桌先站起来了。",
       "power": 5,
       "diceIds": [
         "ty_poison_atk2",
         "ty_poison_atk2"
-      ],
-      "upgradeTo": "ty_poison_weapon3"
+      ]
     },
     {
       "id": "ty_poison_weapon3",
@@ -1804,13 +1883,12 @@
       "slot": "weapon",
       "rarity": "epic",
       "color": "#3d3346",
-      "desc": "闻着有点凶，放久了更凶。",
+      "desc": "这味儿传了百年，谁闻谁负责。",
       "power": 7,
       "diceIds": [
         "ty_poison_atk3",
         "ty_poison_atk3"
-      ],
-      "upgradeTo": "ty_poison_weapon4"
+      ]
     },
     {
       "id": "ty_poison_weapon4",
@@ -1822,7 +1900,7 @@
       "slot": "weapon",
       "rarity": "epic",
       "color": "#3d3346",
-      "desc": "闻着有点凶，放久了更凶。",
+      "desc": "祖传那锅卤，连神仙都只敢远远报名号。",
       "power": 9,
       "diceIds": [
         "ty_poison_atk4",
@@ -1832,7 +1910,7 @@
     },
     {
       "id": "ty_poison_armor1",
-      "name": "熏衣小褂",
+      "name": "香火熏衣小褂",
       "kind": "equipment",
       "icon": "衣",
       "grade": 1,
@@ -1844,8 +1922,7 @@
       "power": 3,
       "diceIds": [
         "ty_poison_def1"
-      ],
-      "upgradeTo": "ty_poison_armor2"
+      ]
     },
     {
       "id": "ty_poison_armor2",
@@ -1857,12 +1934,11 @@
       "slot": "armor",
       "rarity": "rare",
       "color": "#3d3346",
-      "desc": "请与别人的衣服分开晾。",
+      "desc": "穿它赴宴，主人家会先开窗。",
       "power": 5,
       "diceIds": [
         "ty_poison_def2"
-      ],
-      "upgradeTo": "ty_poison_armor3"
+      ]
     },
     {
       "id": "ty_poison_armor3",
@@ -1874,13 +1950,12 @@
       "slot": "armor",
       "rarity": "epic",
       "color": "#3d3346",
-      "desc": "请与别人的衣服分开晾。",
+      "desc": "发酵到第三层，连客气话都酸了。",
       "power": 7,
       "diceIds": [
         "ty_poison_def3",
         "ty_poison_def3"
-      ],
-      "upgradeTo": "ty_poison_armor4"
+      ]
     },
     {
       "id": "ty_poison_armor4",
@@ -1892,7 +1967,7 @@
       "slot": "armor",
       "rarity": "epic",
       "color": "#3d3346",
-      "desc": "请与别人的衣服分开晾。",
+      "desc": "席都散了，这朵云还赖在桌上。",
       "power": 9,
       "diceIds": [
         "ty_poison_def4",
@@ -1913,8 +1988,7 @@
       "power": 2,
       "diceIds": [
         "ty_stride1"
-      ],
-      "upgradeTo": "ty_poison_shoes2"
+      ]
     },
     {
       "id": "ty_poison_shoes2",
@@ -1926,12 +2000,11 @@
       "slot": "shoes",
       "rarity": "rare",
       "color": "#3d3346",
-      "desc": "想跟踪的人不必着急。",
+      "desc": "走过一路，脚印自己会报位置。",
       "power": 4,
       "diceIds": [
         "ty_stride2"
-      ],
-      "upgradeTo": "ty_poison_shoes3"
+      ]
     },
     {
       "id": "ty_poison_shoes3",
@@ -1943,12 +2016,11 @@
       "slot": "shoes",
       "rarity": "epic",
       "color": "#3d3346",
-      "desc": "想跟踪的人不必着急。",
+      "desc": "走味走到这份上，算是一种坦白。",
       "power": 6,
       "diceIds": [
         "ty_stride3"
-      ],
-      "upgradeTo": "ty_poison_shoes4"
+      ]
     },
     {
       "id": "ty_poison_shoes4",
@@ -1960,7 +2032,7 @@
       "slot": "shoes",
       "rarity": "epic",
       "color": "#3d3346",
-      "desc": "想跟踪的人不必着急。",
+      "desc": "十里之外，人家先知道你到了。",
       "power": 8,
       "diceIds": [
         "ty_stride4"
@@ -1980,8 +2052,7 @@
       "power": 2,
       "diceIds": [
         "ty_seek1"
-      ],
-      "upgradeTo": "ty_poison_trinket2"
+      ]
     },
     {
       "id": "ty_poison_trinket2",
@@ -1993,12 +2064,11 @@
       "slot": "trinket",
       "rarity": "rare",
       "color": "#3d3346",
-      "desc": "揭盖前先问问风向。",
+      "desc": "坛盖一密封，连消息都传不出去。",
       "power": 4,
       "diceIds": [
         "ty_seek2"
-      ],
-      "upgradeTo": "ty_poison_trinket3"
+      ]
     },
     {
       "id": "ty_poison_trinket3",
@@ -2010,12 +2080,11 @@
       "slot": "trinket",
       "rarity": "epic",
       "color": "#3d3346",
-      "desc": "揭盖前先问问风向。",
+      "desc": "三伏天戴着，缘分自动绕道。",
       "power": 6,
       "diceIds": [
         "ty_seek3"
-      ],
-      "upgradeTo": "ty_poison_trinket4"
+      ]
     },
     {
       "id": "ty_poison_trinket4",
@@ -2027,7 +2096,7 @@
       "slot": "trinket",
       "rarity": "epic",
       "color": "#3d3346",
-      "desc": "揭盖前先问问风向。",
+      "desc": "没有梦想的咸鱼，至少还有这身味道。",
       "power": 8,
       "diceIds": [
         "ty_seek4"
@@ -2047,8 +2116,7 @@
       "power": 3,
       "diceIds": [
         "ty_seal_atk1"
-      ],
-      "upgradeTo": "ty_seal_weapon2"
+      ]
     },
     {
       "id": "ty_seal_weapon2",
@@ -2060,13 +2128,12 @@
       "slot": "weapon",
       "rarity": "rare",
       "color": "#3d3346",
-      "desc": "咔哒一声，这一招到此为止。",
+      "desc": "门栓一落，今晚谁也别提加班。",
       "power": 5,
       "diceIds": [
         "ty_seal_atk2",
         "ty_seal_atk2"
-      ],
-      "upgradeTo": "ty_seal_weapon3"
+      ]
     },
     {
       "id": "ty_seal_weapon3",
@@ -2078,13 +2145,12 @@
       "slot": "weapon",
       "rarity": "epic",
       "color": "#3d3346",
-      "desc": "咔哒一声，这一招到此为止。",
+      "desc": "大印盖上，理由写的是：想歇一天。",
       "power": 7,
       "diceIds": [
         "ty_seal_atk3",
         "ty_seal_atk3"
-      ],
-      "upgradeTo": "ty_seal_weapon4"
+      ]
     },
     {
       "id": "ty_seal_weapon4",
@@ -2096,7 +2162,7 @@
       "slot": "weapon",
       "rarity": "epic",
       "color": "#3d3346",
-      "desc": "咔哒一声，这一招到此为止。",
+      "desc": "御笔一批，整座天宫提前散会。",
       "power": 9,
       "diceIds": [
         "ty_seal_atk4",
@@ -2118,8 +2184,7 @@
       "power": 3,
       "diceIds": [
         "ty_seal_def1"
-      ],
-      "upgradeTo": "ty_seal_armor2"
+      ]
     },
     {
       "id": "ty_seal_armor2",
@@ -2131,12 +2196,11 @@
       "slot": "armor",
       "rarity": "rare",
       "color": "#3d3346",
-      "desc": "今日的名额已经用完了。",
+      "desc": "谢客两个字，说得比谁都客气。",
       "power": 5,
       "diceIds": [
         "ty_seal_def2"
-      ],
-      "upgradeTo": "ty_seal_armor3"
+      ]
     },
     {
       "id": "ty_seal_armor3",
@@ -2148,13 +2212,12 @@
       "slot": "armor",
       "rarity": "epic",
       "color": "#3d3346",
-      "desc": "今日的名额已经用完了。",
+      "desc": "门神往那一站，连风都要改天再来。",
       "power": 7,
       "diceIds": [
         "ty_seal_def3",
         "ty_seal_def3"
-      ],
-      "upgradeTo": "ty_seal_armor4"
+      ]
     },
     {
       "id": "ty_seal_armor4",
@@ -2166,7 +2229,7 @@
       "slot": "armor",
       "rarity": "epic",
       "color": "#3d3346",
-      "desc": "今日的名额已经用完了。",
+      "desc": "万事明日，今日只管把灯关了。",
       "power": 9,
       "diceIds": [
         "ty_seal_def4",
@@ -2187,8 +2250,7 @@
       "power": 2,
       "diceIds": [
         "ty_stride1"
-      ],
-      "upgradeTo": "ty_seal_shoes2"
+      ]
     },
     {
       "id": "ty_seal_shoes2",
@@ -2200,12 +2262,11 @@
       "slot": "shoes",
       "rarity": "rare",
       "color": "#3d3346",
-      "desc": "看仔细，是请对面留步。",
+      "desc": "慢走不送——这句是认真的。",
       "power": 4,
       "diceIds": [
         "ty_stride2"
-      ],
-      "upgradeTo": "ty_seal_shoes3"
+      ]
     },
     {
       "id": "ty_seal_shoes3",
@@ -2217,12 +2278,11 @@
       "slot": "shoes",
       "rarity": "epic",
       "color": "#3d3346",
-      "desc": "看仔细，是请对面留步。",
+      "desc": "禁行牌立着，鞋自己先停了。",
       "power": 6,
       "diceIds": [
         "ty_stride3"
-      ],
-      "upgradeTo": "ty_seal_shoes4"
+      ]
     },
     {
       "id": "ty_seal_shoes4",
@@ -2234,7 +2294,7 @@
       "slot": "shoes",
       "rarity": "epic",
       "color": "#3d3346",
-      "desc": "看仔细，是请对面留步。",
+      "desc": "天阶只留一步，够你说完那句话。",
       "power": 8,
       "diceIds": [
         "ty_stride4"
@@ -2254,8 +2314,7 @@
       "power": 2,
       "diceIds": [
         "ty_seek1"
-      ],
-      "upgradeTo": "ty_seal_trinket2"
+      ]
     },
     {
       "id": "ty_seal_trinket2",
@@ -2267,12 +2326,11 @@
       "slot": "trinket",
       "rarity": "rare",
       "color": "#3d3346",
-      "desc": "字越少，拦住的招越多。",
+      "desc": "锁眼很小，道理很大。",
       "power": 4,
       "diceIds": [
         "ty_seek2"
-      ],
-      "upgradeTo": "ty_seal_trinket3"
+      ]
     },
     {
       "id": "ty_seal_trinket3",
@@ -2284,12 +2342,11 @@
       "slot": "trinket",
       "rarity": "epic",
       "color": "#3d3346",
-      "desc": "字越少，拦住的招越多。",
+      "desc": "不动如山，山本人也没意见。",
       "power": 6,
       "diceIds": [
         "ty_seek3"
-      ],
-      "upgradeTo": "ty_seal_trinket4"
+      ]
     },
     {
       "id": "ty_seal_trinket4",
@@ -2301,7 +2358,7 @@
       "slot": "trinket",
       "rarity": "epic",
       "color": "#3d3346",
-      "desc": "字越少，拦住的招越多。",
+      "desc": "告示贴上，连山都开始放假。",
       "power": 8,
       "diceIds": [
         "ty_seek4"
@@ -2321,8 +2378,7 @@
       "power": 3,
       "diceIds": [
         "ty_fortune_atk1"
-      ],
-      "upgradeTo": "ty_fortune_weapon2"
+      ]
     },
     {
       "id": "ty_fortune_weapon2",
@@ -2334,13 +2390,12 @@
       "slot": "weapon",
       "rarity": "rare",
       "color": "#af63ed",
-      "desc": "摇一摇，别让旁边的签看见。",
+      "desc": "竹筒一晃，上签自己先跳出来。",
       "power": 5,
       "diceIds": [
         "ty_fortune_atk2",
         "ty_fortune_atk2"
-      ],
-      "upgradeTo": "ty_fortune_weapon3"
+      ]
     },
     {
       "id": "ty_fortune_weapon3",
@@ -2352,13 +2407,12 @@
       "slot": "weapon",
       "rarity": "epic",
       "color": "#af63ed",
-      "desc": "摇一摇，别让旁边的签看见。",
+      "desc": "锦鲤咬钩那下，像早就排过队。",
       "power": 7,
       "diceIds": [
         "ty_fortune_atk3",
         "ty_fortune_atk3"
-      ],
-      "upgradeTo": "ty_fortune_weapon4"
+      ]
     },
     {
       "id": "ty_fortune_weapon4",
@@ -2370,7 +2424,7 @@
       "slot": "weapon",
       "rarity": "epic",
       "color": "#af63ed",
-      "desc": "摇一摇，别让旁边的签看见。",
+      "desc": "四海的愿都投这儿了，队尾在云桥。",
       "power": 9,
       "diceIds": [
         "ty_fortune_atk4",
@@ -2392,8 +2446,7 @@
       "power": 3,
       "diceIds": [
         "ty_fortune_def1"
-      ],
-      "upgradeTo": "ty_fortune_armor2"
+      ]
     },
     {
       "id": "ty_fortune_armor2",
@@ -2405,12 +2458,11 @@
       "slot": "armor",
       "rarity": "rare",
       "color": "#af63ed",
-      "desc": "口袋里总多出一颗糖。",
+      "desc": "围裙一系，好事自己找上门。",
       "power": 5,
       "diceIds": [
         "ty_fortune_def2"
-      ],
-      "upgradeTo": "ty_fortune_armor3"
+      ]
     },
     {
       "id": "ty_fortune_armor3",
@@ -2422,13 +2474,12 @@
       "slot": "armor",
       "rarity": "epic",
       "color": "#af63ed",
-      "desc": "口袋里总多出一颗糖。",
+      "desc": "百福叠着穿，走路都怕挤着谁。",
       "power": 7,
       "diceIds": [
         "ty_fortune_def3",
         "ty_fortune_def3"
-      ],
-      "upgradeTo": "ty_fortune_armor4"
+      ]
     },
     {
       "id": "ty_fortune_armor4",
@@ -2440,7 +2491,7 @@
       "slot": "armor",
       "rarity": "epic",
       "color": "#af63ed",
-      "desc": "口袋里总多出一颗糖。",
+      "desc": "天上那位偏心，偏得挺明显。",
       "power": 9,
       "diceIds": [
         "ty_fortune_def4",
@@ -2461,8 +2512,7 @@
       "power": 2,
       "diceIds": [
         "ty_stride1"
-      ],
-      "upgradeTo": "ty_fortune_shoes2"
+      ]
     },
     {
       "id": "ty_fortune_shoes2",
@@ -2474,12 +2524,11 @@
       "slot": "shoes",
       "rarity": "rare",
       "color": "#af63ed",
-      "desc": "好运气都在拐角等着。",
+      "desc": "顺水走到哪，哪就刚好开饭。",
       "power": 4,
       "diceIds": [
         "ty_stride2"
-      ],
-      "upgradeTo": "ty_fortune_shoes3"
+      ]
     },
     {
       "id": "ty_fortune_shoes3",
@@ -2491,12 +2540,11 @@
       "slot": "shoes",
       "rarity": "epic",
       "color": "#af63ed",
-      "desc": "好运气都在拐角等着。",
+      "desc": "低头捡一枚，抬头又是一枚。",
       "power": 6,
       "diceIds": [
         "ty_stride3"
-      ],
-      "upgradeTo": "ty_fortune_shoes4"
+      ]
     },
     {
       "id": "ty_fortune_shoes4",
@@ -2508,7 +2556,7 @@
       "slot": "shoes",
       "rarity": "epic",
       "color": "#af63ed",
-      "desc": "好运气都在拐角等着。",
+      "desc": "青云不用爬，它自己铺到脚下了。",
       "power": 8,
       "diceIds": [
         "ty_stride4"
@@ -2528,12 +2576,11 @@
       "power": 2,
       "diceIds": [
         "ty_seek1"
-      ],
-      "upgradeTo": "ty_fortune_trinket2"
+      ]
     },
     {
       "id": "ty_fortune_trinket2",
-      "name": "锦鲤发簪",
+      "name": "瑶池锦鲤发簪",
       "kind": "equipment",
       "icon": "佩",
       "grade": 2,
@@ -2541,12 +2588,11 @@
       "slot": "trinket",
       "rarity": "rare",
       "color": "#af63ed",
-      "desc": "货真价实，反面也作数。",
+      "desc": "发簪一别，今天的签都不用摇了。",
       "power": 4,
       "diceIds": [
         "ty_seek2"
-      ],
-      "upgradeTo": "ty_fortune_trinket3"
+      ]
     },
     {
       "id": "ty_fortune_trinket3",
@@ -2558,12 +2604,11 @@
       "slot": "trinket",
       "rarity": "epic",
       "color": "#af63ed",
-      "desc": "货真价实，反面也作数。",
+      "desc": "百发百中，剩下那次是故意的。",
       "power": 6,
       "diceIds": [
         "ty_seek3"
-      ],
-      "upgradeTo": "ty_fortune_trinket4"
+      ]
     },
     {
       "id": "ty_fortune_trinket4",
@@ -2575,7 +2620,7 @@
       "slot": "trinket",
       "rarity": "epic",
       "color": "#af63ed",
-      "desc": "货真价实，反面也作数。",
+      "desc": "借来一运，记得散场前还。",
       "power": 8,
       "diceIds": [
         "ty_seek4"
@@ -2595,8 +2640,7 @@
       "power": 3,
       "diceIds": [
         "ty_avatar_atk1"
-      ],
-      "upgradeTo": "ty_avatar_weapon2"
+      ]
     },
     {
       "id": "ty_avatar_weapon2",
@@ -2608,13 +2652,12 @@
       "slot": "weapon",
       "rarity": "rare",
       "color": "#af63ed",
-      "desc": "累了就喊人，不用客气。",
+      "desc": "换班签交出去，谁接谁站门口。",
       "power": 5,
       "diceIds": [
         "ty_avatar_atk2",
         "ty_avatar_atk2"
-      ],
-      "upgradeTo": "ty_avatar_weapon3"
+      ]
     },
     {
       "id": "ty_avatar_weapon3",
@@ -2626,13 +2669,12 @@
       "slot": "weapon",
       "rarity": "epic",
       "color": "#af63ed",
-      "desc": "累了就喊人，不用客气。",
+      "desc": "名册翻到这一页，天上得下来一位。",
       "power": 7,
       "diceIds": [
         "ty_avatar_atk3",
         "ty_avatar_atk3"
-      ],
-      "upgradeTo": "ty_avatar_weapon4"
+      ]
     },
     {
       "id": "ty_avatar_weapon4",
@@ -2644,7 +2686,7 @@
       "slot": "weapon",
       "rarity": "epic",
       "color": "#af63ed",
-      "desc": "累了就喊人，不用客气。",
+      "desc": "请天代笔四个字，写完就收工。",
       "power": 9,
       "diceIds": [
         "ty_avatar_atk4",
@@ -2666,8 +2708,7 @@
       "power": 3,
       "diceIds": [
         "ty_avatar_def1"
-      ],
-      "upgradeTo": "ty_avatar_armor2"
+      ]
     },
     {
       "id": "ty_avatar_armor2",
@@ -2679,12 +2720,11 @@
       "slot": "armor",
       "rarity": "rare",
       "color": "#af63ed",
-      "desc": "袖子里夹着上一个人的饭票。",
+      "desc": "轮值表贴在后领，谁穿谁认。",
       "power": 5,
       "diceIds": [
         "ty_avatar_def2"
-      ],
-      "upgradeTo": "ty_avatar_armor3"
+      ]
     },
     {
       "id": "ty_avatar_armor3",
@@ -2696,13 +2736,12 @@
       "slot": "armor",
       "rarity": "epic",
       "color": "#af63ed",
-      "desc": "袖子里夹着上一个人的饭票。",
+      "desc": "香火续上了，法衫还带着前一位的体温。",
       "power": 7,
       "diceIds": [
         "ty_avatar_def3",
         "ty_avatar_def3"
-      ],
-      "upgradeTo": "ty_avatar_armor4"
+      ]
     },
     {
       "id": "ty_avatar_armor4",
@@ -2714,7 +2753,7 @@
       "slot": "armor",
       "rarity": "epic",
       "color": "#af63ed",
-      "desc": "袖子里夹着上一个人的饭票。",
+      "desc": "今日我当值——麻烦把早饭也备一份。",
       "power": 9,
       "diceIds": [
         "ty_avatar_def4",
@@ -2735,8 +2774,7 @@
       "power": 2,
       "diceIds": [
         "ty_stride1"
-      ],
-      "upgradeTo": "ty_avatar_shoes2"
+      ]
     },
     {
       "id": "ty_avatar_shoes2",
@@ -2748,12 +2786,11 @@
       "slot": "shoes",
       "rarity": "rare",
       "color": "#af63ed",
-      "desc": "落款是某位不愿留名的神仙。",
+      "desc": "登坛那几步，木屐比人还熟路。",
       "power": 4,
       "diceIds": [
         "ty_stride2"
-      ],
-      "upgradeTo": "ty_avatar_shoes3"
+      ]
     },
     {
       "id": "ty_avatar_shoes3",
@@ -2765,12 +2802,11 @@
       "slot": "shoes",
       "rarity": "epic",
       "color": "#af63ed",
-      "desc": "落款是某位不愿留名的神仙。",
+      "desc": "星星让了让，给它留出落脚的地方。",
       "power": 6,
       "diceIds": [
         "ty_stride3"
-      ],
-      "upgradeTo": "ty_avatar_shoes4"
+      ]
     },
     {
       "id": "ty_avatar_shoes4",
@@ -2782,7 +2818,7 @@
       "slot": "shoes",
       "rarity": "epic",
       "color": "#af63ed",
-      "desc": "落款是某位不愿留名的神仙。",
+      "desc": "九霄一步，剩下的路都算顺路。",
       "power": 8,
       "diceIds": [
         "ty_stride4"
@@ -2802,8 +2838,7 @@
       "power": 2,
       "diceIds": [
         "ty_seek1"
-      ],
-      "upgradeTo": "ty_avatar_trinket2"
+      ]
     },
     {
       "id": "ty_avatar_trinket2",
@@ -2815,12 +2850,11 @@
       "slot": "trinket",
       "rarity": "rare",
       "color": "#af63ed",
-      "desc": "替你当值的那位也想早点回家。",
+      "desc": "腰牌挂上，连门口的石狮都改口了。",
       "power": 4,
       "diceIds": [
         "ty_seek2"
-      ],
-      "upgradeTo": "ty_avatar_trinket3"
+      ]
     },
     {
       "id": "ty_avatar_trinket3",
@@ -2832,12 +2866,11 @@
       "slot": "trinket",
       "rarity": "epic",
       "color": "#af63ed",
-      "desc": "替你当值的那位也想早点回家。",
+      "desc": "假条批了，落款写着：明天还我。",
       "power": 6,
       "diceIds": [
         "ty_seek3"
-      ],
-      "upgradeTo": "ty_avatar_trinket4"
+      ]
     },
     {
       "id": "ty_avatar_trinket4",
@@ -2849,7 +2882,7 @@
       "slot": "trinket",
       "rarity": "epic",
       "color": "#af63ed",
-      "desc": "替你当值的那位也想早点回家。",
+      "desc": "花名册合上，今天全员准时下工。",
       "power": 8,
       "diceIds": [
         "ty_seek4"
@@ -2860,7 +2893,7 @@
       "name": "歪头桃丝",
       "icon": "item/silk",
       "kind": "material",
-      "desc": "织一寸，向左歪一分。桃溪修行用。",
+      "desc": "织一寸，向左歪一分。它说这叫风格。",
       "grade": 1,
       "rarity": "common",
       "diceIds": [],
@@ -2881,10 +2914,10 @@
     },
     {
       "id": "ty_star",
-      "name": "月亮边角料",
+      "name": "广寒宫的月亮边角料",
       "icon": "item/moonchip",
       "kind": "material",
-      "desc": "修圆月亮时剪下的一小块。灵台修行用。",
+      "desc": "修圆月亮时剪下的一小块，边角还带着牙印。",
       "grade": 3,
       "rarity": "epic",
       "diceIds": [],
@@ -2900,14 +2933,15 @@
       "grade": 4,
       "rarity": "epic",
       "diceIds": [],
-      "materialValue": 15
+      "materialValue": 0,
+      "refine": true
     },
     {
       "id": "peachkey",
       "name": "半只铜铃",
       "icon": "item/bell",
       "kind": "material",
-      "desc": "能打开桃溪的铃锁仓。",
+      "desc": "半只铃，另一半大概也在找它。",
       "grade": 1,
       "rarity": "common",
       "diceIds": [],
@@ -2919,7 +2953,7 @@
       "name": "下班哨",
       "icon": "item/whistle",
       "kind": "material",
-      "desc": "能打开云桥的哨子库。",
+      "desc": "吹一声，纸人比谁都先下班。",
       "grade": 2,
       "rarity": "rare",
       "diceIds": [],
@@ -2931,7 +2965,7 @@
       "name": "点名木牌",
       "icon": "item/slip",
       "kind": "material",
-      "desc": "能打开灵台的天字内院。",
+      "desc": "牌上没写名字，背面倒有个空位等着人填。",
       "grade": 3,
       "rarity": "epic",
       "diceIds": [],
@@ -2962,7 +2996,7 @@
     },
     {
       "id": "ty_bag2",
-      "name": "云朵包袱",
+      "name": "仙班的云朵包袱",
       "desc": "带走一朵云，不算超重。",
       "icon": "item/bundle",
       "kind": "equipment",
@@ -2998,7 +3032,7 @@
       "slot": "shoes",
       "rarity": "epic",
       "color": "#af63ed",
-      "desc": "左边那只说它是右边的。多带一枚搜集骰。",
+      "desc": "左边那只说它是右边的，右边那只没意见。",
       "power": 9,
       "diceIds": [
         "ty_stride4",
@@ -3016,7 +3050,7 @@
       "slot": "armor",
       "rarity": "epic",
       "color": "#3d3346",
-      "desc": "薄如一张纸，风一吹就下班。多带一枚移动骰。",
+      "desc": "薄如一张纸，风一吹就下班。",
       "power": 8,
       "diceIds": [
         "ty_seal_def3",
@@ -3035,7 +3069,7 @@
       "slot": "weapon",
       "rarity": "epic",
       "color": "#e9aa23",
-      "desc": "夹到的每一口都比上一口长。多带一枚搜集骰。",
+      "desc": "夹到的每一口都比上一口长，面自己还不知道。",
       "power": 10,
       "diceIds": [
         "ty_combo_atk4",
@@ -3055,7 +3089,7 @@
       "slot": "trinket",
       "rarity": "epic",
       "color": "#af63ed",
-      "desc": "印上有两只长耳朵。多带一枚降神攻击骰。",
+      "desc": "印上有两只长耳朵，盖章前它先竖起来听了一下。",
       "power": 9,
       "diceIds": [
         "ty_seek4",
@@ -3073,7 +3107,7 @@
       "slot": "weapon",
       "rarity": "rare",
       "color": "#3993eb",
-      "desc": "每次磕响都说自己没输。多带一枚叠盾防御骰。",
+      "desc": "每次磕响都说自己没输，锅在旁边一声不吭。",
       "power": 6,
       "diceIds": [
         "ty_ward_atk2",
@@ -3091,7 +3125,7 @@
       "slot": "armor",
       "rarity": "rare",
       "color": "#3993eb",
-      "desc": "挨过的每一拳都仔细折好了。多带一枚反击攻击骰。",
+      "desc": "挨过的每一拳都仔细折好了，还标了日期。",
       "power": 6,
       "diceIds": [
         "ty_counter_def2",
@@ -3101,7 +3135,7 @@
     },
     {
       "id": "ty_story_pickle",
-      "name": "会打雷的菜坛",
+      "name": "雷公借住的菜坛",
       "kind": "equipment",
       "icon": "item/pickle",
       "grade": 3,
@@ -3109,7 +3143,7 @@
       "slot": "trinket",
       "rarity": "epic",
       "color": "#3d3346",
-      "desc": "摇匀以后，注意躲雨。多带一枚蚀伤攻击骰。",
+      "desc": "摇匀以后，注意躲雨，它自己也要躲。",
       "power": 7,
       "diceIds": [
         "ty_seek3",
@@ -3127,7 +3161,7 @@
       "slot": "shoes",
       "rarity": "epic",
       "color": "#e9aa23",
-      "desc": "穿上才知道，钟声也会赖床。多带一枚暴击防御骰。",
+      "desc": "穿上才知道，钟声也会赖床，还要人叫第二遍。",
       "power": 9,
       "diceIds": [
         "ty_stride4",
@@ -3138,7 +3172,7 @@
     {
       "id": "ty_story_net",
       "name": "捞星漏勺",
-      "desc": "水全漏了，星星一颗也没少。背上可用一枚五面命中的搜集骰。",
+      "desc": "水全漏了，星星一颗也没少，勺子挺得意。",
       "icon": "item/net",
       "kind": "equipment",
       "slot": "backpack",
@@ -3156,7 +3190,7 @@
     {
       "id": "ty_story_egg",
       "name": "蛋壳铺盖",
-      "desc": "被窝朝里，硬壳朝外。背上可用一枚三面命中的防御骰。",
+      "desc": "被窝朝里，硬壳朝外，明早那颗蛋已经预约了。",
       "icon": "item/egg",
       "kind": "equipment",
       "slot": "backpack",
@@ -3216,6 +3250,58 @@
       "diceIds": [],
       "w": 1,
       "h": 1
+    },
+    {
+      "id": "meal_peach",
+      "name": "桃花饼",
+      "desc": "婶婶把春天压在了饼里。",
+      "icon": "item/peach-biscuit",
+      "kind": "consumable",
+      "grade": 1,
+      "recipe": true,
+      "rarity": "common",
+      "diceIds": [],
+      "hpRestore": 4,
+      "manaRestore": 0
+    },
+    {
+      "id": "meal_tea",
+      "name": "醒神茶",
+      "desc": "云絮在碗里舒展开，喝完就醒了。",
+      "icon": "item/cloud-brew",
+      "kind": "consumable",
+      "grade": 2,
+      "recipe": true,
+      "rarity": "common",
+      "diceIds": [],
+      "hpRestore": 6,
+      "manaRestore": 3
+    },
+    {
+      "id": "meal_moon",
+      "name": "月牙酥",
+      "desc": "从月亮边上掰下来的一块，趁脆吃。",
+      "icon": "item/crescent-puff",
+      "kind": "consumable",
+      "grade": 3,
+      "recipe": true,
+      "rarity": "rare",
+      "diceIds": [],
+      "hpRestore": 8,
+      "manaRestore": 5
+    },
+    {
+      "id": "meal_cake",
+      "name": "桃核糕",
+      "desc": "舍利磨得很细，吃起来一点也不硌牙。",
+      "icon": "item/kernel-cake",
+      "kind": "consumable",
+      "grade": 4,
+      "recipe": true,
+      "rarity": "epic",
+      "diceIds": [],
+      "hpRestore": 10,
+      "manaRestore": 7
     }
   ],
   "enemies": [
@@ -4513,7 +4599,7 @@
           "reply": "明天回了一封信，问能不能再加个蛋。",
           "items": [
             "ty_star",
-            "ty_pearl"
+            "ty_star"
           ]
         },
         {
@@ -4549,10 +4635,10 @@
           "fromChoice": 4,
           "effect": "heal",
           "value": 6,
-          "reply": "它吃到一半小声说，原来这就是饱了。碗底多了两粒桃核。",
+          "reply": "它吃到一半小声说，原来这就是饱了。碗底多了两片月亮。",
           "items": [
-            "ty_pearl",
-            "ty_pearl"
+            "ty_star",
+            "ty_star"
           ]
         }
       ]
@@ -4679,7 +4765,7 @@
           "value": 10,
           "reply": "队尾往前挪了半步。它把你也写进了放假名单。",
           "items": [
-            "ty_pearl"
+            "ty_star"
           ]
         },
         {
@@ -4704,7 +4790,7 @@
     },
     {
       "id": "ty_ev_pot",
-      "title": "锅盖比武",
+      "title": "锅盖斗法",
       "text": "两只锅盖架在板凳上等人挑战。规则只有一条，不能用锅。",
       "options": [
         {
@@ -4906,7 +4992,7 @@
     },
     {
       "id": "ty_ev_pickle",
-      "title": "罐中有雷",
+      "title": "坛里请来雷公",
       "text": "一坛咸菜声称自己是雷公。每当盖子掀开一点，它就轰一声。",
       "options": [
         {
@@ -5033,7 +5119,7 @@
     },
     {
       "id": "ty_ev_kite",
-      "title": "放人风筝",
+      "title": "风筝想钓个仙",
       "text": "一只风筝在桥边钓人。它举着绕线板，小声问你想飞多高。",
       "options": [
         {
@@ -5084,7 +5170,7 @@
     },
     {
       "id": "ty_ev_ink",
-      "title": "写错的剑谱",
+      "title": "写错的御剑谱",
       "text": "书摊上有本《御剑飞行》。翻开全是《御饼飞行》，还夹了一小撮葱。",
       "options": [
         {
@@ -5105,7 +5191,7 @@
     },
     {
       "id": "ty_ev_bell",
-      "title": "钟声迟到了",
+      "title": "钟声误了点卯",
       "text": "司钟人正赶着一队钟声上山。他说最响的那声赖在山脚，今天说什么也不肯来了。",
       "options": [
         {
@@ -5156,7 +5242,7 @@
     },
     {
       "id": "ty_ev_stars",
-      "title": "漏下来的星",
+      "title": "天河漏下来的星",
       "text": "天上有个筛子。每漏下一颗星，地上就有个小坑，坑里写着失物招领。",
       "options": [
         {
@@ -5250,7 +5336,7 @@
           "value": 0,
           "reply": "它把饭钱给了你，请你下回慢点。",
           "items": [
-            "ty_pearl",
+            "ty_star",
             "ty_star"
           ],
           "check": {
@@ -5285,7 +5371,7 @@
     },
     {
       "id": "ty_ev_chess",
-      "title": "只剩一子的棋",
+      "title": "老神仙差一子",
       "text": "两个老神仙守着一颗棋子。你问谁赢了，两人齐声道，就等你来做另一颗。",
       "options": [
         {
@@ -5294,7 +5380,7 @@
           "value": 0,
           "reply": "两老仙人研究半天，决定也出去走走。",
           "items": [
-            "ty_pearl",
+            "ty_star",
             "ty_star"
           ],
           "manaCost": 3
@@ -5409,7 +5495,7 @@
     },
     {
       "id": "ty_ev_knock",
-      "title": "门里门外",
+      "title": "云桥上的门里门外",
       "text": "云桥上立着一扇门。门上写着请敲三下。你绕到背面，那边写着刚才敲门的是哪位。",
       "options": [
         {
@@ -5477,7 +5563,7 @@
     },
     {
       "id": "ty_ev_sneeze",
-      "title": "阿——",
+      "title": "风神要打喷嚏",
       "text": "风神仰起了头。摊主们争着拿绳子捆住招牌，只有卖蒲公英的在解绳子。",
       "options": [
         {
@@ -5514,7 +5600,7 @@
     },
     {
       "id": "ty_ev_luckyScale",
-      "title": "福气超重",
+      "title": "福神超重",
       "text": "福神一上秤，秤就响了。告示说，多出来的三斤福气请分装。福神叹了口气，秤又响了一声。",
       "options": [
         {
@@ -5523,7 +5609,7 @@
           "value": 0,
           "reply": "你找到了四个，富余的那个正好用来装好运。",
           "items": [
-            "ty_pearl",
+            "ty_star",
             "ty_star"
           ],
           "check": {
@@ -5719,9 +5805,9 @@
           "label": "把收条折成一只青蛙",
           "effect": "heal",
           "value": 5,
-          "reply": "它一扑通，两颗星一起笑弯了腰。井水在你手心攒成一颗桃核。",
+          "reply": "它一扑通，两颗星一起笑弯了腰。井水在你手心攒成一弯月牙。",
           "items": [
-            "ty_pearl"
+            "ty_star"
           ],
           "fromChoice": 2
         },
@@ -5886,7 +5972,7 @@
           "value": 6,
           "reply": "昨天的你数到最后一枚睡着了。你替自己把早饭吃了。",
           "items": [
-            "ty_pearl"
+            "ty_star"
           ],
           "fromChoice": 3
         },
@@ -7332,7 +7418,7 @@
                   "count": 1
                 }
               ],
-              "message": "铃锁仓缺半只铜铃。过石磨铺，打败渡头茶摊的摇铃灯使就能拿到。",
+              "message": "锁上只挂了半只铜铃。另半只，听得见铃声的地方才有。",
               "keyGuard": "a14"
             }
           ],
@@ -7567,7 +7653,7 @@
               "to": "a3",
               "kind": "secret",
               "cost": [],
-              "message": "从小渡这头就能把吊桥放下。以后过桥不用再绕。"
+              "message": "小渡这一头还空着，桥放下来，回家就近了。"
             }
           ],
           "lootRolls": [],
@@ -7942,7 +8028,7 @@
             "b10",
             "b16"
           ],
-          "moveCost": 1,
+          "moveCost": 2,
           "doors": [
             {
               "to": "b10",
@@ -7953,7 +8039,7 @@
                   "count": 1
                 }
               ],
-              "message": "哨子库只认下班哨。从红纸坡过悬桥，打败云廊的巡哨灯官。",
+              "message": "门上刻着一枚哨子。要听一声下班哨。",
               "keyGuard": "b4"
             }
           ],
@@ -7988,7 +8074,7 @@
             "b1",
             "b3"
           ],
-          "moveCost": 1,
+          "moveCost": 2,
           "doors": [],
           "lootRolls": [],
           "lootMax": 0,
@@ -8028,7 +8114,7 @@
             "b11",
             "b9"
           ],
-          "moveCost": 1,
+          "moveCost": 2,
           "doors": [],
           "lootRolls": [],
           "lootMax": 0,
@@ -8048,7 +8134,7 @@
             "b3",
             "b5"
           ],
-          "moveCost": 1,
+          "moveCost": 3,
           "doors": [],
           "lootRolls": [],
           "lootMax": 0,
@@ -8081,7 +8167,7 @@
             "b4",
             "b6"
           ],
-          "moveCost": 1,
+          "moveCost": 3,
           "doors": [],
           "lootRolls": [
             {
@@ -8115,7 +8201,7 @@
             "b5",
             "b7"
           ],
-          "moveCost": 1,
+          "moveCost": 3,
           "doors": [],
           "lootRolls": [
             {
@@ -8149,7 +8235,7 @@
             "b6",
             "b8"
           ],
-          "moveCost": 1,
+          "moveCost": 3,
           "doors": [],
           "lootRolls": [],
           "lootMax": 0,
@@ -8195,7 +8281,7 @@
             "b15",
             "b3"
           ],
-          "moveCost": 1,
+          "moveCost": 3,
           "doors": [
             {
               "to": "b3",
@@ -8237,7 +8323,7 @@
           "links": [
             "b1"
           ],
-          "moveCost": 1,
+          "moveCost": 3,
           "doors": [],
           "lootRolls": [
             {
@@ -8273,7 +8359,7 @@
             "b17",
             "b12"
           ],
-          "moveCost": 1,
+          "moveCost": 2,
           "doors": [],
           "lootRolls": [],
           "lootMax": 0,
@@ -8293,7 +8379,7 @@
             "b11",
             "b13"
           ],
-          "moveCost": 1,
+          "moveCost": 3,
           "doors": [],
           "lootRolls": [
             {
@@ -8328,7 +8414,7 @@
             "b14",
             "b20"
           ],
-          "moveCost": 1,
+          "moveCost": 3,
           "doors": [],
           "lootRolls": [],
           "lootMax": 0,
@@ -8365,7 +8451,7 @@
             "b13",
             "b9"
           ],
-          "moveCost": 2,
+          "moveCost": 3,
           "doors": [],
           "lootRolls": [
             {
@@ -8406,7 +8492,7 @@
             "b16",
             "b23"
           ],
-          "moveCost": 1,
+          "moveCost": 3,
           "doors": [],
           "lootRolls": [],
           "lootMax": 0,
@@ -8426,7 +8512,7 @@
             "b15",
             "b1"
           ],
-          "moveCost": 1,
+          "moveCost": 3,
           "doors": [
             {
               "to": "b1",
@@ -8467,7 +8553,7 @@
             "b11",
             "b18"
           ],
-          "moveCost": 1,
+          "moveCost": 3,
           "doors": [],
           "lootRolls": [
             {
@@ -8495,7 +8581,7 @@
             "b17",
             "b19"
           ],
-          "moveCost": 1,
+          "moveCost": 3,
           "doors": [],
           "lootRolls": [],
           "lootMax": 0,
@@ -8549,7 +8635,7 @@
             "b13",
             "b19"
           ],
-          "moveCost": 1,
+          "moveCost": 3,
           "doors": [],
           "lootRolls": [
             {
@@ -8584,7 +8670,7 @@
             "b19",
             "b22"
           ],
-          "moveCost": 1,
+          "moveCost": 3,
           "doors": [],
           "lootRolls": [],
           "lootMax": 0,
@@ -8604,6 +8690,12 @@
             },
             {
               "poolId": "ty_get_ty_moon",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            },
+            {
+              "poolId": "ty_get_ty_pearl",
               "chance": 100,
               "max": 1,
               "refresh": true
@@ -8678,7 +8770,7 @@
             "c2",
             "c8"
           ],
-          "moveCost": 1,
+          "moveCost": 4,
           "doors": [],
           "lootRolls": [
             {
@@ -8711,7 +8803,7 @@
             "c1",
             "c3"
           ],
-          "moveCost": 1,
+          "moveCost": 4,
           "doors": [],
           "lootRolls": [],
           "lootMax": 0,
@@ -8750,7 +8842,7 @@
             "c4",
             "c14"
           ],
-          "moveCost": 1,
+          "moveCost": 4,
           "doors": [],
           "lootRolls": [],
           "lootMax": 0,
@@ -8769,7 +8861,7 @@
             "c3",
             "c5"
           ],
-          "moveCost": 1,
+          "moveCost": 4,
           "doors": [],
           "lootRolls": [],
           "lootMax": 0,
@@ -8790,7 +8882,7 @@
             "c6",
             "c10"
           ],
-          "moveCost": 1,
+          "moveCost": 5,
           "doors": [],
           "lootRolls": [
             {
@@ -8824,7 +8916,7 @@
             "c5",
             "c7"
           ],
-          "moveCost": 1,
+          "moveCost": 5,
           "doors": [],
           "lootRolls": [],
           "lootMax": 0,
@@ -8861,7 +8953,7 @@
             "c6",
             "c8"
           ],
-          "moveCost": 1,
+          "moveCost": 5,
           "doors": [],
           "lootRolls": [
             {
@@ -8896,13 +8988,13 @@
             "c9",
             "c1"
           ],
-          "moveCost": 1,
+          "moveCost": 5,
           "doors": [
             {
               "to": "c1",
               "kind": "secret",
               "cost": [],
-              "message": "钟摆下有条悬梯，把它放回池边就能再用。",
+              "message": "钟摆底下垂着一截悬梯，池边还空着个位置。",
               "discoverBySearch": true,
               "searchNeed": 2
             }
@@ -8957,7 +9049,7 @@
             "c5",
             "c11"
           ],
-          "moveCost": 2,
+          "moveCost": 5,
           "doors": [],
           "lootRolls": [
             {
@@ -8998,7 +9090,7 @@
             "c10",
             "c12"
           ],
-          "moveCost": 1,
+          "moveCost": 5,
           "doors": [],
           "lootRolls": [],
           "lootMax": 0,
@@ -9040,7 +9132,7 @@
             "c15",
             "c16"
           ],
-          "moveCost": 1,
+          "moveCost": 5,
           "doors": [
             {
               "to": "c15",
@@ -9051,7 +9143,7 @@
                   "count": 1
                 }
               ],
-              "message": "天字内院缺一块点名木牌。隔壁借剑台的点卯灯君收着它。",
+              "message": "门上有道木牌形的凹槽。借剑台那边正在点名。",
               "keyGuard": "c16"
             }
           ],
@@ -9072,7 +9164,7 @@
             "c3",
             "c13"
           ],
-          "moveCost": 1,
+          "moveCost": 5,
           "doors": [],
           "lootRolls": [],
           "lootMax": 0,
@@ -9106,7 +9198,7 @@
           "links": [
             "c13"
           ],
-          "moveCost": 1,
+          "moveCost": 5,
           "doors": [],
           "lootRolls": [
             {
@@ -9117,12 +9209,6 @@
             },
             {
               "poolId": "ty_armor_IV",
-              "chance": 100,
-              "max": 1,
-              "refresh": true
-            },
-            {
-              "poolId": "ty_get_ty_pearl",
               "chance": 100,
               "max": 1,
               "refresh": true
@@ -9148,7 +9234,7 @@
             "c17",
             "c21"
           ],
-          "moveCost": 1,
+          "moveCost": 5,
           "doors": [],
           "lootRolls": [],
           "lootMax": 0,
@@ -9187,7 +9273,7 @@
             "c16",
             "c18"
           ],
-          "moveCost": 1,
+          "moveCost": 5,
           "doors": [],
           "lootRolls": [],
           "lootMax": 0,
@@ -9207,7 +9293,7 @@
             "c17",
             "c19"
           ],
-          "moveCost": 1,
+          "moveCost": 5,
           "doors": [],
           "lootRolls": [
             {
@@ -9242,7 +9328,7 @@
             "c18",
             "c20"
           ],
-          "moveCost": 1,
+          "moveCost": 5,
           "doors": [],
           "lootRolls": [
             {
@@ -9301,7 +9387,7 @@
             "c20",
             "c16"
           ],
-          "moveCost": 1,
+          "moveCost": 5,
           "doors": [
             {
               "to": "c16",
@@ -9328,7 +9414,7 @@
             "c12",
             "c23"
           ],
-          "moveCost": 1,
+          "moveCost": 5,
           "doors": [],
           "lootRolls": [],
           "lootMax": 0,
@@ -9374,21 +9460,6 @@
           "pocket": true,
           "waymark": "归乡门 · 撤离",
           "note": "击败白虎后一步撤离。"
-        }
-      ],
-      "rareAttackLimit": 4,
-      "forgeCosts": [
-        {
-          "cost": 9,
-          "count": 2
-        },
-        {
-          "cost": 16,
-          "count": 3
-        },
-        {
-          "cost": 28,
-          "count": 4
         }
       ],
       "mainStory": {
@@ -9709,7 +9780,7 @@
           },
           {
             "id": "seal",
-            "title": "我怎么还在地上",
+            "title": "飞升没带上我",
             "goal": "飞升帖角上有枚铜铃印。去桃溪找一样的锁。",
             "record": "铃锁岔口的锁正缺半只铃。",
             "reward": {
@@ -9742,8 +9813,8 @@
           },
           {
             "id": "art",
-            "title": "临出门，学一手",
-            "goal": "在稻草人处提升心法容量，装上一门心法。",
+            "title": "临出门，学一门心法",
+            "goal": "出门前在稻草人处开个心法槽，装上一门心法。",
             "record": "学会了一门心法。",
             "reward": {
               "materials": 2,
@@ -9788,7 +9859,7 @@
             "id": "deliver",
             "title": "给锅盖腾个地儿",
             "goal": "让锅盖留在行囊里，从任一渡口平安带回家。",
-            "record": "拿锅盖一对，原来是「绝世煎仙」。",
+            "record": "锅盖带回来了，油印还差一半。",
             "reward": {
               "materials": 7,
               "grade": 2,
@@ -9797,8 +9868,8 @@
           },
           {
             "id": "grade",
-            "title": "工欲善其事",
-            "goal": "穿上一件二阶或以上装备。搜来的、打来的、升阶的都行。",
+            "title": "上仙也得趁手的家伙",
+            "goal": "这趟穿一件二阶或更好的装备，来路不限。",
             "record": "穿过二阶或以上的装备。",
             "reward": {
               "materials": 3,
@@ -9810,7 +9881,7 @@
             "id": "crane",
             "title": "一口锅，两张票",
             "goal": "从云桥亭前往验票楼，击败验票仙鹤。",
-            "record": "回程票背面有字「接我下工，别让婶婶等。」",
+            "record": "仙鹤收起两张票，第二张还没翻过来。",
             "reward": {
               "materials": 8,
               "grade": 2,
@@ -9843,7 +9914,7 @@
             "id": "tiger",
             "title": "还有最后一桌",
             "goal": "准备妥当，从观礼席走进白虎座，战胜白虎将军。",
-            "record": "最后一桌的客人是婶婶和我。",
+            "record": "名单上只有两个名字，婶婶和你。",
             "reward": {
               "materials": 8,
               "grade": 0,
@@ -9867,7 +9938,7 @@
             "id": "errand",
             "title": "快去买酱油！",
             "art": "jug",
-            "line": "婶婶一脚把你踢出家门，紧跟着飞来一只空壶和两枚铜钱。",
+            "line": "婶婶一脚把你踢出家门，紧跟着飞来一只空壶和两枚铜钱。门槛外还飘着半片没散的祥云。",
             "reply": "「快去桃溪打壶酱油！蛋都下锅了！」",
             "next": "这就去"
           },
@@ -9884,7 +9955,7 @@
             "title": "我家的锅先飞升了",
             "art": "flying",
             "line": "婶婶沿锅边淋了一圈酱油。仙乐响起，你闭眼、挺胸、踮脚。",
-            "reply": "一睁眼，你还在灶前。两只荷包蛋连锅飞了。",
+            "reply": "一睁眼，你还在灶前。两只荷包蛋连锅飞升了。",
             "next": "我呢？"
           },
           {
@@ -9915,7 +9986,7 @@
             "id": "bridge",
             "title": "咣咣，咣——",
             "art": "bridge",
-            "line": "纸鸢一颠，锅盖掉到了桥下。卖茶的指指下游。",
+            "line": "纸鸢一颠，锅盖掉到了桥下。卖茶的指指下游。几个纸人抱着失物往哨子库走，走得比谁都准时。",
             "reply": "「从茶社绕下去捞吧。要是纸人捡了，就得凭下班哨去库里领。」",
             "next": "我去瞧瞧"
           },
@@ -9924,7 +9995,7 @@
             "title": "锅盖会说话",
             "art": "lid",
             "line": "锅盖敲了两短一长，跟婶婶平时喊你吃饭一个调。",
-            "reply": "它敲敲行囊。得给它腾一格。",
+            "reply": "咣咣，咣——婶婶叫你吃饭的暗号。桥上那面催工鼓，也正敲着这个点。它敲敲行囊，得给它腾一格。",
             "next": "收进行囊"
           },
           {
@@ -9932,14 +10003,14 @@
             "title": "绝世煎仙",
             "art": "seal",
             "line": "婶婶把锅盖往帖子上一扣。两半油印拼在一起，分明是个「煎」字。",
-            "reply": "「它煎了十几年鸡蛋，凭本事上的榜。」",
-            "next": "那它想回家吗？"
+            "reply": "「它煎了十几年鸡蛋，凭本事上的榜。」「天天给人开饭，它自己下过工吗？」",
+            "next": "去云桥亭"
           },
           {
             "id": "crane",
             "title": "一口锅，两张票",
             "art": "ticket",
-            "line": "仙鹤摸出第二张票。背面歪歪扭扭地烙着一枚锅底印。",
+            "line": "仙鹤摸出第二张票。背面歪歪扭扭地烙着一枚锅底印。票角盖着一枚小小的代班印，和天宫各处假条上的一样。",
             "reply": "「接我下工，别让婶婶等。」",
             "next": "去灵台接它"
           },
@@ -9948,14 +10019,14 @@
             "title": "当——下工啦！",
             "art": "bell",
             "line": "悬梯落地，倒挂的钟摆归位。钟声一响，整座天宫都开始收碗。",
-            "reply": "白虎将军在远处喊「等等！还剩最后一桌！」",
+            "reply": "整座天宫都在收碗，有人替别人把假条签了，有人把最后一副碗筷收进柜子。",
             "next": "去看看"
           },
           {
             "id": "seat",
             "title": "加双筷子",
             "art": "bowl",
-            "line": "长桌尽头压着一张没用过的席卡，写着「掌勺的」。",
+            "line": "长桌尽头压着一张没用过的席卡，写着「掌勺的」。别的席卡都写着名字，好些名字后面跟着一行小字：代班。",
             "reply": "天天给别人做饭，它自己怎么没座儿？",
             "next": "替它摆上碗筷"
           },
@@ -9964,14 +10035,14 @@
             "title": "还有最后一桌",
             "art": "ticket",
             "line": "白虎将军把名单翻过来。上面只有两个名字，婶婶和你。",
-            "reply": "铁锅一直给你们留着早饭。将军恭恭敬敬递来两双筷子。",
+            "reply": "铁锅一直给你们留着早饭。将军恭恭敬敬递来两双筷子，自己那张席卡收进袖子里，写着「当值」。名册翻过来时，长桌尽头还空着一个位置。",
             "next": "带锅撤离"
           },
           {
             "id": "clouds",
             "title": "一剑开天！",
             "art": "steam",
-            "line": "小剑仙抬手一挥，云雾向两边分开。",
+            "line": "你抬手一挥，云雾向两边分开。这一路腾出来的那一格，最后是留给锅的。",
             "reply": "锅盖揭开了。热气腾了满屋，一只蛋熟透，一只蛋溏心。",
             "next": "开饭！"
           },
@@ -9987,7 +10058,7 @@
             "id": "extra",
             "title": "掌勺的，也请坐",
             "art": "table",
-            "line": "桌边多摆着第三只碗。铁锅朝碗里轻轻磕了个蛋。",
+            "line": "桌边多摆着第三只碗。铁锅朝碗里轻轻磕了个蛋。第三只碗边压着一张没签的假条。",
             "reply": "一家人到齐了。",
             "next": "一起吃吧"
           }
@@ -14520,7 +14591,7 @@
     },
     {
       "id": "ty_get_灵力丹",
-      "name": "灵力丹",
+      "name": "含在嘴里的那块糖",
       "entries": [
         {
           "itemId": "灵力丹",

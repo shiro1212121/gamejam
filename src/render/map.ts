@@ -1,4 +1,5 @@
 import { drawStoryMap } from './story';
+import { drawArrival } from './arrival';
 import { drawCrossings } from './crossings';
 import { leads } from '../landmarks';
 import { G, hasDoorCost } from '../state';
@@ -128,7 +129,7 @@ function marker(ctx:Ctx,t:BoardTile,selected:boolean,time:number,opening:boolean
       label(ctx,'?',p.x,p.y-(showCost?8:0),size,'#78522f');
       if(showCost){
         const h=Math.max(24,size*.58);
-        moveLabel(ctx,p.x,p.y+size*.5,3*h,h,`移动力-${entryCost(t)}`,'#75532a');
+        moveLabel(ctx,p.x,p.y+size*.5,3*h,h,`需 ${entryCost(t)} 点`,'#75532a');
       }
     }
     return;
@@ -176,10 +177,9 @@ function marker(ctx:Ctx,t:BoardTile,selected:boolean,time:number,opening:boolean
 function arrow(ctx:Ctx,t:BoardTile,blocked:boolean,clock:number) {
   const here=screen(curTile()),dest=screen(t),s=view.scale;
   const cost=entryCost(t),locked=t.ring>G.run.maxRing;
-  const message=blocked?'已上锁':locked?'未开放':`移动力-${cost}`;
-  const insufficient=G.run.pendingMp<cost;
-  const color=blocked||locked?'#994637':insufficient?'#985722':jade;
-  const h=Math.min(40,Math.max(29,70*s)),w=h*(blocked||locked?2.55:3.04);
+  const mp=G.run.pendingMp,missing=cost-mp;
+  const unit=Math.min(40,Math.max(29,70*s)),unavailable=blocked||locked;
+  const h=unit*(unavailable?1:1.46),w=unit*(unavailable?2.55:3.6);
   let {x,y}=dest;
   // 横跨两列的捷径在窄屏会超出画面。只收回选路签，门和箭头仍然钉在原路上。
   if(!view.free&&Math.abs(y-here.y)<1){
@@ -201,13 +201,19 @@ function arrow(ctx:Ctx,t:BoardTile,blocked:boolean,clock:number) {
     stamp(ctx,'hud/arrow',0,0,Math.max(24,Math.min(46,76*s)));
     ctx.restore();
   }
-  pill(ctx,x,y,w,h,paper,ink,1.8);
-  moveLabel(ctx,x,y,w,h,message,color);
+  pill(ctx,x,y,w,h,!unavailable&&missing>0?'#ffe5b9':paper,ink,1.8);
+  if(unavailable)moveLabel(ctx,x,y,w,h,blocked?'已上锁':'未开放','#994637');
+  else{
+    const tx=x+unit*.39;
+    stamp(ctx,'dice/jade-move',x-w/2+unit*.6,y,unit*.91);
+    label(ctx,`需 ${cost} · 已有 ${mp}`,tx,y-unit*.29,unit*.4,ink,unit*2.26);
+    label(ctx,missing>0?`还差 ${missing} 点`:`走后余 ${-missing} 点`,tx,y+unit*.25,unit*.43,missing>0?'#9a4622':jade,unit*2.17);
+  }
   options.set(t.id,{x,y,w,h});
 }
 
 let lastShift=0,lastTime=0;
-export type MapMotion = {pos:Point;yaw:number; lift:number; running:boolean; casting:boolean; gathering:boolean; opening:boolean};
+export type MapMotion = {pos:Point;yaw:number; lift:number; running:boolean; casting:boolean; gathering:boolean; opening:boolean; arrivalMs?:number};
 export function drawMap(ctx:Ctx,m:MapMotion,clock:number,reduced:boolean) {
   const r=G.run,s=view.scale;
   cover(ctx,'scenes/meadow',view.w,view.h);
@@ -242,7 +248,7 @@ export function drawMap(ctx:Ctx,m:MapMotion,clock:number,reduced:boolean) {
     weapon:heldWeapon(),action:m.running?'step':m.casting?'toss':'idle',
     lift:m.lift*s,yaw:m.yaw,key:m.running?'cast/g2':m.casting?'cast/g1':'cast/girl'});
   // 翻找特写会重画人物和脚边的箱子。原地图保留其余地块，拖远镜头时也只有一个角色。
-  let drawn=m.gathering;
+  let drawn=m.gathering||m.arrivalMs!=null;
   for(const t of visible) {
     if(m.gathering&&t.id===r.cur)continue;
     if(!drawn&&player.y<screen(t).y){drawHero();drawn=true;}
@@ -251,5 +257,6 @@ export function drawMap(ctx:Ctx,m:MapMotion,clock:number,reduced:boolean) {
   if(!drawn)drawHero();
   for(const d of r.doors)drawDoor(ctx,d);
   for(const o of candidates)arrow(ctx,r.board[o.id],'door'in o,reduced?0:clock);
-  if(!m.running&&!m.gathering)drawStoryMap(ctx,clock,reduced,choosing);
+  if(m.arrivalMs!=null)drawArrival(ctx,m.arrivalMs,player.x+offset,player.y+34*s,s*238);
+  else if(!m.running&&!m.gathering)drawStoryMap(ctx,clock,reduced,choosing);
 }

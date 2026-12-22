@@ -18,6 +18,7 @@ export interface Pose {
   scene: 'map' | 'battle';
   /** 0 面朝原向，π 为背面镜像。翻转时绕脚底而非包围框中心。 */
   breath?: number;
+  squash?: number; white?: boolean;
   yaw?: number; lift?: number; lean?: number; opacity?: number; path?: string;
 }
 
@@ -87,6 +88,8 @@ export function drawActor(ctx: Ctx, p: Pose) {
   gameShadow(ctx,x,y,height*(key.startsWith('cast/t') ? .62 : .38),p.lift ? .17 : .25);
   ctx.translate(x,y-(p.lift||0));
   ctx.rotate(p.lean||0);
+  if(p.squash)ctx.scale(1+p.squash,1-p.squash*.83);
+  if(p.white)ctx.filter='brightness(0) invert(1)';
   if(p.breath)ctx.scale(1+p.breath*.009,1+p.breath*.016);
   const frame=p.path&&castFrame(p.path,key);
   if(hero){

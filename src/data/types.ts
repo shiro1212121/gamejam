@@ -117,10 +117,6 @@ export interface MapDef {
   landmarks?: Landmark[];
   /** 这一地图产出分阶用料，修行时需要按阶支付 */
   useStock?: boolean;
-  /** 稀有属性每级在一轮中最多追加多少伤害。留空继续按图标累加。 */
-  rareAttackLimit?: number;
-  /** 普通装备按原阶级索引的一至三阶升阶价。只消耗同阶专用料。 */
-  forgeCosts?: {cost:number;count:number}[];
   id: string;
   name: string;
   startTileId: string;
@@ -130,14 +126,15 @@ export interface MapDef {
 }
 
 export interface UpgradeDefData {
-  key: 'bag' | 'vault' | 'rare' | 'technique';
+  key: import('../types').UpgradeKey;
   name: string;
   desc: string;
   max: number;
-  costBase: number;
-  costStep: number;
-  /** 每级用料需求，省略则仅消耗通用材料 */
-  needs?: {grade:number; count:number}[];
+  costs: number[];
+  /** 每级用料独立列出，空数组表示只需灵钱。 */
+  needs: {grade:number; count:number}[][];
+  /** 强身、养气每级的增量。 */
+  gains?: number[];
 }
 
 /** 随包发布 / 编辑器导出的唯一配置事实来源 */
@@ -152,14 +149,14 @@ export interface GameConfig {
     manaCostCombat: number; manaCostFlee: number;
     /** 每场斗法共享的自选重骰次数。 */
     combatRerolls: number;
-    manaStarveDamage: number; manaPillRestore: number;
+    manaStarveDamage: number;
     fleeMoveBase: number; fleeMovePerTier: number;
     moveRollBase: number; searchRollBase: number;
     /** 下标为 0~7 个搜集面，值为 1~6 的开箱品质。 */
     chestQualityByHits:number[];
     /** 无战斗骰的开箱装备每提升一品增加的省灵力概率（百分点）。 */
     qualityManaSave:number;
-    rarePowerPerLevel: number; basePower: number; rareShareCap: number;
+    basePower: number;
     upgradeDefs: UpgradeDefData[];
     initialStash: string[];
   };

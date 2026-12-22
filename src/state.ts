@@ -1,7 +1,8 @@
 import { keyLocks } from './data/keyLocks';
 import { readStory } from './data/story';
-import { planBag } from './packing';
-import { BAG, BASE, INITIAL_STASH, EQUIP_SLOTS, ITEM_MAP, TECHNIQUE_MAP, UPGRADE_DEFS, itemSize } from './config';
+import { planFloorPickups } from './packing';
+import { setStack, stackCount, stackIds, stackKey, stackLimit } from './stacks';
+import { BAG, BASE, INITIAL_STASH, EQUIP_SLOTS, ITEM_MAP, TECHNIQUE_MAP, UPGRADE_DEFS, itemSize, levelGain } from './config';
 import type { DoorCost, EquipSlot, ItemDef, ItemInstance, RunState, SaveData, TechniqueDef } from './types';
 import { STYLE_IDS } from './types';
 import { SAVE_KEY } from './data/keys';
@@ -21,7 +22,7 @@ export function defOf(inst: ItemInstance): ItemDef {
 
 function defaultSave(): SaveData {
   return {
-    version: 15,
+    version: 16,
     keyring: {},
     story: readStory(),
     exploredTiles: {},
@@ -33,7 +34,7 @@ function defaultSave(): SaveData {
     materials: 12,
     stock: {},
     encounters: {},
-    upgrades: { bag: 0, vault: 0, rare: 0, technique: 0 },
+    upgrades: { bag: 0, health: 0, rare: 0, technique: 0, search: 0, mana: 0 },
     techniques: [],
     stash: INITIAL_STASH.slice(BASE.vaultSlots).map(makeItem),
     vault: INITIAL_STASH.slice(0,BASE.vaultSlots).map(makeItem),
@@ -67,9 +68,21 @@ function readProgress():SaveData | null {
   return saved;
 }
 
+/** v15 及以前的强身练剑折入两项。撤销件数升级，按旧版 10/17/24/31 的实付价退款。 */
+export function migrateTraining(data:SaveData):SaveData {
+  if(!data || !(data.version<=15) || !data.upgrades)return data;
+  const old=data.upgrades as SaveData['upgrades'] & {vault?:number};
+  const levels=old.vault ?? 0;
+  if(!Number.isSafeInteger(levels)||levels<0||levels>4)return data;
+  const refund=levels*10+7*levels*(levels-1)/2;
+  return {...data,version:16,materials:(data.materials??12)+refund,upgrades:{
+    bag:old.bag,health:old.rare,rare:old.rare,technique:old.technique,search:0,mana:0,
+  }};
+}
+
 function loadSave(): SaveData {
   try {
-    const parsed=readProgress() as (SaveData & {quizDone?:boolean}) | null;
+    const parsed=migrateTraining(readProgress()) as (SaveData & {quizDone?:boolean}) | null;
     if (!parsed) return defaultSave();
     // 仓库 / 保险库不存网格坐标（进图时会重新摆放），顺手剥掉 x/y。
     const cleanItems = (arr: unknown): ItemInstance[] =>
@@ -151,10 +164,10 @@ function loadSave(): SaveData {
         }
         return out;
       })(),
-      upgrades: {
-        bag: parsed.upgrades?.bag ?? 0, vault: parsed.upgrades?.vault ?? 0,
-        rare: parsed.upgrades?.rare ?? 0, technique: parsed.upgrades?.technique ?? 0,
-      },
+      upgrades: Object.fromEntries(UPGRADE_DEFS.map(u=>{
+        const n=parsed.upgrades?.[u.key];
+        return [u.key,Number.isSafeInteger(n)?Math.max(0,Math.min(u.max,n)):0];
+      })) as SaveData['upgrades'],
       stash: cleanItems(parsed.stash),
       vault: cleanItems(parsed.vault),
     };
@@ -165,12 +178,31 @@ function loadSave(): SaveData {
   }
 }
 
+// 结算和装包都先更新内存。存储写入失败时只重试存盘，不能再执行一次交易。
+let pendingSave=false;
+let saveNotice:((pending:boolean)=>void)|undefined;
+export function watchSaveStatus(notify:(pending:boolean)=>void){
+  saveNotice=notify;
+  notify(pendingSave);
+}
+
 export function saveGame(data:SaveData=G.save):boolean {
   try {
     if(trialKey)sessionStorage.setItem(trialKey,JSON.stringify(data));
     else localStorage.setItem(progressKey,JSON.stringify(data));
-    return true;
-  } catch { return false; }
+  } catch {
+    // 读手动档会先试写候选数据，失败时保留当前进度，由床边面板单独提示。
+    if(data===G.save){
+      pendingSave=true;
+      saveNotice?.(true);
+    }
+    return false;
+  }
+  if(pendingSave){
+    pendingSave=false;
+    saveNotice?.(false);
+  }
+  return true;
 }
 
 export function emptyEquipped(): Record<EquipSlot, ItemInstance | null> {
@@ -193,7 +225,6 @@ export const G: { save: SaveData; run: RunState } = {
 };
 
 // ---------------------------------------------------------------- 派生数值
-export function vaultSlots(): number { return BASE.vaultSlots + G.save.upgrades.vault * 3; }
 /** 心法槽：初始 0（不能装备心法），每级「心法容量」+1 */
 export function techniqueSlots(): number {
   return (BASE.techniqueSlots || 0) + (G.save.upgrades.technique || 0);
@@ -225,7 +256,8 @@ export function activeTechniques(): TechniqueDef[] {
   return (list || []).slice(0, techniqueSlots()).map(id => TECHNIQUE_MAP[id]).filter(Boolean);
 }
 
-export function startingHp(){return BASE.maxHp+2*G.save.upgrades.rare;}
+export function startingHp(lv=G.save.upgrades.health){return BASE.maxHp+levelGain('health',lv);}
+export function startingMana(lv=G.save.upgrades.mana){return BASE.manaMax+levelGain('mana',lv);}
 export function manaSaveChance(){
   return equippedInstances().reduce((n,it)=>n+(defOf(it).qualityManaSave||0),0);
 }
@@ -250,17 +282,6 @@ export function playerPower(): number {
     if (d && d.kind === 'equipment') p += d.power || 0;
   }
   return p;
-}
-
-export function rareShare(): number {
-  return (G.save.upgrades.rare * BASE.rarePowerPerLevel) / playerPower();
-}
-
-export function upgradeCapReached(key: 'bag' | 'vault' | 'rare' | 'technique'): boolean {
-  if (key !== 'rare') return false;
-  const def = UPGRADE_DEFS.find(u => u.key === key)!;
-  if (G.save.upgrades.rare >= def.max) return true;
-  return ((G.save.upgrades.rare + 1) * BASE.rarePowerPerLevel) / playerPower() > BASE.rareShareCap;
 }
 
 export function equipList(): { slot: EquipSlot; inst: ItemInstance | null }[] {
@@ -315,13 +336,29 @@ export function bagUsedCells(bag: ItemInstance[] = G.run.bag): number {
 
 type BagPoint={x:number;y:number};
 
+function stackAt({x,y}:BagPoint,except?:string){
+  return G.run.bag.find(i=>i.uid!==except&&i.x===x&&i.y===y);
+}
+
 /** 拖动预览和松手入包共用落点。包内移动只认指定位置，外部拾取允许自动收纳。 */
-export function bagSpot(defId:string,prefer?:BagPoint,movingUid?:string):BagPoint|null{
+export function bagSpot(defId:string,prefer?:BagPoint,movingUid?:string,count=1):BagPoint|null{
   const d=ITEM_MAP[defId];
   if(!d)return null;
   const {w,h}=itemSize(d),cols=bagCols(),rows=bagRows();
   if(!w||!h||w>cols||h>rows)return null;
   const bag=G.run.bag;
+  const limit=stackLimit(defId);
+  if(count>limit)return null;
+  if(limit>1){
+    const key=stackKey(defId);
+    const fits=(it:ItemInstance)=>stackKey(it.defId)===key&&stackCount(it)+count<=limit;
+    const target=prefer&&stackAt(prefer,movingUid);
+    if(target&&fits(target))return prefer;
+    if(!movingUid){
+      const open=bag.find(fits);
+      if(open)return {x:open.x!,y:open.y!};
+    }
+  }
   const occ=occupancy(movingUid?bag.filter(i=>i.uid!==movingUid):bag,cols,rows);
   if(prefer){
     const {x,y}=prefer;
@@ -336,21 +373,14 @@ export function bagSpot(defId:string,prefer?:BagPoint,movingUid?:string):BagPoin
 export function canFitItem(defId:string){return !!bagSpot(defId);}
 
 /** 自动摆放：成功返回带 x/y 的实例，装不下返回 null */
-export function placeInBag(defId: string, uid?: string): ItemInstance | null {
-  const spot=bagSpot(defId);
-  if(!spot)return null;
-  const inst: ItemInstance = { uid: uid || newUid(), defId, x: spot.x, y: spot.y };
-  G.run.bag.push(inst);
-  if (!uid) (G.run.unreadBag ??= []).push(inst.uid);
+export function placeInBag(defId: string, uid?: string, prefer?:BagPoint): ItemInstance | null {
+  const inst=storeInBag({uid:uid||newUid(),defId},prefer);
+  if(!inst)return null;
+  if(!uid){
+    const unread=G.run.unreadBag??=[];
+    if(!unread.includes(inst.uid))unread.push(inst.uid);
+  }
   return inst;
-}
-
-/** 营地与实际出发共用同一摆法。保险库件数、初始网格和穿戴后的扩容彼此独立。 */
-export function departurePlan(vault=G.save.vault){
-  const cols=BAG.cols,rows=BAG.rows+G.save.upgrades.bag;
-  const source=vault.slice(0,vaultSlots());
-  const plan=planBag([],source,cols,rows);
-  return {...plan,cols,rows,left:[...plan.left,...vault.slice(vaultSlots())]};
 }
 
 export const floorKey=(index:number,unit:number)=>index+'#'+unit;
@@ -358,10 +388,9 @@ export const floorKey=(index:number,unit:number)=>index+'#'+unit;
 export function floorPlan(locked=true){
   const t=G.run.board[G.run.cur];
   const wanted=(t?.loot||[]).flatMap((it,index)=>{
-    if(ITEM_MAP[it.id]?.kind==='consumable')return [];
     return Array.from({length:Math.max(1,it.count)},(_,i)=>({defId:it.id,uid:floorKey(index,i)}));
   });
-  return planBag(G.run.bag,wanted,bagCols(),bagRows(),locked);
+  return planFloorPickups(G.run.bag,wanted,bagCols(),bagRows(),locked);
 }
 
 export function compactBag(){
@@ -375,24 +404,81 @@ export function dropInstanceAtFeet(inst: ItemInstance): boolean {
   if (!G.run.active) return false;
   const t = G.run.board[G.run.cur];
   if (!t) return false;
-  t.loot.push({ id: inst.defId, uid:inst.uid, count: 1, rollKey: '' });
+  if(stackLimit(inst.defId)>1){
+    // 地面同一行只记同品质。捡回时重新按原款合堆。
+    for(const id of stackIds(inst)){
+      const row=t.loot.find(e=>e.id===id&&!e.uid&&!e.rollKey);
+      if(row)row.count++;
+      else t.loot.push({id,count:1,rollKey:''});
+    }
+  }else t.loot.push({ id: inst.defId, uid:inst.uid, count: 1, rollKey: '' });
   return true;
 }
 
-/** 优先使用玩家指的格子，放不下才自动找空位。 */
-export function placeInstanceInBag(inst:ItemInstance,prefer?:BagPoint){
-  const spot=bagSpot(inst.defId,prefer);
-  if(!spot)return false;
+function storeInBag(inst:ItemInstance,prefer?:BagPoint){
+  const spot=bagSpot(inst.defId,prefer,undefined,stackCount(inst));
+  if(!spot)return null;
+  const target=stackAt(spot);
+  if(target){
+    (target.stack??=[]).push(...stackIds(inst));
+    return target;
+  }
   Object.assign(inst,spot);
   G.run.bag.push(inst);
-  return true;
+  return inst;
 }
 
-/** 包内拖放必须精确命中空位。失败时连物品顺序也保持不变。 */
+export function placeInstanceInBag(inst:ItemInstance,prefer?:BagPoint){
+  return !!storeInBag(inst,prefer);
+}
+
+/** 包内精确移动到空位，或拖到同款上补满。放不下的余件仍在原格。 */
 export function reposition(uid:string,prefer:BagPoint){
   const it=G.run.bag.find(i=>i.uid===uid);
   if(!it||!bagSpot(it.defId,prefer,uid))return false;
+  const target=stackAt(prefer,uid);
+  if(target){
+    const ids=stackIds(it),space=stackLimit(target.defId)-stackCount(target);
+    (target.stack??=[]).push(...ids.splice(0,space));
+    if(ids.length)setStack(it,ids);
+    else discardFromBag(uid);
+    return true;
+  }
   it.x=prefer.x;it.y=prefer.y;
+  return true;
+}
+
+/** 同一堆可含不同品质，消耗时按玩家点选的版本核对并仅取一份。 */
+export function takeBagUnit(uid:string,defId:string){
+  const it=G.run.bag.find(i=>i.uid===uid);
+  if(!it||!G.run.active)return false;
+  const ids=stackIds(it),index=ids.indexOf(defId);
+  if(index<0)return false;
+  ids.splice(index,1);
+  if(ids.length)setStack(it,ids);
+  else discardFromBag(uid);
+  return true;
+}
+
+/** 拆分和部分放下都先取品质较低的实物。 */
+function divideStack(it:ItemInstance,count:number){
+  if(!Number.isSafeInteger(count)||count<1||count>=stackCount(it))return;
+  const ids=stackIds(it).sort((a,b)=>(ITEM_MAP[a].lootLevel||1)-(ITEM_MAP[b].lootLevel||1));
+  const part=makeItem(ids[0]);
+  setStack(part,ids.splice(0,count));
+  return {part,remaining:ids};
+}
+
+export function splitBagStack(uid:string,count:number){
+  const it=G.run.bag.find(i=>i.uid===uid);
+  if(!it||!G.run.active)return false;
+  const piece=divideStack(it,count);
+  if(!piece)return false;
+  const cols=bagCols(),rows=bagRows();
+  const spot=findSpot(1,1,occupancy(G.run.bag,cols,rows),cols,rows);
+  if(!spot)return false;
+  setStack(it,piece.remaining);
+  G.run.bag.push({...piece.part,...spot});
   return true;
 }
 
@@ -426,6 +512,12 @@ export function equipFromBag(uid: string, slot: EquipSlot): { ok: boolean; dropp
   const prevPos = { x: inst.x ?? 0, y: inst.y ?? 0 };
   delete inst.x; delete inst.y;
   G.run.equipped[slot] = inst;
+  const bonusId=stackKey(d.id);
+  if(d.chestRerolls&&!G.run.searchGearBonuses?.includes(bonusId)){
+    (G.run.searchGearBonuses??=[]).push(bonusId);
+    G.run.searchRetries=(G.run.searchRetries||0)+d.chestRerolls;
+    addLog(`${d.name} · 本趟翻找 +${d.chestRerolls} 次`,'good');
+  }
   const dropped: ItemInstance[] = [];
   if (old) {
     delete old.x; delete old.y;
@@ -450,10 +542,16 @@ export function unequipSlot(slot: EquipSlot, toGround = false, prefer?: {x:numbe
 }
 
 /** 把背包里的物品丢在当前脚下（仍可从本格搜集回来） */
-export function dropFromBag(uid: string): ItemInstance | null {
+export function dropFromBag(uid: string,count?:number): ItemInstance | null {
   const i = G.run.bag.findIndex(x => x.uid === uid);
   if (i < 0) return null;
   const inst = G.run.bag[i];
+  if(count!==undefined&&count!==stackCount(inst)){
+    const piece=divideStack(inst,count);
+    if(!piece||!dropInstanceAtFeet(piece.part))return null;
+    setStack(inst,piece.remaining);
+    return piece.part;
+  }
   if (!dropInstanceAtFeet(inst)) return null;
   G.run.bag.splice(i, 1);
   return inst;
@@ -557,7 +655,14 @@ export function receiveKey(id:string){
 }
 
 export function hasDoorCost(cost: DoorCost[]): boolean {
-  return cost.every(c => lockFor(c.id)?c.count===1&&hasKey(c.id): G.run.bag.filter(i => (defOf(i)?.baseId || i.defId) === c.id).length >= c.count);
+  // 一扇门可配多行同款材料，先合计，不能重复使用同一堆里的份数。
+  const required=new Map<string,number>();
+  for(const c of cost){
+    if(!Number.isSafeInteger(c.count)||c.count<1)return false;
+    required.set(c.id,(required.get(c.id)||0)+c.count);
+  }
+  return [...required].every(([id,n])=>lockFor(id)?n===1&&hasKey(id):
+    G.run.bag.reduce((sum,i)=>sum+(stackKey(i.defId)===id?stackCount(i):0),0)>=n);
 }
 /** 真正扣掉材料；调用前必须先 hasDoorCost() */
 export function consumeDoorCost(cost: DoorCost[]): void {
@@ -566,9 +671,11 @@ export function consumeDoorCost(cost: DoorCost[]): void {
     let n = c.count;
     for (let i = G.run.bag.length - 1; i >= 0 && n > 0; i--) {
       const item = G.run.bag[i];
-      if ((defOf(item)?.baseId || item.defId) !== c.id) continue;
-      G.run.bag.splice(i, 1);
-      n -= 1;
+      if(stackKey(item.defId)!==c.id)continue;
+      const take=Math.min(stackCount(item),n);
+      if(take===stackCount(item))G.run.bag.splice(i,1);
+      else setStack(item,stackIds(item).slice(take));
+      n-=take;
     }
   }
 }

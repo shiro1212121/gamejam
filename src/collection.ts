@@ -24,7 +24,11 @@ export function collectionGains(fresh:ItemDef[]):CollectionGain[] {
     const old=collection(style.id,prior),next=collection(style.id,[...prior,...fresh]);
     const slots=next.flatMap(({best},i)=>{
       const before=old[i].best?.grade||0;
-      return best?.grade>before?[{itemId:best.id,before}]:[];
+      const beforeQuality=old[i].best?.lootLevel??1;
+      if(best?.grade>before)return [{itemId:best.id,before}];
+      if(best && best.grade===before && (best.lootLevel??1)>beforeQuality)
+        return [{itemId:best.id,before,beforeQuality}];
+      return [];
     });
     if(slots.length)gains.push({styleId:style.id,held:next.filter(row=>row.best).length,slots});
   }

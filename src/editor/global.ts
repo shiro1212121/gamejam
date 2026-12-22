@@ -12,10 +12,9 @@ const BALANCE_LABEL: Record<string, string> = {
   qualityManaSave: '无战斗骰装备每品省灵力（%）',
   maxHp: '最大生命', manaMax: '初始灵力', manaCostMove: '移动耗灵力', manaCostSearch: '搜集耗灵力',
   manaCostCombat: '战斗耗灵力', manaCostFlee: '撤退耗灵力', manaStarveDamage: '燃尽掉血',
-  manaPillRestore: '灵力丹回复', fleeMoveBase: '绕开基数', fleeMovePerTier: '绕开/等级',
+  fleeMoveBase: '绕开基数', fleeMovePerTier: '绕开/等级',
   moveRollBase: '移动投骰基数', searchRollBase: '暗门及眼力检定基数',
-  vaultSlots: '随身背包件数', rarePowerPerLevel: '稀有属性/级',
-  basePower: '基础强度', rareShareCap: '稀有占比上限',
+  vaultSlots: '开档预装件数', basePower: '基础强度',
 };
 const LAYOUT_LABEL: Record<string, string> = {
   // cols 同时用于棋盘列数与背包列数，标签兼容两处含义
@@ -61,17 +60,18 @@ function appearance() {
 }
 export function renderGlobal(): string {
   const c = state.config;
-  const upg = c.balance.upgradeDefs.map((u, i) => `<tr data-global-id="${esc(u.key)}">
-    <td>${esc(u.key)}</td><td>${inputHtml(`global.balance.upgradeDefs.${i}.name`, u.name, 'text')}</td>
-    <td class="wide">${inputHtml(`global.balance.upgradeDefs.${i}.desc`, u.desc, 'text')}</td>
-    <td>${inputHtml(`global.balance.upgradeDefs.${i}.max`, u.max, 'number')}</td>
-    <td>${inputHtml(`global.balance.upgradeDefs.${i}.costBase`, u.costBase, 'number')}</td>
-    <td>${inputHtml(`global.balance.upgradeDefs.${i}.costStep`, u.costStep, 'number')}</td>
-    <td><button class="ed-btn" data-ed-act="stock-cost" data-i="${i}">${u.needs?'移除用料':'＋ 用料'}</button>
-      ${(u.needs||[]).map((need,k)=>`<div class="ed-pool-row">${k+1}级
-         ${inputHtml(`global.balance.upgradeDefs.${i}.needs.${k}.grade`,need?.grade,'number','style="width:46px"')}阶以上 ×
-         ${inputHtml(`global.balance.upgradeDefs.${i}.needs.${k}.count`,need?.count,'number','style="width:46px"')}</div>`).join('')}</td>
-  </tr>`).join('');
+  const upg=c.balance.upgradeDefs.map((u,i)=>{
+    const base='global.balance.upgradeDefs.'+i+'.';
+    const field=(key:string,n:number)=>inputHtml(base+key,n,'number','min="0" style="width:58px"');
+    return `<tr data-global-id="${esc(u.key)}"><td>${esc(u.key)}</td>
+      <td>${inputHtml(base+'name',u.name,'text')}</td><td class="wide">${inputHtml(base+'desc',u.desc,'text')}</td>
+      <td>${u.costs.map((n,k)=>`<div class="ed-pool-row">第 ${k+1} 级　${field('costs.'+k,n)} 灵钱
+        ${u.gains?' 增量 '+field('gains.'+k,u.gains[k]):''}
+        ${u.needs[k].map((need,j)=>`　${field('needs.'+k+'.'+j+'.grade',need.grade)}阶 × ${field('needs.'+k+'.'+j+'.count',need.count)}`).join('')}
+        <button class="ed-btn" data-ed-act="stock-cost" data-i="${i}" data-k="${k}" title="追加用料">＋</button>
+        ${u.needs[k].length?`<button class="ed-btn" data-ed-act="stock-cost" data-i="${i}" data-k="${k}" data-remove="1" title="移除末项">－</button>`:''}
+      </div>`).join('')}</td></tr>`;
+  }).join('');
   const rings = c.rings.map((r, i) => `<tr>
     <td>${i}</td><td>${inputHtml(`global.rings.${i}.name`, r.name, 'text')}</td>
     <td>${inputHtml(`global.rings.${i}.mul`, r.mul, 'number')}</td>
@@ -116,7 +116,7 @@ export function renderGlobal(): string {
       <div class="ed-row">${defaultQuality.map((fallback,i)=>`<label class="ed-f"><span>${i} 面</span>${selectHtml('global.balance.chestQualityByHits.'+i,
         c.balance.chestQualityByHits?.[i]??fallback,lootLights.map((_,n)=>String(n+1)),'number',
         Object.fromEntries(lootLights.map((v,n)=>[n+1,v.name+'品'])))}</label>`).join('')}</div>
-      <div class="ed-hint">低、中、高级箱分别投 3、5、7 颗骰子。默认一次。装备和心法可增加自选重骰次数。物品原款由当地候选库和圈层上限决定。每升一品多一个战斗图标，没有可强化的战斗骰时改为省灵力。</div>
+      <div class="ed-hint">低、中、高级箱分别投 3、5、7 颗骰子。默认一次。翻找、装备和心法增加每趟重骰次数。搜集只能整组重骰一次。物品原款由当地候选库和圈层上限决定。每升一品多一个战斗图标，没有可强化的战斗骰时改为省灵力。</div>
     </div>
     <div class="ed-card"><h3>圈层</h3><div class="ed-table-wrap"><table class="ed-table">
       <thead><tr><th>序</th><th>名称</th><th>倍率</th><th>宝箱最高品阶</th><th>Boss 名</th><th>底色</th><th>辉光</th></tr></thead>
@@ -124,7 +124,7 @@ export function renderGlobal(): string {
     <div class="ed-card"><h3>基础骰面（每类 6 面）</h3>${dice}
       <div class="ed-hint" style="margin-top:6px">空面显示为空；配置到面上的图标即生效。颜色从「颜色预设」里选，心法按颜色统计时也会算上基础骰。</div></div>
     <div class="ed-card"><h3>局外升级项</h3><div class="ed-table-wrap"><table class="ed-table">
-      <thead><tr><th>key</th><th>名称</th><th>描述</th><th>上限</th><th>基础价</th><th>每级加价</th><th>修行用料</th></tr></thead>
+      <thead><tr><th>key</th><th>名称</th><th>描述</th><th>逐级价格与指定用料　1 桃丝 · 2 云絮 · 3 月片 · 4 桃核舍利</th></tr></thead>
       <tbody>${upg}</tbody></table></div></div>
     <div class="ed-card"><h3>地图清单</h3>${maps}
       <div class="ed-hint" style="margin-top:6px">当前启用：<code>${esc(c.meta.activeMapId)}</code>；在「地图」页编辑具体拓扑。</div></div>`;
@@ -133,8 +133,12 @@ export function renderGlobal(): string {
 export function handleGlobalClick(act: string, ds: DOMStringMap): boolean {
   if(act==='stock-cost') {
     const u=state.config.balance.upgradeDefs[Number(ds.i)];
-    if(u.needs)delete u.needs;
-    else u.needs=Array.from({length:u.max},(_,k)=>({grade:Math.min(k+1,4),count:1}));
+    const needs=u.needs[Number(ds.k)];
+    if(ds.remove)needs.pop();
+    else {
+      const grade=[1,2,3,4].find(g=>!needs.some(n=>n.grade===g));
+      if(grade)needs.push({grade,count:1});
+    }
     touch();return true;
   }
   if (act === 'activate-map') {

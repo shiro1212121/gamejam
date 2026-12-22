@@ -5,7 +5,7 @@ import {
 import { combatDicePool } from './board';
 import { G, activeTechniques, playerPower } from './state';
 import { foePool, prepareSignature, signatureTurn } from './signature';
-import { styleRanks, trainingBonus } from './progression';
+import { styleRanks, trainingBonus, combatRetries } from './progression';
 import { applyStyles, castHero, chargeCounter, enemyPips, icons, nextDice, tickPoison, type EffectCue } from './schools';
 import { resolveTechniques } from './technique';
 import type { BoardTile, CombatState, DiceDef, DiceFace, FaceResult, Impact, TurnReport } from './types';
@@ -79,7 +79,7 @@ export function startCombat(tile: BoardTile): CombatState {
     dice: combatDicePool(), lastRoll: [], lines: [],
     styles: styleRanks(),
     techniqueNames: arts.map(t=>t.name),
-    rerollsLeft: arts.reduce((n,t)=>n+(t.combatRerolls||0),BASE.combatRerolls),
+    rerollsLeft: arts.reduce((n,t)=>n+(t.combatRerolls||0),combatRetries()),
     over: false, victory: false,
     isBoss, bossRing: ring, isGhost,
     tier, fleeCost: fleeCostOf(tier),
@@ -212,7 +212,7 @@ export function rollTurn(s:CombatState):TurnReport|undefined {
   const guardText=(x:Impact)=>`起盾 ${x.guard}，挡下 ${x.absorbed}，余盾 ${x.remaining}`;
   const faces=(roll:FaceResult[])=>roll.map(x=>`${x.sealed?'[封]':x.bonus?'[追]':x.divine?'[神]':''}${x.diceName}·${faceName(x.face)}`).join(' / ');
   s.lines.push(`第 ${s.turn} 回合${roll.rerolls?' · 重投 '+roll.rerolls+' 次':''}　我方：${faces(hero)}`,`敌方${signature?' · '+signature:''}：${faces(foe)}`);
-  if(training.lv&&training.max!=null)s.lines.push(`修行 · 攻击加成 +${training.atk}（本轮上限 ${training.max}${training.raw>training.max?'，已到顶':''}）`);
+  if(training.atk)s.lines.push('练剑 · 本轮总攻 +1');
   if(restored||energyGain||burst)s.lines.push(`回复 ${restored}，能量 +${energyGain}${burst?'，爆发 +'+burst:''}`);
   for(const {name,detail} of tech.fired)s.lines.push(`心法 · ${name}　${detail}`);
   for(const {name,detail,note} of effects)s.lines.push([name,detail,note].filter(Boolean).join(' · '));

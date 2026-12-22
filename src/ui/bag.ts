@@ -1,11 +1,12 @@
 import { inventoryTitle, keyring, carryGrid, stackCard, equipmentSlots, closeButton } from './inventory';
 import { heldWeapon, weaponNames, weaponOf } from '../art/held';
 import { carriedHaul } from '../haul';
-import { forgeQuote } from '../forge';
+import { stackCount, stackIds, stackKey, stackLimit } from '../stacks';
+import { foodRestore, materialReturn } from './loot';
 import { compareGear, vaultExchange } from '../equipment';
 import { gradeName, stockSummary, styleName, styleRanks } from '../progression';
 import { diceByIds, DICE_TYPE_LABEL, EVENT_MAP, ITEM_MAP, STYLE_MAP, SLOT_LABEL, itemSize } from '../config';
-import { G, bagCols, bagRows, bagSpot, floorPlan, defOf, equippedInstances, techniqueSlots, vaultSlots } from '../state';
+import { G, bagCells, bagCols, bagRows, bagSpot, bagUsedCells, floorPlan, defOf, equippedInstances, techniqueSlots } from '../state';
 import { combatDicePool, curTile } from '../board';
 import { bagMeter, emblem, esc, itemIcon, itemSummary, rarityName, wornStyle } from './shared';
 import { techniquePanel } from './camp';
@@ -20,6 +21,12 @@ export function initBag(actions:UIActions){
   document.addEventListener('mouseover',onHover);
   document.addEventListener('mouseout',onOut);
   document.addEventListener('pointerdown',onPointerDown);
+  document.addEventListener('click',e=>{
+    const btn=(e.target as Element).closest<HTMLButtonElement>('#bag-modal [data-eat-ground]');
+    if(!btn||btn.disabled||suppressClick(e)||!G.run.active)return;
+    const entry=curTile().loot[Number(btn.dataset.eatGround)];
+    if(entry&&entry.id===btn.dataset.food)A.onEat(entry.id,entry);
+  });
   window.addEventListener('blur',cancelDrag);
   window.addEventListener('resize',cancelDrag);
   document.addEventListener('scroll',hideTip,true);
@@ -48,8 +55,6 @@ function comparison(d:ItemDef) {
   for(const row of faces)rows.push(`<span>${row.label}有效面　${row.prior} → ${row.next}</span>`);
   if(from&&(from.qualityManaSave||0)!==(d.qualityManaSave||0))
     rows.push(`<span>省灵力概率　${from.qualityManaSave||0}% → ${d.qualityManaSave||0}%</span>`);
-  if((d.chestRerolls||0)!==(from?.chestRerolls||0))
-    rows.push(`<span>这件装备每箱重骰　${from?.chestRerolls||0} → ${d.chestRerolls||0} 次</span>`);
   if(d.slot==='backpack'&&swap)rows.push(`<span>穿戴后　${from.bagCols}×${from.bagRows} → ${d.bagCols}×${d.bagRows}</span>`);
   if(!rows.length&&!swap)return '';
   return `<div class="compare-lines"><small>${G.run.active?'实穿':'试穿 · 实际带入的每栏首件'}${swap?' · 换下'+esc(from.name):from?' · 同款':' · 空栏'}</small>
@@ -67,21 +72,30 @@ function diceDetail(d:ItemDef) {
     </div>`;
   }).join('');
 }
+function portions(it:ItemInstance){
+  const counts=new Map<string,number>();
+  for(const id of stackIds(it))counts.set(id,(counts.get(id)||0)+1);
+  return [...counts].map(([id,n])=>({d:ITEM_MAP[id],n}));
+}
 function tooltipBody(d:ItemDef,inst?:ItemInstance,expanded=false) {
   const {w,h}=itemSize(d);
-  const kind=d.slot?weaponNames[weaponOf(d)]||SLOT_LABEL[d.slot]: d.kind==='quest'?'主线物品':d.kind==='material'?'材料':'丹药';
-  const size=d.kind==='consumable'?'即时使用':`占 ${w}×${h} 格`;
+  const kind=d.slot?weaponNames[weaponOf(d)]||SLOT_LABEL[d.slot]: d.kind==='quest'?'主线物品':d.kind==='material'?'材料':'食物';
+  const limit=stackLimit(d.id),parts=inst?portions(inst):[{d,n:1}];
+  const size=`占 ${w}×${h} 格`+(limit>1?(inst?` · 本格 ${stackCount(inst)}/${limit}`:` · 每格至多 ${limit} 件`):'');
   const applied=inst&&equippedInstances().includes(inst);
   const footer=!expanded&&G.run.active&&inst&&d.slot?(applied?'点击可卸下，或拖回行囊':`点开试穿或拖入「${SLOT_LABEL[d.slot]}」栏`):'';
-  const kept=G.run.active&&inst&&G.run.broughtUids.includes(inst.uid);
+  const kept=G.run.active&&inst&&d.kind==='equipment'&&G.run.broughtUids.includes(inst.uid);
   const style=STYLE_MAP[d.styleId];
-  const details=d.kind==='quest'?'放在行囊里撤离，带回家交给婶婶。':d.kind==='material'?`撤离后折算 ${d.materialValue||1} 材料${d.refine?'，另存 1 份'+gradeName(d.grade)+'修行用料':''}`:
-    d.kind==='consumable'?`回复 ${d.manaRestore||0} 灵力`:
+  const mixed=parts.length>1;
+  const name=mixed?ITEM_MAP[stackKey(d.id)].name:d.name;
+  const details=d.kind==='quest'?'放在行囊里撤离，带回家交给婶婶。':d.kind==='material'?
+    '撤离后 '+parts.map(({d,n})=>(mixed?`${esc(d.name)} ×${n}　`:'')+materialReturn(d,n)).join('<br>'):
+    d.kind==='consumable'?(expanded?'战斗外可食用，回复不超过上限。':parts.map(({d,n})=>(mixed?`${esc(d.name)} ×${n}　`:'每份 ')+foodRestore(d)).join('<br>')):
     d.slot==='backpack'?`基础行囊替换为 ${d.bagCols}×${d.bagRows} 格`:'';
-  return `<div data-rarity="${d.rarity}"><h3>${itemIcon(d)}${esc(d.name)}</h3>
+  return `<div data-rarity="${d.rarity}"><h3>${itemIcon(d)}${esc(name)}</h3>
     ${diceDetail(d)}
     ${details?`<p><b>${details}</b></p>`:''}
-    ${d.chestRerolls?`<p><b>穿戴后每箱可自选重骰 ${d.chestRerolls} 次。</b></p>`:''}
+    ${d.chestRerolls?`<p><b>${G.run.active&&G.run.searchGearBonuses?.includes(stackKey(d.id))?'本趟已获得同款翻找次数。':`本趟首次穿戴同款，翻找 +${d.chestRerolls} 次。`}</b></p>`:''}
     ${d.qualityManaSave?`<p>行动有 <b>${d.qualityManaSave}%</b> 概率不耗灵力。</p>`:''}
     ${style?`<p><b>${esc(styleName(d))}</b>　${esc(style.desc)}</p>`:''}
     ${comparison(d)}
@@ -94,17 +108,18 @@ function inspectActions(it:ItemInstance) {
   const d=defOf(it),uid=esc(it.uid);
   if(G.run.active) {
     if(!G.run.bag.includes(it))return '';
-    const putDown=`<button class="btn" data-act="put-down" data-val="${uid}">放在脚下</button>`;
+    const putDown=`<button class="btn" data-act="put-down" data-val="${uid}">${stackCount(it)>1?'整叠放下':'放在脚下'}</button>`;
     if(!d.slot)return putDown;
     const caution=d.slot==='backpack'&&(d.bagCols<bagCols()||d.bagRows<bagRows())?
       '<p class="warn">行囊会缩小，越界的物品将留在脚下。</p>':'';
     return `${caution}${putDown}<button class="btn primary" data-act="wear" data-val="${uid}">穿到${SLOT_LABEL[d.slot]}栏</button>`;
   }
+  if(d.kind==='consumable')return '<button class="btn primary" data-act="camp-tab" data-val="meals">调整携带份数</button>';
   if(G.save.vault.includes(it))return `<button class="btn" data-act="vault" data-val="${uid}">放回仓库</button>`;
   if(!G.save.stash.includes(it))return '';
   const exchange=vaultExchange(it.uid);
-  const into=G.save.vault.length<vaultSlots()?`<button class="btn primary" data-act="stash" data-val="${uid}">装入背包</button>`:
-    `<button class="btn" data-act="stash" data-val="${uid}">折算材料…</button>`;
+  const into=`${d.kind==='equipment'?`<button class="btn" data-act="recycle-preview" data-val="${uid}">回收…</button>`:''}
+    <button class="btn primary" data-act="stash" data-val="${uid}">装入背包</button>`;
   if(!exchange)return into;
   const {out,plan}=exchange;
   const stays=plan.left.length?`<p class="warn">替换后留在家中 · ${esc(plan.left.map(i=>ITEM_MAP[i.defId]?.name).join('、'))}</p>`:'';
@@ -127,44 +142,56 @@ export function closeInspect() {
   dialog.close();dialog.remove();
   return true;
 }
-type ForgePlan=NonNullable<ReturnType<typeof forgeQuote>>;
-function forgePanel(q:ForgePlan){
-  const {item,from,to,missing,money,cost,name,stock,count}=q;
-  const owns=G.save.vault.concat(G.save.stash).some(i=>i.defId===to.id);
-  const spot=G.save.vault.includes(item)?'随身背包':'储物箱';
-  const before=gradeName(from.grade)+' · '+esc(from.name),after=gradeName(to.grade)+' · '+esc(to.name);
-  const price=(label:string,total:number,pay:number)=>`<span>${label}　${total} − ${pay}　${total>=pay?'余 '+(total-pay):'差 '+(pay-total)}</span>`;
-  return `<button class="text-btn back-inspect" data-act="inspect" data-val="${esc(item.uid)}" autofocus>返回</button>
-    <h3>${itemIcon(to)}升阶 · ${esc(STYLE_MAP[to.styleId].name)}${SLOT_LABEL[to.slot]}</h3>
-    <section class="forge-card"><b>原件　${before}</b>${diceDetail(from)}</section>
-    <section class="forge-card fresh"><b>成品　${after}</b>${diceDetail(to)}</section>
-    <p>${spot}里的这一件原位升阶，保留流派、部位${from.baseId?'和开箱品质':''}。${owns?'已有同款成品。':''}</p>
-    <div class="forge-price">${price('通用材料',money,cost)}${price(esc(name),stock,count)}</div>
-    ${missing.length?`<p class="warn">还差 ${esc(missing.join('、'))}。这里只用原阶用料。</p>`:''}
-    <div class="row"><button class="btn" data-act="back-inspect">取消</button>
-      <button class="btn primary" data-act="forge" data-before="${esc(from.id)}" data-val="${esc(item.uid)}" ${missing.length?'disabled':''}>确认升到${gradeName(to.grade)}</button>
-    </div>`;
+function vitals(){
+  const r=G.run;
+  return `气血 ${r.hp}/${r.maxHp}　灵力 ${r.mana}/${r.maxMana}`;
 }
-function forgeLink(q?:ForgePlan) {
-  if(!q)return '';
-  return `<button class="forge-link" data-act="forge-preview" data-val="${esc(q.item.uid)}">
-    <span>预览升阶 · ${gradeName(q.to.grade)} ${esc(q.to.name)}</span>
-    <small>${q.cost} 材料 · ${esc(q.name)} ×${q.count}　›</small></button>`;
+function canEat(d:ItemDef) {
+  const r=G.run;
+  return r.hp>0&&((d.hpRestore&&r.hp<r.maxHp)||(d.manaRestore&&r.mana<r.maxMana));
 }
-export function inspect(uid:string,view:'item'|'forge'|'done'='item') {
+function stackControls(it:ItemInstance) {
+  if(!G.run.active||!G.run.bag.includes(it))return '';
+  const n=stackCount(it),parts=portions(it);
+  const meals=defOf(it).kind==='consumable'?`<div class="stack-meals">
+    <strong>${vitals()}</strong>
+    ${parts.map(({d,n})=>`<div><span>${esc(d.name)} ×${n}<small>每份 ${foodRestore(d)}</small></span>
+      <button class="btn primary tiny" data-eat-id="${esc(d.id)}" ${canEat(d)?'':'disabled'}>${canEat(d)?'吃 1 份':'已满'}</button></div>`).join('')}
+  </div>`:'';
+  if(n===1)return meals;
+  const full=bagUsedCells()>=bagCells();
+  return `${meals}<div class="stack-controls">
+    <label>数量 <select aria-label="拆出或放下数量">${Array.from({length:n-1},(_,i)=>`<option>${i+1}</option>`).join('')}</select></label>
+    <button class="btn tiny" data-stack="split" ${full?'disabled':''}>拆分</button>
+    <button class="btn tiny" data-stack="drop">放在脚下</button>
+  </div>
+  <small>${full?'拆分需要空格。':''}${parts.length>1?'拆出或放下时先取低品质。':''}将同款拖到一起可合并。</small>`;
+}
+
+export function inspect(uid:string) {
   const it=findItem(uid);
   if(!it)return;
   closeInspect();
   const el=document.createElement('dialog');
   el.id='item-detail';el.className='ornament sheet';
-  const plan=forgeQuote(uid),preview=plan&&view==='forge';
-  el.setAttribute('aria-label',preview?'升阶预览':'物品详情');
-  el.innerHTML=preview?forgePanel(plan):`<button data-act="back-inspect" class="text-btn back-inspect" autofocus>返回</button>
-    ${view==='done'?' <p class="gain" role="status">升阶完成 · 已留在原位</p>':''}
+  el.setAttribute('aria-label','物品详情');
+  el.innerHTML=`<button data-act="back-inspect" class="text-btn back-inspect" autofocus>返回</button>
     ${tooltipBody(defOf(it),it,true)}
-    ${forgeLink(plan)}
+    ${stackControls(it)}
     ${!G.run.active&&defOf(it).slot?'<p class="dim">按这次能带入的每栏第一件试算。进入地图后仍需手动穿戴。</p>':''}
     <div class="row">${inspectActions(it)}</div>`;
+  el.addEventListener('click',e=>{
+    const btn=(e.target as Element).closest<HTMLButtonElement>('[data-eat-id],[data-stack]');
+    if(!btn||btn.disabled||!G.run.active||!G.run.bag.includes(it))return;
+    const {eatId,stack}=btn.dataset;
+    const count=Number(el.querySelector<HTMLSelectElement>('.stack-controls select')?.value);
+    if(!closeInspect())return;
+    if(eatId){
+      A.onEat(eatId,uid);
+      const left=findItem(uid);
+      if(bagIsOpen()&&left&&portions(left).some(({d})=>canEat(d)))inspect(uid);
+    }else if(stack==='split'||stack==='drop')A.onStack(uid,stack,count);
+  });
   el.addEventListener('close',()=>el.remove(),{once:true});
   document.getElementById('modal-root')?.append(el);
   el.showModal();
@@ -267,8 +294,7 @@ function previewDrop(st:NonNullable<typeof dragState>,dest:ReturnType<typeof hit
       const {x,y}=fit||dest.spot;
       st.aim.style.gridArea=`${y+1}/${x+1}/span ${h}/span ${w}`;
     }
-  }else if(dest?.target==='vault')blocked=G.save.vault.length>=vaultSlots();
-  else if(next?.classList.contains('eslot'))blocked=def.slot!==dest.target;
+  }else if(next?.classList.contains('eslot'))blocked=def.slot!==dest.target;
   next?.classList.toggle('drop-blocked',blocked);
   st.ghost.classList.toggle('drop-blocked',blocked);
 }
@@ -329,15 +355,27 @@ export function cancelDrag(){
 }
 
 function haulCard(){
-  const {fresh,gear,materials,stock}=carriedHaul();
+  const {fresh,gear,food,materials,stock}=carriedHaul();
   if(!fresh.length)return '';
   const extras=stockSummary(stock);
   return `<details class="bag-haul">
-    <summary>撤离可带回 ${fresh.length} 件 · 装备 ${gear.length} 件 · 材料 +${materials}</summary>
-    ${extras?`<p>另存修行用料　${esc(extras)}</p>`:''}
+    <summary>撤离可带回 ${fresh.length} 件 · 灵钱 +${materials}</summary>
+    <p>装备 ${gear.length} 件 · 食物 ${food.length} 份</p>
+    ${extras?`<p>入库材料　${esc(extras)}</p>`:''}
     <div>${itemSummary(fresh)}</div>
-    <small>只列本趟新获，包含已穿上的装备。带入的行装另计，脚下物品需先捡起。</small>
+    <small>包含已穿上的新装备和剩余食物。保留装备另计，脚下物品需先捡起。</small>
   </details>`;
+}
+function groundCard(e:BoardLootItem,i:number){
+  const d=ITEM_MAP[e.id],card=stackCard(d,e.count,'ground',String(i));
+  if(d.kind!=='consumable')return card;
+  const action=canEat(d)?'吃 1 份':'已满';
+  return `<div class="ground-ration">${card}
+    <button data-eat-ground="${i}" data-food="${esc(d.id)}" ${canEat(d)?'':'disabled'}
+      aria-label="${action} · ${esc(d.name)} · ${foodRestore(d)}">
+      ${action}<small>${foodRestore(d)}</small>
+    </button>
+  </div>`;
 }
 function floorPanel(){
   const t=curTile(),count=t.loot.reduce((n,e)=>n+e.count,0);
@@ -348,7 +386,7 @@ function floorPanel(){
     stuck?'有 '+stuck+' 件暂时放不下':'拖入行囊，或点一下捡起';
   return `<section class="kit-panel floor-panel" data-drop="ground" aria-label="脚下物品">
     <header class="kit-head"><h2>${emblem('leaf')}地面</h2><small>${count} 件</small>${closeButton()}</header>
-    <div class="kit-scroll"><div class="kit-catalog">${t.loot.map((e,i)=>stackCard(ITEM_MAP[e.id],e.count,'ground',String(i))).join('')}</div></div>
+    <div class="kit-scroll"><div class="kit-catalog">${t.loot.map(groundCard).join('')}</div></div>
     <footer class="kit-foot">
       <small class="${stuck?'warn':''}">${tip}</small><button class="btn primary tiny" data-act="retry-pickup">全部捡起</button>
     </footer>
@@ -365,6 +403,7 @@ export function bagContent(){
         <div class="kit-hero">
           <canvas id="paperdoll" width="128" height="146" aria-label="${weapon||'小剑仙'}"></canvas>
           <div><strong>小剑仙${weapon?' · '+weapon:''}</strong>
+            <div class="kit-vitals">${vitals()}</div>
             <div class="bag-dice"><b>战斗骰 ${pool.length} 枚</b>
               <span>攻击 ${attack}</span><span>防御 ${pool.length-attack}</span></div>
           </div>

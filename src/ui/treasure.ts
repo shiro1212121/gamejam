@@ -36,19 +36,18 @@ export function treasureRoll(host:HTMLElement,session:ChestRoll,reduced:boolean,
   let rewards:ReturnType<typeof rewardRows>=[];
   const end=reduced?510:local?1150:1410;
 
-  function toss(selection?:Set<number>){
+  function toss(retry=false){
     phase='rolling';
     host.classList.remove('choosing');
     stage.hidden=true;
-    let moving=0;
-    const dice=session.views.map((d,i)=>!selection||selection.has(i)?art.cube(d,moving++):art.face(d));
-    const delay=(moving-1)*37;
+    const dice=session.views.map(art.cube);
+    const delay=(dice.length-1)*37;
     stage.style.setProperty('--count',String(dice.length));
     stage.style.setProperty('--wait',590+delay+'ms');
-    stage.innerHTML=`<div class="roll-name">${chestTiers[session.tier].name} · ${selection?'重骰 '+moving+' 颗':'投 '+moving+' 颗'}</div>
+    stage.innerHTML=`<div class="roll-name">${chestTiers[session.tier].name} · ${retry?'整组重骰':'投 '+dice.length+' 颗'}</div>
       <div class="roll-dice">${dice.join('')}</div>
       <div class="roll-total" id="roll-total">${hitLabel(session)}</div><small>点击跳过</small>`;
-    tossAt=performance.now()+(reduced||selection?0:local?355:465);
+    tossAt=performance.now()+(reduced||retry?0:local?355:465);
     settleAt=tossAt+(reduced?175:845+delay);
     // 页面不可见时 RAF 可能被暂停。超时也只到下一阶段，绝不替玩家确认。
     guard=window.setTimeout(land,settleAt-performance.now()+280);
@@ -61,9 +60,9 @@ export function treasureRoll(host:HTMLElement,session:ChestRoll,reduced:boolean,
     phase='choosing';
     stage.hidden=true;
     host.classList.add('choosing');
-    const panel=chooseDice(session,art.face,selection=>{
+    const panel=chooseDice(session,art.face,retry=>{
       if(phase!=='choosing')return;
-      if(selection)toss(selection);
+      if(retry)toss(true);
       else reveal();
     });
     host.append(panel);

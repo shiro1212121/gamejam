@@ -73,6 +73,8 @@
   background:radial-gradient(circle at 35% 30%,white 0 12%,var(--light) 32%,var(--rim) 88%)
 }
 #roll-layer.choosing{cursor:default}
+#roll-layer.choosing:not(.gathering){background:#251e3066}
+#roll-layer.choosing:not(.gathering) .reroll-panel{top:auto;bottom:auto;max-height:calc(100vh - 18px)}
 .reroll-panel{
   position:absolute;top:54%;width:min(calc(100vw - 16px),max(418px,calc(100px + var(--slots)*74px)));
   max-height:calc(46vh - 8px);overflow-y:auto;overscroll-behavior:contain;
@@ -88,16 +90,16 @@
 .quality-scale{border-block:1px dashed #ddbb7d;padding:.28em .1em;font-size:.88em;font-weight:700;color:#795938}
 .quality-scale span{padding:.12em .47em;border-radius:.7em}
 .quality-scale .current{background:#ffda82;color:#542f10}
-.reroll-help{font-size:.93em;color:var(--muted);white-space:nowrap}
+.reroll-help{font-size:.93em;color:var(--muted);white-space:nowrap;flex-wrap:wrap;gap:.2em .6em}
 .reroll-dice{display:flex;justify-content:center;gap:clamp(3px,1.25vw,9px)}
-.reroll-dice button{
+.reroll-dice .retry-die{
   flex:1;min-width:0;max-width:80px;display:grid;justify-items:center;gap:.23em;
   border-radius:13px;padding:.36em 0 .23em;border:2px solid #27775e;background:#d6f3ce;
   --die:clamp(24px,min(7.2vh,calc(68vw / var(--slots))),54px)
 }
 .reroll-dice small{color:#105340;font-size:max(11px,.86em);font-weight:800;line-height:1.22}
-.reroll-dice button[aria-pressed=true]{border-color:#b75520;background:#ffdc8c;box-shadow:inset 0 -3px 0 #e69c48}
-.reroll-dice button[aria-pressed=true] small{color:#7c300e}
+.reroll-dice .miss{border-color:#c99661;background:#ffebc6}
+.reroll-dice .miss small{color:#7c300e}
 .reroll-actions{display:flex;gap:.8em;margin-top:.1em}
 .reroll-actions button{flex:1;border:2px solid var(--ink);border-radius:30px;min-height:clamp(39px,6.1vh,55px);box-shadow:0 3px 0 var(--shadow);background:var(--paper)}
 .reroll-actions button:last-child{color:var(--paper);background:var(--jade);box-shadow:inset 0 2px 0 #77c6a6,0 3px 0 #174540}
@@ -106,12 +108,12 @@
 @media(max-width:390px){
   .reroll-panel{padding-inline:.68em}
   .reroll-dice{gap:3px}
-  .reroll-dice button{border-radius:9px}
+  .reroll-dice .retry-die{border-radius:9px}
   .quality-scale span{padding:.14em .35em}
 }
 @media(max-height:530px){
   .reroll-panel{top:auto;bottom:9px;max-height:calc(100vh - 18px);padding:.4em 1em .7em;gap:.33em}
-  .reroll-dice button{--die:min(28px,calc(65vw / var(--slots)));padding:.14em 0;gap:0}
+  .reroll-dice .retry-die{--die:min(28px,calc(65vw / var(--slots)));padding:.14em 0;gap:0}
   .reroll-actions button{min-height:34px}
   .quality-scale{padding:0}
 }
@@ -119,7 +121,7 @@
   .reroll-panel{grid-template-columns:1fr 143px;column-gap:1em;width:min(96vw,620px)}
   .reroll-actions{grid-area:1/2/5/3;flex-direction:column;gap:.55em;justify-content:center}
   .reroll-actions button{flex:none;min-height:41px}
-  .reroll-dice button{--die:29px}
+  .reroll-dice .retry-die{--die:29px}
 }
 @media(max-width:480px){
   #dice-tray{padding:5px 8px;font-size:12px;gap:3px}

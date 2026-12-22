@@ -168,8 +168,54 @@
 .camp-gear footer [data-val="styles"]{margin-right:auto}
 .camp-panel .prep-links button{min-width:0;white-space:normal}
 .camp-panel .storage-note{margin-bottom:.7em;color:var(--muted)}
-.camp-practice .upgrade:first-child{background:#e6f2dc;border-radius:14px;border:1px solid #92b17b;padding:.74em}
-.camp-practice .upgrade:first-child+.upgrade{border-top:none}
+.camp-practice .upgrade{padding:.72em 0}
+.camp-practice .upgrade .btn{white-space:normal;max-width:13em;line-height:1.35}
+.camp-practice .upgrade p:not(.bill){text-wrap:balance}
+.camp-practice .upgrade .btn small{white-space:nowrap}
+.camp-practice .upgrade .bill span{display:inline-block}
+.camp-practice .supplies{grid-template-columns:repeat(4,minmax(0,1fr))}
+.camp-practice .supplies small{font-size:.81em}
+.camp-practice .upgrades{margin-top:.68em}
+.camp-practice footer .text-btn:first-child{margin-right:auto}
+@media(min-width:790px){
+  .camp-practice{width:min(870px,100%)}
+  .camp-practice .upgrades{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.8em}
+  .camp-practice .upgrade .btn{min-width:7.3em;max-width:9.6em;flex:none}
+}
+.camp-travel .prep-links :is(.piece,.emblem,.art-icon){width:1.85em;height:1.85em}
+.meals h3{font:900 1.32em/1.25 var(--display);color:var(--jade)}
+.meals>h3{margin-top:1em}
+.meals>p{font-size:.89em;color:var(--muted);margin:.4em 0 .7em}
+.meal-heading,.meal-label,.meal-count,.meal-count label{display:flex;align-items:center;gap:.55em}
+.meal-heading{flex-wrap:wrap}
+.meal-heading>span:not(.bag-meter){font-size:.89em;font-weight:700}
+.meal-heading .bag-meter{flex:1;max-width:11em;min-width:4em}
+.meal-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(9.5em,.85fr) auto;align-items:center;
+  gap:.7em;border-top:1px solid var(--hair);padding:.75em .18em}
+.meal-label,.meal-stock{min-width:0;overflow-wrap:anywhere}
+.meal-label :is(.piece,.emblem,.art-icon){width:2.55em;height:2.55em}
+.meal-label small,.meal-stock small{display:block;line-height:1.46}
+.meal-count,.meal-stock{font-size:.92em}
+.meal-count{justify-content:flex-end}
+.meal-count label{white-space:nowrap}
+.meal-count input{
+  width:4.5em;height:2.5em;background:#fffaee;border-radius:.6em;border:1.5px solid #c79758;
+  text-align:center;font-weight:700;user-select:text;touch-action:manipulation
+}
+.meal-count input:disabled{opacity:.62}
+.meal-count input:focus{outline:2px solid var(--jade);outline-offset:2px}
+.meal-count input:invalid:not(:disabled){border-color:var(--red)}
+.meals .meal-reserve{background:var(--sand);color:#804020;padding:.58em .84em;border-radius:.7em}
+@media(max-width:640px){
+  .camp-practice .supplies{grid-template-columns:1fr 1fr}
+  .meal-row{grid-template-columns:minmax(0,1fr) auto;gap:.42em}
+  .meal-stock{text-align:right}
+  .meal-count{grid-column:1/-1}
+  .meal-count input{font-size:16px}
+  .meal-count .btn.tiny{min-height:40px;padding-inline:1.35em}
+  .camp-travel .prep-links{display:grid;grid-template-columns:repeat(2,1fr)}
+  .camp-travel .prep-links button:last-child{grid-column:1/-1}
+}
 @media(max-width:520px),(max-height:520px){
   .room-shade{grid-template-columns:minmax(0,1fr)}
   .camp-panel{padding:18px 16px;max-height:93dvh}

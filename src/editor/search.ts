@@ -53,7 +53,7 @@ export function buildIndex(c: GameConfig): SearchHit[] {
   }
   for(const s of c.styles||[])for(const id of [s.techniqueId,s.colorId,...s.bonusDice||[],...s.guardDice||[]])
     ref(id,'流派 · '+s.name,'styles',{rowId:s.id});
-  for(const i of c.items||[])for(const id of [i.afterUnlock,i.styleId,i.exclusiveEventId,i.upgradeTo])
+  for(const i of c.items||[])for(const id of [i.afterUnlock,i.styleId,i.exclusiveEventId])
     if(id)ref(id,'道具 · '+i.name,'items',{rowId:i.id});
   // ---- 地图 / 格子
   for (const m of c.maps || []) {

@@ -3,9 +3,8 @@ import { carriedHaul } from '../haul';
 import { BASE, ITEM_MAP, itemSize } from '../config';
 import { canRollMove, curTile, ringName, searchTarget } from '../board';
 import { roadHint } from '../landmarks';
-import { gradeName } from '../progression';
+import { gradeName, stockSummary } from '../progression';
 import { G } from '../state';
-import { unopened } from '../loot';
 import { qualityName } from '../data/chestRules';
 import { chestRetries } from '../chestRoll';
 import { isPlayerOffscreen, isTraveling } from '../render';
@@ -52,8 +51,8 @@ function renderMapActions(t:BoardTile, mp:number, busy:boolean){
   const action=mp>0&&canRoll?'补投':'移动';
   const moveLabel=canRoll?`<b>${action} <kbd>空格</kbd></b><small>${actionPrice(BASE.manaCostMove)}</small>`:'<b>移动</b>';
   move.innerHTML=searching?'':`${artImg('dice/jade-move')}<span>${moveLabel}</span>`;
-  const retries=unopened(t)?chestRetries():0;
-  const retryTag=retries?`<span class="retry-count">重骰 ${retries} 次</span>`:'';
+  const retries=searching?chestRetries():0;
+  const retryTag=retries?`<span class="retry-count">翻找 ${retries} 次</span>`:'';
   search.innerHTML=searching?`${artImg('dice/jade-search')}<span><b>搜集 <kbd>F</kbd></b><small>${actionPrice(BASE.manaCostSearch)}${retryTag}</small></span>`:'';
   $('switch-label').textContent=searching?'切换为'+action:'切换为搜集';
   return searching;
@@ -118,7 +117,8 @@ function lootTag(l:BoardLootItem) {
   const d=ITEM_MAP[l.id];
   if(!d)return '';
   const size=itemSize(d);
-  const amount=d.kind==='consumable'?`回灵 ${d.manaRestore||0}`:`${size.w}×${size.h} 格`;
+  const restore=[d.hpRestore&&`气血 +${d.hpRestore}`,d.manaRestore&&`灵力 +${d.manaRestore}`].filter(Boolean).join(' · ');
+  const amount=restore||`${size.w}×${size.h} 格`;
   const compact=d.kind==='consumable'?amount:`${size.w}×${size.h}`;
   return `<div class="loot-tag" data-info="${esc(d.id)}">${itemIcon(d)}
     <div><b>${l.rotating?'特产 · ':''}${esc(d.name)}${l.count>1?' ×'+l.count:''}</b>
@@ -138,7 +138,8 @@ export function renderTileCard(){
   let summary='';
   if(exit){
     const haul=carriedHaul();
-    if(haul.fresh.length)summary=`<span>新获 ${haul.fresh.length} 件 · 材料 +${haul.materials}</span>`;
+    const stock=stockSummary(haul.stock);
+    if(haul.fresh.length)summary=`<span>可带回 ${haul.fresh.length} 件${haul.materials?' · 灵钱 +'+haul.materials:''}${stock?`<small>${esc(stock)}</small>`:''}</span>`;
   }
   card.hidden=!summary&&!pickup;
   card.innerHTML=`<div class="tile-track">${summary}
