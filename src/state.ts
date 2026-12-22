@@ -22,7 +22,7 @@ export function defOf(inst: ItemInstance): ItemDef {
 
 function defaultSave(): SaveData {
   return {
-    version: 16,
+    version: 18,
     keyring: {},
     story: readStory(),
     exploredTiles: {},
@@ -34,10 +34,12 @@ function defaultSave(): SaveData {
     materials: 12,
     stock: {},
     encounters: {},
-    upgrades: { bag: 0, health: 0, rare: 0, technique: 0, search: 0, mana: 0 },
+    upgrades: { bag: 0, health: 0, rare: 0, technique: 0, search: 0, mana: 0, cooking: 0 },
+    unlockedTechniques: [],
     techniques: [],
     stash: INITIAL_STASH.slice(BASE.vaultSlots).map(makeItem),
     vault: INITIAL_STASH.slice(0,BASE.vaultSlots).map(makeItem),
+    worn: [],
     unlockedRing: 0,
     introSeen: false,
     runs: 0,
@@ -51,8 +53,8 @@ let trialKey='';
 export function temporaryProgress(){return !!trialKey;}
 function incompatible(data:SaveData) {
   const missing=(ids:unknown,defs:object)=>Array.isArray(ids)&&ids.some(id=>typeof id==='string'&&id&&!Object.hasOwn(defs,id));
-  return [data.stash,data.vault].some(arr=>Array.isArray(arr)&&missing(arr.map(i=>i?.defId),ITEM_MAP))
-    ||missing(data.techniques,TECHNIQUE_MAP);
+  return [data.stash,data.vault,data.worn].some(arr=>Array.isArray(arr)&&missing(arr.map(i=>i?.defId),ITEM_MAP))
+    ||missing(data.techniques,TECHNIQUE_MAP)||missing(data.unlockedTechniques,TECHNIQUE_MAP);
 }
 
 function readProgress():SaveData | null {
@@ -69,22 +71,39 @@ function readProgress():SaveData | null {
 }
 
 /** v15 及以前的强身练剑折入两项。撤销件数升级，按旧版 10/17/24/31 的实付价退款。 */
-export function migrateTraining(data:SaveData):SaveData {
-  if(!data || !(data.version<=15) || !data.upgrades)return data;
+function migrateEquipment(data:SaveData):SaveData {
+  if(!data || !data.upgrades)return data;
+  // 旧档只存了出门清单，没有真正穿在身上的物品。不要把试穿预览当成穿戴记录。
+  if(data.version===16)return {...data,version:17,worn:[],upgrades:{...data.upgrades,cooking:0}};
+  if(!(data.version<=15))return data;
   const old=data.upgrades as SaveData['upgrades'] & {vault?:number};
   const levels=old.vault ?? 0;
   if(!Number.isSafeInteger(levels)||levels<0||levels>4)return data;
   const refund=levels*10+7*levels*(levels-1)/2;
-  return {...data,version:16,materials:(data.materials??12)+refund,upgrades:{
-    bag:old.bag,health:old.rare,rare:old.rare,technique:old.technique,search:0,mana:0,
+  return {...data,version:17,worn:[],materials:(data.materials??12)+refund,upgrades:{
+    bag:old.bag,health:old.rare,rare:old.rare,technique:old.technique,search:0,mana:0,cooking:0,
   }};
+}
+
+/** 已装配的旧心法按已领悟处理。旧版已支付的首槽按原价退还，扩槽与小灶保留。 */
+export function migrateTraining(previous:SaveData):SaveData {
+  const data=migrateEquipment(previous);
+  if(!data?.upgrades||data.version!==17||!Array.isArray(data.techniques))return data;
+  const paid=previous.version>=16&&data.upgrades.technique>0;
+  const unlockedTechniques=[...new Set(data.techniques)];
+  const upgrades={...data.upgrades};
+  if(unlockedTechniques.length)upgrades.technique=Math.max(1,upgrades.technique);
+  else if(upgrades.technique===1)upgrades.technique=0;
+  return {...data,version:18,unlockedTechniques,upgrades,
+    materials:paid?data.materials+12:data.materials,
+    stock:paid?{...data.stock,1:(data.stock?.[1]||0)+1}:data.stock};
 }
 
 function loadSave(): SaveData {
   try {
     const parsed=migrateTraining(readProgress()) as (SaveData & {quizDone?:boolean}) | null;
     if (!parsed) return defaultSave();
-    // 仓库 / 保险库不存网格坐标（进图时会重新摆放），顺手剥掉 x/y。
+    // 在家按实物逐件保存，进图前重新合堆和摆放。
     const cleanItems = (arr: unknown): ItemInstance[] =>
       Array.isArray(arr)
         ? arr.filter(i => i && ITEM_MAP[(i as ItemInstance).defId])
@@ -96,6 +115,8 @@ function loadSave(): SaveData {
       id && e && Number.isSafeInteger(e.count) && e.count > 0 && Number.isSafeInteger(e.choice) && e.choice >= 0));
     const stock = Object.fromEntries(Object.entries(parsed.stock || {}).filter(([grade,n]) =>
       /^[1-4]$/.test(grade) && Number.isSafeInteger(n) && n >= 0));
+    const knownArts=Array.isArray(parsed.unlockedTechniques)?[...new Set(parsed.unlockedTechniques
+      .filter(id=>typeof id==='string'&&Object.hasOwn(TECHNIQUE_MAP,id)))]:[];
     const save:SaveData={
       ...base,
       keyring:Object.fromEntries(Object.entries(parsed.keyring||{}).filter(([,v])=>Array.isArray(v))
@@ -113,7 +134,8 @@ function loadSave(): SaveData {
       focus: STYLE_IDS.includes(parsed.focus) ? parsed.focus : undefined,
       revisit: typeof parsed.revisit === 'string' ? parsed.revisit : undefined,
       // v6 新增：局外装配的心法。旧存档没有这个字段时回到空数组
-      techniques: Array.isArray(parsed.techniques) ? [...new Set(parsed.techniques.filter(id => typeof id === 'string' && !!TECHNIQUE_MAP[id]))] : [],
+      unlockedTechniques:knownArts,
+      techniques:Array.isArray(parsed.techniques)?[...new Set(parsed.techniques.filter(id=>knownArts.includes(id)))]:[],
       // v5 新增：跨局已探索记录。旧存档没有这个字段，或字段被写坏，都要回到空对象
       exploredTiles: (() => {
         const src = parsed.exploredTiles;
@@ -170,7 +192,18 @@ function loadSave(): SaveData {
       })) as SaveData['upgrades'],
       stash: cleanItems(parsed.stash),
       vault: cleanItems(parsed.vault),
+      worn: [],
     };
+    if(knownArts.length)save.upgrades.technique=Math.max(1,save.upgrades.technique);
+    save.techniques=save.techniques.slice(0,techniqueSlots(save));
+    const known=new Set([...save.vault,...save.stash].map(i=>i.uid));
+    for(const it of cleanItems(parsed.worn)){
+      if(known.has(it.uid))continue;
+      known.add(it.uid);
+      const d=defOf(it);
+      if(d.kind==='equipment'&&EQUIP_SLOTS.includes(d.slot)&&!save.worn.some(x=>defOf(x).slot===d.slot))save.worn.push(it);
+      else save.vault.push(it);
+    }
     restoreKeyring(save);
     return save;
   } catch {
@@ -188,8 +221,11 @@ export function watchSaveStatus(notify:(pending:boolean)=>void){
 
 export function saveGame(data:SaveData=G.save):boolean {
   try {
-    if(trialKey)sessionStorage.setItem(trialKey,JSON.stringify(data));
-    else localStorage.setItem(progressKey,JSON.stringify(data));
+    // 途中自动保存足迹、主线和钥匙时，不能把刷新当成死亡，也不能提前带回新战利品。
+    const prior=data===G.save&&G.run.active&&G.run.hp>0&&G.run.departure;
+    const json=JSON.stringify(prior?{...data,worn:prior.worn,vault:prior.vault.concat(data.vault)}:data);
+    if(trialKey)sessionStorage.setItem(trialKey,json);
+    else localStorage.setItem(progressKey,json);
   } catch {
     // 读手动档会先试写候选数据，失败时保留当前进度，由床边面板单独提示。
     if(data===G.save){
@@ -225,34 +261,35 @@ export const G: { save: SaveData; run: RunState } = {
 };
 
 // ---------------------------------------------------------------- 派生数值
-/** 心法槽：初始 0（不能装备心法），每级「心法容量」+1 */
-export function techniqueSlots(): number {
-  return (BASE.techniqueSlots || 0) + (G.save.upgrades.technique || 0);
+export function homeUnlocked(page:'meals'|'build') {
+  return page==='meals'?G.save.upgrades.cooking>0:G.save.unlockedTechniques.length>0;
+}
+/** 未解锁时配置中的额外槽位也不生效。 */
+export function techniqueSlots(s:SaveData=G.save):number {
+  return s.unlockedTechniques.length?(BASE.techniqueSlots||0)+Math.max(1,s.upgrades.technique):0;
 }
 
-/** 已装备的背包道具（仅局内生效） */
-function equippedBackpack(): ItemDef | null {
-  if (!G.run.active) return null;
-  const inst = G.run.equipped.backpack;
-  const d = inst ? defOf(inst) : null;
-  return d && d.slot === 'backpack' ? d : null;
+export function equippedTechniqueIds():string[] {
+  const s=G.save;
+  return s.techniques.filter(id=>s.unlockedTechniques.includes(id)).slice(0,techniqueSlots());
 }
-/** 背包网格尺寸：默认 3×3（+ 局外「背包扩容」）；穿上背包道具后替换为该道具的 bagCols × bagRows */
-export function bagCols(): number {
-  const pack = equippedBackpack();
-  return pack?.bagCols && pack.bagRows ? pack.bagCols : BAG.cols;
+
+/** 家中试排与局内使用同一套尺寸规则。穿戴背包后用装备的行列数。 */
+export function bagSize(worn=equippedInstances()) {
+  const item=worn.find(it=>defOf(it).slot==='backpack');
+  const pack=item&&defOf(item);
+  return pack?.bagCols&&pack.bagRows ? {cols:pack.bagCols,rows:pack.bagRows} :
+    {cols:BAG.cols,rows:BAG.rows+G.save.upgrades.bag};
 }
-export function bagRows(): number {
-  const pack = equippedBackpack();
-  return pack?.bagCols && pack.bagRows ? pack.bagRows : BAG.rows + G.save.upgrades.bag;
-}
+export function bagCols(): number {return bagSize().cols;}
+export function bagRows(): number {return bagSize().rows;}
 export function bagCells(): number { return bagCols() * bagRows(); }
 /** 兼容旧调用：现在表示「背包总格数」而非「物品件数上限」 */
 export function bagSlots(): number { return bagCells(); }
 
 /** 本局生效的心法（局外装配、局内不可换），超出的槽位自动忽略 */
 export function activeTechniques(): TechniqueDef[] {
-  const list = G.run.active ? G.run.techniques : G.save.techniques;
+  const list = G.run.active ? G.run.techniques : equippedTechniqueIds();
   return (list || []).slice(0, techniqueSlots()).map(id => TECHNIQUE_MAP[id]).filter(Boolean);
 }
 
@@ -262,9 +299,9 @@ export function manaSaveChance(){
   return equippedInstances().reduce((n,it)=>n+(defOf(it).qualityManaSave||0),0);
 }
 
-/** 本局当前穿在身上的装备（不含背包里的） */
+/** 当前穿在身上的装备（不含背包里的） */
 export function equippedInstances(): ItemInstance[] {
-  if (!G.run.active) return [];
+  if (!G.run.active) return G.save.worn;
   return EQUIP_SLOTS.map(s => G.run.equipped[s]).filter((x): x is ItemInstance => !!x);
 }
 export function equippedSlotOf(uid: string): EquipSlot | null {
@@ -276,7 +313,7 @@ export function equippedSlotOf(uid: string): EquipSlot | null {
 /** 用于强度匹配：装备与基础强度 */
 export function playerPower(): number {
   let p = BASE.basePower;
-  const pool = G.run.active ? G.run.bag.concat(equippedInstances()) : G.save.stash.concat(G.save.vault);
+  const pool = G.run.active ? G.run.bag.concat(equippedInstances()) : G.save.stash.concat(G.save.vault,G.save.worn);
   for (const inst of pool) {
     const d = defOf(inst);
     if (d && d.kind === 'equipment') p += d.power || 0;
@@ -448,6 +485,14 @@ export function reposition(uid:string,prefer:BagPoint){
   return true;
 }
 
+/** 途中已支付的门费、吃下的食物也从出发记录扣除，避免重新打开游戏退还。 */
+function spendDepartureItem(id:string){
+  const bag=G.run.departure?.vault;
+  if(!bag)return;
+  const index=bag.findIndex(it=>it.defId===id);
+  if(index!==-1)bag.splice(index,1);
+}
+
 /** 同一堆可含不同品质，消耗时按玩家点选的版本核对并仅取一份。 */
 export function takeBagUnit(uid:string,defId:string){
   const it=G.run.bag.find(i=>i.uid===uid);
@@ -457,6 +502,7 @@ export function takeBagUnit(uid:string,defId:string){
   ids.splice(index,1);
   if(ids.length)setStack(it,ids);
   else discardFromBag(uid);
+  spendDepartureItem(defId);
   return true;
 }
 
@@ -512,12 +558,7 @@ export function equipFromBag(uid: string, slot: EquipSlot): { ok: boolean; dropp
   const prevPos = { x: inst.x ?? 0, y: inst.y ?? 0 };
   delete inst.x; delete inst.y;
   G.run.equipped[slot] = inst;
-  const bonusId=stackKey(d.id);
-  if(d.chestRerolls&&!G.run.searchGearBonuses?.includes(bonusId)){
-    (G.run.searchGearBonuses??=[]).push(bonusId);
-    G.run.searchRetries=(G.run.searchRetries||0)+d.chestRerolls;
-    addLog(`${d.name} · 本趟翻找 +${d.chestRerolls} 次`,'good');
-  }
+  applySearchGear(G.run,d);
   const dropped: ItemInstance[] = [];
   if (old) {
     delete old.x; delete old.y;
@@ -526,6 +567,15 @@ export function equipFromBag(uid: string, slot: EquipSlot): { ok: boolean; dropp
   // 背包道具改变背包尺寸：先处理超出新边界的旧道具
   if (slot === 'backpack') dropped.push(...dropOverflowToFeet());
   return { ok: true, dropped };
+}
+
+/** 带着穿戴装备出门和局内穿戴共用同一张每趟领取记录。 */
+export function applySearchGear(run:RunState,d:ItemDef){
+  const bonusId=stackKey(d.id);
+  if(!d.chestRerolls||run.searchGearBonuses?.includes(bonusId))return;
+  (run.searchGearBonuses??=[]).push(bonusId);
+  run.searchRetries=(run.searchRetries||0)+d.chestRerolls;
+  addLog(`${d.name} · 本趟翻找 +${d.chestRerolls} 次`,'good');
 }
 
 /** 卸下装备栏里的道具：放回背包（toGround = 直接丢在脚下）；放不下或背包变小超出边界也丢在原地 */
@@ -673,6 +723,7 @@ export function consumeDoorCost(cost: DoorCost[]): void {
       const item = G.run.bag[i];
       if(stackKey(item.defId)!==c.id)continue;
       const take=Math.min(stackCount(item),n);
+      for(const id of stackIds(item).slice(0,take))spendDepartureItem(id);
       if(take===stackCount(item))G.run.bag.splice(i,1);
       else setStack(item,stackIds(item).slice(take));
       n-=take;

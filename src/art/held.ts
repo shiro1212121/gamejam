@@ -11,6 +11,6 @@ export function weaponOf(item?:ItemDef):Weapon|undefined {
   return (Object.keys(weaponNames) as Weapon[]).find(k=>item.icon===weaponNames[k]||item.name.includes(weaponNames[k]));
 }
 export function heldWeapon():Weapon|undefined {
-  const item=G.run.active && G.run.equipped.weapon;
+  const item=G.run.active?G.run.equipped.weapon:G.save.worn.find(i=>defOf(i).slot==='weapon');
   return item?weaponOf(defOf(item)):undefined;
 }

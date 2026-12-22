@@ -150,6 +150,8 @@ export const SECTIONS: SectionDef[] = [
       { key: 'icon', label: '图标', type: 'icon' },
       { key: 'hp', label: '生命', type: 'number' },
       { key: 'retreatDamage', label: '撤退扣血', type: 'number' },
+      { key: 'techniqueId', label: '携带心法', type: 'ref' },
+      { key: 'techniqueChance', label: '战胜领悟率 %', type: 'number' },
       { key: 'tier', label: '等级', type: 'number' },
       { key: 'boss', label: 'Boss', type: 'bool' },
       { key: 'elite', label: '精英', type: 'bool' },

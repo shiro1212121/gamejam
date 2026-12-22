@@ -7,6 +7,7 @@ import { G, activeTechniques, playerPower } from './state';
 import { foePool, prepareSignature, signatureTurn } from './signature';
 import { styleRanks, trainingBonus, combatRetries } from './progression';
 import { applyStyles, castHero, chargeCounter, enemyPips, icons, nextDice, tickPoison, type EffectCue } from './schools';
+import { enemyPractice } from './discovery';
 import { resolveTechniques } from './technique';
 import type { BoardTile, CombatState, DiceDef, DiceFace, FaceResult, Impact, TurnReport } from './types';
 
@@ -71,7 +72,12 @@ export function startCombat(tile: BoardTile): CombatState {
   tile.tier = tier;
 
   const arts=activeTechniques();
+  const practice=enemyPractice(tile);
+  const enemyTechnique=practice?.art;
   const state:CombatState={
+    enemyTechnique,techniqueChance:practice?.chance,
+    // 带重投护盾的怪物也有一次主动重投机会，只重投空骰。
+    enemyRerollsLeft:enemyTechnique?.combatRerolls||(enemyTechnique?.rerollShield?1:0),
     foeId: tile.refId || '', enemyName: name, enemyIcon: icon,
     enemyHp: hp, enemyMaxHp: hp, retreatDamage,
     enemyDice, signature, enemyLastRoll: [], enemyShield: 0,
@@ -103,7 +109,14 @@ export function prepareCombatRoll(s:CombatState) {
   if(s.over||s.pending)return;
   const hero=nextDice(s).map(throwDie);
   if(s.divineTurns)for(const d of hero)d.divine=true;
-  s.pending={hero,foe:foePool(s).map(throwDie),rerolls:0,changed:[]};
+  const foe=foePool(s).map(throwDie);
+  const blanks=foe.filter(d=>!d.face.icon&&!d.face.extra);
+  const foeRerolled=s.enemyRerollsLeft>0&&blanks.length>0;
+  if(foeRerolled){
+    for(const blank of blanks)Object.assign(blank,throwDie(blank.die));
+    s.enemyRerollsLeft--;
+  }
+  s.pending={hero,foe,foeRerolled,rerolls:0,changed:[]};
 }
 
 /** 同批可选多枚。先检查整批，非法下标、重复下标和空选择都不扣次数。 */
@@ -129,7 +142,7 @@ function resolveImpact(raw:number,guard:number,hpBefore:number,acted=true): Impa
 }
 
 /** 预览用状态副本与已投出的面，不追骰、不消耗随机数，也不触碰玩家血量。 */
-function rollStats(s:CombatState,hero:FaceResult[],foe:FaceResult[],rerolls:number,effects:EffectCue[]){
+function rollStats(s:CombatState,hero:FaceResult[],foe:FaceResult[],rerolls:number,foeRerolled:boolean,effects:EffectCue[]){
   let weight=0,shieldIcons=0,heal=0,energyGain=0;
   for(const {face} of hero)for(const icon of icons(face)){
     switch(icon) {
@@ -161,7 +174,19 @@ function rollStats(s:CombatState,hero:FaceResult[],foe:FaceResult[],rerolls:numb
     incoming+=pips.damage;
     enemyShield+=pips.guard;
   }
-  return {power:augmented.power,incoming,enemyShield,playerShield:augmented.guard+extraShield,extraShield,
+  // 玩家封印先结算。怪物只用尚未封掉的骰面，和玩家共用同一份心法公式。
+  const art=s.enemyTechnique;
+  let enemyTechnique:TurnReport['enemyTechnique'];
+  if(art){
+    const live=foe.filter(d=>!d.sealed);
+    const fired=live.length?resolveTechniques([art],live):undefined;
+    const shield=foeRerolled?(art.rerollShield||0):0;
+    incoming+=fired?.damage||0;
+    enemyShield+=(fired?.shield||0)+shield;
+    const detail=[foeRerolled?'空面重投':'',shield?'护盾 +'+shield:'',fired?.fired[0]?.detail].filter(Boolean).join('、');
+    if(detail)enemyTechnique={name:art.name,detail};
+  }
+  return {power:augmented.power,incoming,enemyShield,enemyTechnique,playerShield:augmented.guard+extraShield,extraShield,
     tech,training,shieldIcons,heal,energyGain,burst};
 }
 
@@ -169,7 +194,7 @@ export function previewCombatRoll(s:CombatState) {
   const roll=s.pending;
   if(!roll)return;
   const foe=roll.foe.map(d=>({...d}));
-  return {...rollStats({...s},roll.hero,foe,roll.rerolls,[]),foe};
+  return {...rollStats({...s},roll.hero,foe,roll.rerolls,roll.foeRerolled,[]),foe};
 }
 
 export function rollTurn(s:CombatState):TurnReport|undefined {
@@ -183,8 +208,8 @@ export function rollTurn(s:CombatState):TurnReport|undefined {
   const foe=roll.foe;
   const signature=signatureTurn(s)===s.turn ? s.signature.name : undefined;
   const stored=s.charge||0;
-  const {power,incoming,enemyShield,playerShield,extraShield,tech,training,shieldIcons,heal,energyGain,burst}
-    =rollStats(s,hero,foe,roll.rerolls,effects);
+  const {power,incoming,enemyShield,enemyTechnique,playerShield,extraShield,tech,training,shieldIcons,heal,energyGain,burst}
+    =rollStats(s,hero,foe,roll.rerolls,roll.foeRerolled,effects);
   s.lastRoll=hero;
   s.enemyLastRoll=foe;
   s.playerShield=playerShield;
@@ -205,13 +230,14 @@ export function rollTurn(s:CombatState):TurnReport|undefined {
     venom:venom?.loss||0,spent,charge:s.charge||0,
   });
   s.report={
-    effects,venom,signature,rerolls:roll.rerolls,
+    effects,venom,signature,enemyTechnique,rerolls:roll.rerolls,
     turn:s.turn,hero,foe,before,after:{hero:r.hp,foe:s.enemyHp,energy:s.energy},
     heal:restored,energyGain,burst,triggered:tech.fired.map(({name,detail})=>({name,detail})),strike,counter,
   };
   const guardText=(x:Impact)=>`起盾 ${x.guard}，挡下 ${x.absorbed}，余盾 ${x.remaining}`;
   const faces=(roll:FaceResult[])=>roll.map(x=>`${x.sealed?'[封]':x.bonus?'[追]':x.divine?'[神]':''}${x.diceName}·${faceName(x.face)}`).join(' / ');
   s.lines.push(`第 ${s.turn} 回合${roll.rerolls?' · 重投 '+roll.rerolls+' 次':''}　我方：${faces(hero)}`,`敌方${signature?' · '+signature:''}：${faces(foe)}`);
+  if(enemyTechnique)s.lines.push('敌方心法 · '+enemyTechnique.name+'　'+enemyTechnique.detail);
   if(training.atk)s.lines.push('练剑 · 本轮总攻 +1');
   if(restored||energyGain||burst)s.lines.push(`回复 ${restored}，能量 +${energyGain}${burst?'，爆发 +'+burst:''}`);
   for(const {name,detail} of tech.fired)s.lines.push(`心法 · ${name}　${detail}`);

@@ -21,7 +21,7 @@ const CMP = ['>=', '==', '<='];
 const OPS = ['+', '-', '*', '/'];
 const TERM_KINDS = ['const', 'icon', 'color'];
 const TECH_EFFECTS = ['damage', 'shield'];
-const UPGRADE_KEYS = ['bag','health','rare','technique','search','mana'];
+const UPGRADE_KEYS = ['bag','health','rare','technique','search','mana','cooking'];
 /** id 里这些字符会破坏编辑器绑定路径 / 连线键 / data 属性；中文是允许的 */
 const RISKY_ID = /[.\s|>"'<]/;
 /** 美术资源路径：public 下的 art/**.png|webp|jpg|jpeg|gif */
@@ -116,13 +116,16 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
   if (Array.isArray(c.balance?.initialStash)) {
     for (const id of c.balance.initialStash) if (!itemIds.has(id)) err('数值', `初始装备引用了不存在的道具 ${id}`);
   }
-  if (!(c.balance?.techniqueSlots >= 0)) err('数值', 'techniqueSlots（初始心法槽）必须 ≥0');
+  if (!Number.isSafeInteger(c.balance?.techniqueSlots)||c.balance.techniqueSlots<0)err('数值','额外心法槽必须是非负整数');
+  if (!Number.isSafeInteger(c.balance?.cookingSurplus)||c.balance.cookingSurplus<1)err('数值','备餐要求的富余桃丝至少为 1 份');
+  if (!Number.isSafeInteger(c.balance?.techniqueStartRing)||c.balance.techniqueStartRing<0)err('数值','心法起始圈层必须是非负整数');
   const upgKeys = new Set<string>();
   for (const u of c.balance?.upgradeDefs || []) {
     if (!UPGRADE_KEYS.includes(u.key)) err('数值', `升级项 key 非法：${u.key}`);
     if (upgKeys.has(u.key)) err('数值', `升级项 key 重复：${u.key}`);
     upgKeys.add(u.key);
-    if (u.max!==(u.key==='search'?2:3) || !Array.isArray(u.costs) || u.costs.length!==u.max ||
+    if(u.key==='technique'&&(u.costs?.[0]!==0||u.needs?.[0]?.length!==0))err('修行','首门心法自动开槽，第一级不能收费');
+    if (u.max!==(u.key==='cooking'?1:u.key==='search'?2:3) || !Array.isArray(u.costs) || u.costs.length!==u.max ||
         u.costs.some(n=>!Number.isSafeInteger(n)||n<0))err('数值',u.key+' 需要完整的逐级灵钱价格');
   }
   for(const key of UPGRADE_KEYS)if(!upgKeys.has(key))err('数值','缺少升级项 '+key);

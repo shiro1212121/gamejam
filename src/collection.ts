@@ -6,8 +6,12 @@ import type { MapTileDef } from './data/types';
 
 export const outfitSlots=EQUIP_SLOTS.filter(slot=>slot!=='backpack');
 
-/** 已持有的部位统计只从营地实物取得，途中换装和保险库副本不改变持有量。 */
-export function collection(styleId:string,items=G.save.vault.concat(G.save.stash).map(defOf)) {
+/** 对比本趟所得时计入出门前就有的装备。 */
+function priorGear(){
+  return [...G.save.vault,...G.save.stash,...G.save.worn].map(defOf)
+    .concat(G.run.active?(G.run.broughtIds||[]).map(id=>ITEM_MAP[id]):[]);
+}
+export function collection(styleId:string,items=priorGear()) {
   return outfitSlots.map(slot=>{
     const matches=items.filter(d=>d?.slot===slot&&d.styleId===styleId);
     const best=matches.sort((a,b)=>b.grade-a.grade||(b.lootLevel??1)-(a.lootLevel??1))[0];
@@ -15,9 +19,9 @@ export function collection(styleId:string,items=G.save.vault.concat(G.save.stash
   });
 }
 
-/** 在新收获入仓前计算，保证同一栏最多出现一条本趟进步。 */
+/** 在随身物品归还前计算，保证同一栏最多出现一条本趟进步。 */
 export function collectionGains(fresh:ItemDef[]):CollectionGain[] {
-  const prior=G.save.vault.concat(G.save.stash).map(defOf);
+  const prior=priorGear();
   const gains:CollectionGain[]=[];
   for(const style of STYLES){
     if(!fresh.some(d=>d?.styleId===style.id))continue;

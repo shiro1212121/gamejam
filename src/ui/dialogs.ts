@@ -1,6 +1,6 @@
 import { storyResult } from './story';
 import { bypassWarning } from '../story';
-import { BASE, DICE_MAP, EVENT_MAP, ITEM_MAP, LOOT_POOL_MAP, RINGS, SLOT_LABEL, STYLE_MAP } from '../config';
+import { BASE, DICE_MAP, EVENT_MAP, ITEM_MAP, LOOT_POOL_MAP, RINGS, SLOT_LABEL, STYLE_MAP, TECHNIQUE_MAP } from '../config';
 import { checkChance, costProblem, eventPlaceLabel, followsChoice, nextChapter, recap } from '../encounters';
 import { trailReceipt } from '../trails';
 import { chestRetries } from '../chestRoll';
@@ -107,22 +107,25 @@ function outfitChanges(s:ResultReport){
 }
 export function resultContent(outcome:'success'|'dead',s:ResultReport,cause?:DeathCause) {
   const ok=outcome==='success';
-  const why=ok?(!s.brought&&s.eventIds?.length?'已记下此行见闻，带入的行装已保留。':'装备和食物已入库，灵钱与用料已结算。'):cause==='starve'?'灵力耗尽后，继续行动会损失气血。':cause==='event'?'奇遇中耗尽了最后一点气血。':'斗法中气血耗尽，回家休整吧。';
-  return `<div class="result-head">${artImg(ok?'props/chest-open':'cast/girl')}<div><small>第 ${G.save.runs} 次出发 · 走过 ${G.run.step} 步</small>
+  const deposit=s.deposit&&[s.deposit.materials?'灵钱 +'+s.deposit.materials:'',stockSummary(s.deposit.stock)].filter(Boolean).join(' · ');
+  const why=ok?s.brought?'行囊与穿戴已保留。':'平安回到桃源小筑。':
+    cause==='starve'?'灵力耗尽后，继续行动会损失气血。':cause==='event'?'奇遇中耗尽了最后一点气血。':'斗法中气血耗尽，回家休整吧。';
+  return `<div class="result-scroll${ok?'':' loss'}">
+    <div class="result-head">${artImg(ok?'props/bag':'cast/girl')}<div><small>第 ${G.save.runs} 次出发 · 走过 ${G.run.step} 步</small>
       <h1>${ok?(s.summit?'闯关归来':'撤离成功'):cause==='starve'?'灵力燃尽':'此行折返'}</h1><p>${why}</p></div></div>
     ${storyResult()}
+    ${G.run.newTechniques?.length?`<p class="gain">已领悟　${esc(G.run.newTechniques.map(id=>TECHNIQUE_MAP[id].name).join('、'))} · 回家可装配</p>`:''}
     <div class="receipt">
-      <div><small>${ok?'带回物品':'损失物品'}</small><strong>${ok?s.brought:s.lost} 件</strong></div>
-      <div><small>保留装备</small><strong>${s.keptIds.length} 件</strong></div>
-      <div><small>灵钱</small><strong>+ ${s.materials}</strong></div>
+      <div><small>${ok?'保留穿戴':'穿戴损失'}</small><strong>${s.wornIds.length} 件</strong></div>
+      <div><small>${ok?'随身行囊':'行囊损失'}</small><strong>${(ok?s.brought:s.lost)-s.wornIds.length} 件</strong></div>
     </div>
     ${ok?outfitChanges(s):''}
     ${tripStories(s.eventIds)}
     ${trailReceipt(s.firstSteps).map(line=>`<p class="gain">足迹　${esc(line)}</p>`).join('')}
     ${s.recovered?.length?`<p class="gain">沿途搜齐　${esc(s.recovered.join('、'))}</p>`:''}
-    ${stockSummary(s.stock)?`<p class="gain">另存修行用料　${esc(stockSummary(s.stock))}</p>`:''}
-    ${(ok?s.brought:s.lost)||!s.eventIds?.length?`<h3>${ok?'此行带回':'未能带回'}</h3><div class="item-summary">${itemSummary(ok?s.gainedIds:s.lostIds)}</div>`:''}
-    ${s.keptIds.length?`<h3>出发时的行装 · 保留</h3><div class="item-summary">${itemSummary(s.keptIds)}</div>`:''}
+    ${deposit?`<p class="gain">回家存入材料可得　${esc(deposit)}</p>`:''}
+    ${(ok?s.brought:s.lost)||!s.eventIds?.length?`<h3>${ok?'此行带回':'此行丢失'}</h3><div class="item-summary">${itemSummary(ok?s.gainedIds:s.lostIds)}</div>`:''}
     ${s.bossRing?`<p class="quote">解锁了 ${esc(RINGS[s.bossRing]?.name)}，下次可以从这里出发。</p>`:''}
+    </div>
     <div class="row end"><button class="btn primary" data-act="open-base">回到房间 ›</button></div>`;
 }

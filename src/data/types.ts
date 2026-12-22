@@ -142,8 +142,12 @@ export interface GameConfig {
   schemaVersion: number;
   meta: { title: string; activeMapId: string };
   balance: {
-    /** 初始可装备心法数量（0 = 玩家开局不能装备心法，靠局外养成逐级解锁） */
+    /** 领悟第一门后，在修行等级以外增加的槽位。 */
     techniqueSlots: number;
+    /** 留足剩余修行后，解锁小灶需额外持有的桃丝。只检查，不额外扣。 */
+    cookingSurplus: number;
+    /** 允许敌人携带心法的最低圈层（从 0 起）。 */
+    techniqueStartRing: number;
     vaultSlots: number; maxHp: number;
     manaMax: number; manaCostMove: number; manaCostSearch: number;
     manaCostCombat: number; manaCostFlee: number;

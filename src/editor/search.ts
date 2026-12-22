@@ -107,6 +107,7 @@ export function buildIndex(c: GameConfig): SearchHit[] {
   }
   for (const it of c.items || []) for (const id of it.diceIds || []) ref(id, `道具 ${it.id} 的 diceIds`, 'items');
   for (const e of c.enemies || []) {
+    if(e.techniqueId)ref(e.techniqueId,`敌人 ${e.name} 的携带心法`,'enemies',{rowId:e.id});
     for (const id of e.diceIds || []) ref(id, `敌人 ${e.id} 的 diceIds`, 'enemies');
     for (const id of e.signature?.diceIds || []) ref(id, `敌人 ${e.id} · ${e.signature.name} 的替换骰`, 'enemies');
     for (const id of e.rewards || []) ref(id, `敌人 ${e.id} 的固定奖励`, 'enemies');

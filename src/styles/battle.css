@@ -153,7 +153,7 @@
  .turn-effects{font-size:11px;line-height:1.2;padding:1px 8px;max-width:65vw}
 }
 
-/* 结算只显示胜负标题，给下方角色和操作留出空间。 */
+/* 首次领悟在胜负标题下展示，不再弹出道具卡。 */
 .battle[data-phase=settled] #duel-display{top:43%}
 .outcome{
   display:grid;justify-items:center;white-space:nowrap;
@@ -162,6 +162,13 @@
   box-shadow:0 4px 0 #713938a6,inset 0 0 0 3px #fff8df,inset 0 0 0 5px #eab454;
   background:linear-gradient(#fffdf2,#fff5d9);
 }
+.outcome .learned-art{
+  display:flex;align-items:center;gap:.3em;color:#872f21;background:#ffe29b;line-height:1.45;
+  padding:.22em .75em;margin:.55em 0 .25em;border:1px solid #cb843b;border-radius:1.4em;
+  font-size:clamp(14px, .65em, 24px);width:max-content;max-width:70vw;white-space:normal;overflow-wrap:anywhere;text-align:center
+}
+.learned-art img{width:1.4em;height:1.4em;object-fit:contain}
+.outcome small{color:#75522a;font:700 clamp(12px, .48em, 18px)/1.55 var(--body, sans-serif)}
 .outcome.lose{color:var(--red)}
 .outcome strong{letter-spacing:.08em;display:flex;align-items:center;gap:.4em}
 .outcome strong::before,.outcome strong::after{

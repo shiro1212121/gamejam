@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 216 204" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <path id="shape" d="M52 82C45 59 64 32 94 33Q98 28 104 27Q118 25 125 40C148 37 164 54 161 75L168 77Q184 55 200 73Q214 96 172 111L159 129L172 141V174Q172 181 162 182V189L140 192L134 186Q105 190 80 186L75 192L51 189V182Q41 181 41 174V141L55 125L40 108Q7 104 9 82Q12 60 37 72Z"/>
+    <path id="flower" d="M0-4C-11-16-19 2-7 4C-15 15-1 18 2 9C9 19 21 8 10 2C22-7 10-15 5-6C8-21-8-18 0-4Z"/>
+  </defs>
+  <ellipse cx="109" cy="185" rx="94" ry="13" fill="#693c4552"/>
+  <use href="#shape" stroke="#fffdf5" stroke-width="12" fill="#fffdf5"/>
+  <g stroke="#22243a" stroke-width="4.4">
+    <!-- Vermilion brick stove and the firebox -->
+    <path d="M50 167H80L76 192L50 189ZM135 168H163V189L139 192Z" fill="#e99c4b"/>
+    <path d="M41 137Q107 117 172 137V176Q107 196 41 176Z" fill="#af4435"/>
+    <path d="M46 144Q101 153 142 144V181Q76 187 46 175Z" stroke="none" fill="#e56846"/>
+    <path d="M41 139L58 118H155L172 139Q107 163 41 139Z" fill="#ffd07a"/>
+    <path d="M40 138Q107 158 173 138V148Q110 171 40 148Z" fill="#72bca1"/>
+    <path d="M79 185V176C79 139 129 137 130 175V185Z" fill="#f9c271"/>
+    <path d="M87 184V176C87 148 121 150 121 176V184Z" fill="#48283c"/>
+    <path d="M103 182Q87 180 95 167L100 171L107 158Q107 166 115 170Q121 181 103 182Z" stroke="none" fill="#ff8251"/>
+    <path d="M103 182Q96 180 105 170Q116 182 103 182Z" stroke="none" fill="#ffdf72"/>
+    <path d="M50 167H66M143 167H160" stroke="#ffcd71" stroke-width="6"/>
+    <!-- Cast iron pot, jade hoops and gilt handles -->
+    <path d="M57 108Q6 103 10 81Q17 58 45 80L49 91Q21 74 23 86Q27 96 54 94ZM156 107Q207 104 204 80Q196 59 167 79L165 92Q193 73 191 86Q189 95 157 94Z" fill="#ffbf5d"/>
+    <path d="M31 82Q39 145 106 144Q172 144 181 82Z" fill="#2b384c"/>
+    <path d="M37 88Q56 138 122 131Q150 130 168 109Q157 140 105 140Q55 141 37 88Z" stroke="none" fill="#407673"/>
+    <path d="M47 104Q63 114 79 115M139 115L156 109" stroke="#88d1bb" stroke-width="6"/>
+    <ellipse cx="106" cy="82" rx="78" ry="19" fill="#79bea0"/>
+    <ellipse cx="106" cy="80" rx="69" ry="13" fill="#3d2f41"/>
+    <path d="M40 80Q42 54 73 50Q101 48 109 83Z" fill="#fff4cf"/>
+    <path d="M100 82Q102 48 140 48Q166 52 172 80Z" fill="#fff4cf"/>
+    <path d="M68 77Q65 55 84 45Q101 38 100 29Q114 27 120 43Q139 53 138 77Z" fill="#fff9df"/>
+    <path d="M81 61Q88 51 99 50M109 46Q120 51 123 59M52 68Q60 60 67 60M147 59L156 67" stroke="#e7ac67" stroke-width="3.4"/>
+    <path d="M38 77Q72 93 116 88Q160 87 175 77L173 88Q105 110 39 88Z" fill="#fcc35f"/>
+    <use href="#flower" transform="translate(105 119) scale(1.26)" fill="#ffcd72" stroke-width="3"/>
+    <circle cx="107" cy="118" r="6" fill="#ec6c54" stroke-width="3"/>
+  </g>
+  <g stroke="#fffaf0" stroke-width="6">
+    <path d="M76 39C57 22 90 23 74 9M136 31C120 18 153 18 142 6"/>
+  </g>
+</svg>

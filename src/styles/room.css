@@ -137,6 +137,57 @@
   .spot-travel .spot-tag{top:20%}
   .spot-tag svg{display:none}
 }
+/* 小灶和经卷架是可独立解锁的前景剪纸，未解锁的那一侧保留原布景。 */
+.room-furniture{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.spot-meals,.spot-build{translate:-50% 0;width:14%;height:24%;bottom:4%;z-index:4}
+.spot-meals{left:33%}
+.spot-build{left:67%}
+:is(.spot-meals,.spot-build) .spot-tag{translate:-50% -115%}
+@media(aspect-ratio > 5/4){
+  .room-world:has(.spot-meals) .spot-gear .spot-tag{top:0;left:50%;translate:-50% -95%}
+  .room-world:has(.spot-meals) .spot-gear .spot-tag:after{top:calc(100% + .23em);left:50%;right:auto;translate:-50% 0}
+  .room-world:has(.spot-build) .spot-practice .spot-tag{top:8%;left:auto;right:-30%}
+  .room-world:has(.spot-build) .spot-practice .spot-tag:after{left:auto;right:calc(100% + .3em)}
+  .home:has(.room-furniture) .room-mission{min-width:0;max-width:18.8vw;white-space:normal}
+}
+@media(aspect-ratio > 5/4) and (max-width:1050px){
+  .home:has(.room-furniture) .room-mission{gap:.28em;padding:.42em .5em;font-size:12px}
+  .home:has(.room-furniture) .room-mission :is(small,.story-prop){display:none}
+  .room-world:has(.spot-build) .spot-practice .spot-tag{top:9%;right:-38%}
+}
+@media(aspect-ratio > 5/4) and (max-width:680px){
+  .room-world:has(.spot-build) .spot-practice .spot-tag{top:64%;left:50%;right:auto;translate:-50% 0}
+  .room-world:has(.spot-build) .spot-practice .spot-tag:after{top:auto;bottom:calc(100% + .24em);left:50%;right:auto;translate:-50% 0}
+  .home:has(.room-furniture) .room-mission{padding:.3em .32em;font-size:11px}
+  .home:has(.room-furniture) .room-mission i{display:none}
+}
+@media(min-aspect-ratio:4/5) and (max-aspect-ratio:5/4){
+  .spot-meals,.spot-build{height:16%;width:17.5%;bottom:calc((100% - 100vh)/2 + max(12.4vh,52px))}
+  .spot-meals{left:34%}
+  .spot-build{left:66%}
+}
+@media(min-aspect-ratio:4/5) and (max-aspect-ratio:5/4) and (max-height:690px){
+  .home:has(.room-furniture) .room-mission{bottom:2vh;font-size:12px;padding:.34em .66em;min-width:0}
+  .home:has(.room-furniture) .room-mission .story-prop{width:2.3em}
+  .home:has(.room-furniture) .room-mission small{display:none}
+  .spot-meals,.spot-build{bottom:calc((100% - 100vh)/2 + 6vh + 32px);height:14%;width:16.5%}
+}
+@media(aspect-ratio < 4/5){
+  .home:has(.room-furniture) .room-world{height:100%}
+  .spot-meals,.spot-build{width:24%;height:12%;bottom:1.7%}
+  .spot-meals{left:31%}
+  .spot-build{left:69%}
+  .home:has(.room-furniture) .room-mission{top:calc(3vh + 42px);bottom:auto}
+  .home:has(.room-furniture) .spot-travel{top:22%;height:12%}
+}
+@media(aspect-ratio < 4/5) and (max-height:675px){
+  .home:has(.room-furniture) .room-mission{font-size:12px;padding:.32em .67em;min-width:0}
+  .home:has(.room-furniture) .room-mission .story-prop{width:2.24em}
+  .home:has(.room-furniture) .room-mission small{display:none}
+  .spot-meals,.spot-build{height:11%;bottom:1.1%}
+  .spot-meals{left:33%}
+  .spot-build{left:67%}
+}
 @media(prefers-reduced-motion:reduce){
   .room-hero img{animation:none}
   .spot-tag{transition:none}
@@ -165,6 +216,8 @@
 .room-close svg{width:52%;height:52%}
 .camp-panel footer{margin-top:.56em;justify-content:flex-end}
 .camp-travel footer .primary{margin-inline:auto;min-width:min(100%,14em)}
+/* 弹窗打开时光标可能正好压在按钮底边，悬停只提亮，避免上下反复移出命中区。 */
+#camp .btn:hover:not(:active){transform:none}
 .camp-gear footer [data-val="styles"]{margin-right:auto}
 .camp-panel .prep-links button{min-width:0;white-space:normal}
 .camp-panel .storage-note{margin-bottom:.7em;color:var(--muted)}
@@ -177,7 +230,7 @@
 .camp-practice .supplies small{font-size:.81em}
 .camp-practice .upgrades{margin-top:.68em}
 .camp-practice footer .text-btn:first-child{margin-right:auto}
-@media(min-width:790px){
+@media(min-width:740px){
   .camp-practice{width:min(870px,100%)}
   .camp-practice .upgrades{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.8em}
   .camp-practice .upgrade .btn{min-width:7.3em;max-width:9.6em;flex:none}
@@ -213,8 +266,6 @@
   .meal-count{grid-column:1/-1}
   .meal-count input{font-size:16px}
   .meal-count .btn.tiny{min-height:40px;padding-inline:1.35em}
-  .camp-travel .prep-links{display:grid;grid-template-columns:repeat(2,1fr)}
-  .camp-travel .prep-links button:last-child{grid-column:1/-1}
 }
 @media(max-width:520px),(max-height:520px){
   .room-shade{grid-template-columns:minmax(0,1fr)}

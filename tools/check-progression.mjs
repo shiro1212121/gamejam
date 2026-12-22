@@ -20,26 +20,29 @@ try {
   const {collectionGains}=await load('collection');
   const {launchInventory}=await load('equipment');
   const {cookFood,packFood,eatFood}=await load('food');
-  const {bankHaul,carriedHaul}=await load('haul');
+  const {settleInventory,carriedHaul,storeCarry}=await load('haul');
   const {victoryDrops}=await load('loot');
   const {validateConfig}=await load('data/validate');
   const {defaultConfig}=await load('data/load');
   const s=G.save;
 
-  assert.equal(s.version,16);
+  assert.equal(s.version,18);
   assert.deepEqual([startingHp(),startingMana(),combatRetries(),techniqueSlots()],[20,20,2,0]);
   assert.ok(cookFood('meal_peach',1));
   const order={
     bag:[[6],[12,2],[20,0,2]],
     health:[[8,1],[14,0,1],[22,0,0,2]],
     rare:[[8,1],[16,0,2],[32,0,0,3,1]],
-    technique:[[12,1],[18,0,1],[30,0,0,3,1]],
+    technique:[[18,0,1],[30,0,0,3,1]],
     search:[[10,2],[18,0,2]],
     mana:[[6,1],[10,0,1],[14,0,0,1]],
   };
-  assert.deepEqual(UPGRADE_DEFS.map(u=>u.key).sort(),Object.keys(order).sort());
-  s.materials=256;
-  s.stock={1:8,2:9,3:9,4:2};
+  assert.deepEqual(UPGRADE_DEFS.map(u=>u.key).sort(),[...Object.keys(order),'cooking'].sort());
+  assert.equal(payUpgrade('cooking'),false);
+  s.materials=244;
+  s.stock={1:7,2:9,3:9,4:2};
+  assert.equal(payUpgrade('technique'),false);
+  s.unlockedTechniques=['art_ward'];s.upgrades.technique=1;
   const balances=()=>[s.materials,...[1,2,3,4].map(g=>s.stock[g])];
   for(const [key,prices] of Object.entries(order)){
     for(const [i,price] of prices.entries()){
@@ -103,6 +106,11 @@ try {
   assert.ok(cookFood('meal_tea',1));
   G.run=createEmptyRun();
   s.story.done.push('soy');
+  assert.ok(cookFood('meal_peach',1));
+  assert.equal(payUpgrade('cooking'),false);
+  s.stock[1]=1;
+  assert.equal(payUpgrade('cooking'),true);
+  assert.equal(payUpgrade('cooking'),false);
   s.stock={1:2,2:16,3:3,4:1};
   assert.deepEqual(MEALS.map(d=>[d.grade,d.hpRestore,d.manaRestore]),[[1,4,0],[2,6,3],[3,8,5],[4,10,7]]);
   for(const meal of MEALS){
@@ -113,6 +121,7 @@ try {
   assert.ok(cookFood('meal_tea',1.5));
   assert.ok(cookFood('meal_cake',2));
   assert.equal(cookFood('meal_tea',12),'');
+  assert.deepEqual([s.stash.length,s.vault.length],[0,12]);
   assert.equal(s.stock[2],4);
   assert.equal(packFood('meal_tea',11),'');
   assert.equal(packFood('meal_tea',0),'');
@@ -122,7 +131,7 @@ try {
   s.vault.push(makeItem(weapon));
   const r=instantiateBoard(2);
   launchInventory(r);
-  assert.deepEqual([s.stash.length,s.vault.length,r.broughtUids.length,r.bag.length],[1,1,1,3]);
+  assert.deepEqual([s.stash.length,s.vault.length,r.broughtUids.length,r.bag.length],[1,0,1,3]);
   const tea=r.bag.find(i=>i.defId==='meal_tea'&&i.stack);
   assert.deepEqual(eatFood('meal_tea',tea.uid),{hp:0,mana:0});
   assert.equal(tea.stack.length,9);
@@ -141,20 +150,27 @@ try {
   for(const id of ['ty_pearl','ty_star',qualityId('ty_star',4),'ty_local_lotus',upgraded])assert.ok(placeInBag(id));
   const haul=carriedHaul();
   assert.equal(haul.food.length,10);
-  assert.deepEqual(haul.keptIds,[weapon]);
-  assert.equal(haul.gear.length,1);
+  assert.deepEqual(r.broughtIds,[weapon]);
+  assert.equal(haul.gear.length,2);
   assert.deepEqual(haul.stock,{1:1,3:2,4:1});
   assert.equal(haul.materials,8+11+5);
   assert.equal(collectionGains(haul.gear.map(i=>ITEM_MAP[i.defId]))[0].slots[0].beforeQuality,1);
-  bankHaul(haul);
+  const beforeReturn=balances();
+  settleInventory(true,haul);
+  assert.deepEqual(balances(),beforeReturn);
+  assert.equal(s.stash.length,1);
+  assert.equal(s.vault.filter(i=>i.defId==='meal_tea').length,10);
+  assert.equal(storeCarry('materials').count,4);
+  assert.equal(storeCarry('materials'),undefined);
   assert.deepEqual(balances(),[24,3,4,5,2]);
-  assert.equal(s.stash.filter(i=>i.defId==='meal_tea').length,11);
+  assert.equal(s.stash.filter(i=>i.defId==='meal_tea').length,1);
   G.run=createEmptyRun();
   assert.equal(packFood('meal_tea',4),'');
   launchInventory(instantiateBoard(0));
-  G.run=createEmptyRun(); // 倒下没有撤离结算
+  settleInventory(false);
   assert.equal(s.stash.filter(i=>i.defId==='meal_tea').length,7);
-  assert.deepEqual(s.vault.map(i=>i.defId),[weapon]);
+  assert.deepEqual(s.vault,[]);
+  assert.deepEqual(s.worn,[]);
   const pending=[];
   watchSaveStatus(value=>pending.push(value));
   const store=localStorage.setItem;
@@ -166,6 +182,5 @@ try {
   const saved=JSON.parse(storage.get('mistfall-save-v1'));
   assert.deepEqual(saved.stock,s.stock);
   assert.equal(saved.stash.filter(i=>i.defId==='meal_tea').length,7);
-  console.log('17 个节点、逐阶扣料、战斗重骰与攻击、关主和奇遇产出、备餐与食物带出、同阶新装备、结算、战败与存档重试检查通过');
+  console.log('修行、免费首槽、逐阶扣料、战斗加成、关主产出、备餐、手动结算、战败与存档重试通过');
 }finally{await vite.close();}
-

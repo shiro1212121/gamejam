@@ -2,14 +2,13 @@ import { CONFIG_SOURCE, USE_BUNDLE } from '../data/load';
 import { wardrobe } from './wardrobe';
 import { foodSummary, mealPanel } from './meals';
 import { departurePlan } from '../equipment';
-import { weaponOf } from '../art/held';
 import { bedContent } from './bed';
 import { deskContent } from './desk';
 import { roomContent } from './room';
 import { bookingLine, focusContent } from './journal';
-import { supplyName, trainedLimits, trainingLabel, upgradeEffect, upgradeQuote } from '../progression';
-import { ITEM_MAP, ITEMS, STYLES, DICE_MAP, DICE_TYPE_LABEL, RINGS, TECHNIQUES, TECHNIQUE_MAP, UPGRADE_DEFS, activeMap } from '../config';
-import { G, temporaryProgress, bagUsedCells, startingHp, startingMana, techniqueSlots } from '../state';
+import { cookingThreshold, supplyName, trainedLimits, trainingLabel, upgradeEffect, upgradeQuote } from '../progression';
+import { ITEM_MAP, ITEMS, STYLES, DICE_MAP, DICE_TYPE_LABEL, RINGS, TECHNIQUE_MAP, UPGRADE_DEFS, activeMap } from '../config';
+import { G, homeUnlocked, temporaryProgress, bagUsedCells, startingHp, startingMana, techniqueSlots } from '../state';
 import { stackCount } from '../stacks';
 import { conditionLabel, effectLabel } from '../technique';
 import { artImg, bagMeter, emblem, esc, itemIcon, safeColor } from './shared';
@@ -37,16 +36,16 @@ function editionBar(){
 
 export function techniquePanel(){
   const list=G.run.active?G.run.techniques:G.save.techniques;
-  if(!TECHNIQUES.length)return '<div class="blank-note">暂无可装配心法。</div>';
   const cap=techniqueSlots();
-  if(G.run.active&&!list.length)return `<div class="dim">${cap?'回家可装配心法。':'修行可解锁心法槽。'}</div>`;
-  const arts=(G.run.active?list.map(id=>TECHNIQUE_MAP[id]).filter(Boolean):TECHNIQUES);
-  return `${!cap?'<p class="caution">初始无心法槽，前往「修行」提升心法容量。</p>':''}<div class="arts-list">${arts.map(t=>{
+  if(!cap)return '';
+  if(G.run.active&&!list.length)return '<div class="dim">回家可装配心法。</div>';
+  const arts=(G.run.active?list:G.save.unlockedTechniques).map(id=>TECHNIQUE_MAP[id]).filter(Boolean);
+  return `<div class="arts-list">${arts.map(t=>{
     const use=list.includes(t.id);
     const related=STYLES.find(s=>s.techniqueId===t.id);
     const detail=conditionLabel(t.condition)+' → '+t.effects.map(effectLabel).join('，');
-    return `<button class="art-choice" data-act="technique" data-val="${esc(t.id)}" aria-pressed="${use}" ${!cap||G.run.active?'disabled':''} title="${esc(detail)}">
-      <b style="--dot:${safeColor(t.color)}">${esc(t.name)}<small>${use?'已装配':cap?'可选':'未解锁'}</small></b>
+    return `<button class="art-choice" data-act="technique" data-val="${esc(t.id)}" aria-pressed="${use}" ${G.run.active?'disabled':''} title="${esc(detail)}">
+      <b style="--dot:${safeColor(t.color)}">${esc(t.name)}<small>${use?'已装配':'可选'}</small></b>
       <span>${esc(t.desc||detail)}</span>
       ${t.combatRerolls?`<small>每场斗法多 ${t.combatRerolls} 次重投</small>`:''}
       ${t.rerollShield?`<small>每次斗法重投，当轮加 ${t.rerollShield} 盾</small>`:''}
@@ -62,13 +61,17 @@ function packSummary(plan:Departure) {
   const names=left.map(i=>ITEM_MAP[i.defId]?.name+(stackCount(i)>1?' ×'+stackCount(i):'')).join('、');
   return `<div class="pack-summary ${left.length?'short':''}"><div><b>行囊 ${used} / ${cols*rows} 格　气血 ${startingHp()}　灵力 ${startingMana()}</b>
     ${bagMeter(used,cols*rows)}
-    <small>随身食物　${food||'未携带'}</small>
+    ${food?`<small>随身食物　${food}</small>`:''}
+    ${packed.length||G.save.worn.length?'<small class="warn">倒下会丢失穿戴和行囊中的物品。</small>':''}
     ${left.length?`<strong>留在家中 · ${esc(names)}</strong>`:''}</div>
     ${left.length?'<button class="btn tiny" data-act="camp-tab" data-val="gear">调整行装</button>':''}
   </div>`;
 }
 function upgrades() {
   const s=G.save;
+  const facility=(key:string)=>key==='cooking'||key==='technique';
+  const {held,reserve,surplus}=cookingThreshold();
+  const paths=UPGRADE_DEFS.filter(u=>u.key!=='technique'||homeUnlocked('build')).sort((a,b)=>Number(facility(b.key))-Number(facility(a.key)));
   const sources=['桃溪','云桥、石狮','灵台、仙鹤、白虎','仙鹤、白虎'];
   const stock=activeMap().useStock ? `<div class="supplies">${sources.map((place,i)=>{
     const grade=i+1;
@@ -76,23 +79,27 @@ function upgrades() {
     return `<div title="${esc(kinds.map(it=>it.name).join('、'))}"><b>${itemIcon(kinds[0])}<span>${esc(supplyName(grade))} ×${s.stock[grade]||0}</span></b>
       <small>${place}</small></div>`;
   }).join('')}</div>
-    <small class="dim">材料带回家后入库。下方显示持有量 / 所需量。</small>`:'';
-  return `<div class="practice-now"><b>气血 ${startingHp()}　灵力 ${startingMana()}　心法槽 ${techniqueSlots()} 个</b>
+    <small class="dim">行囊里的材料需先存入储物箱。</small>`:'';
+  return `<div class="practice-now"><b>气血 ${startingHp()}　灵力 ${startingMana()}${techniqueSlots()?`　心法槽 ${techniqueSlots()} 个`:''}</b>
     <small>基础次数 · ${esc(trainingLabel())}　每趟翻找 ${s.upgrades.search} 次</small></div>
     ${stock}
-    <div class="upgrades">${UPGRADE_DEFS.map(u=>{
+    <div class="upgrades">${paths.map(u=>{
       const {lv,cost,why,need}=upgradeQuote(u.key);
       const full=lv>=u.max;
       const price=(name:string,n:number,total:number)=>
         `<span class="${total<n?'warn':''}">${esc(name)} ${total}/${n}</span>`;
-      const bill=full?'':[price('灵钱',cost,s.materials),...need.map(({grade,count})=>
+      const unlock=!lv&&facility(u.key);
+      const action=unlock?'解锁'+u.name:'提升至 '+(lv+1)+' 级';
+      const showReserve=unlock&&u.key==='cooking'&&activeMap().useStock;
+      const bill=full?'':!cost&&!need.length?(showReserve?'':'不耗灵钱和材料'):[price('灵钱',cost,s.materials),...need.map(({grade,count})=>
         price(supplyName(grade),count,s.stock[grade]||0))].join('　');
-      return `<div class="upgrade"><div><b>${esc(u.name)}</b><small> ${lv} / ${u.max}</small>
-        <p>${full?'当前':'下级'} · ${esc(upgradeEffect(u.key,Math.min(lv+1,u.max)))}</p>
+      return `<div class="upgrade"><div><b>${esc(u.name)}</b>${u.max>1?`<small> ${lv} / ${u.max}</small>`:''}
+        <p>${unlock||u.max===1?'':full?'当前 · ':'下级 · '}${esc(upgradeEffect(u.key,Math.min(lv+1,u.max)))}</p>
+        ${showReserve?`<p class="bill">桃丝 ${held} 份 · 修行还需 ${reserve} 份 · 多出 ${surplus} 份可开灶</p>`:''}
         ${bill?`<p class="bill" aria-label="持有数与所需数量">${bill}</p>`:''}
         </div>
-        <button class="btn tiny ${why?'':'primary'}" data-act="upgrade" data-val="${esc(u.key)}" aria-label="${esc(u.name)} · ${esc(why||'提升到 '+(lv+1)+' 级')}" ${why?'disabled':''}>
-         ${full?'已满级':why?`<small>${why.split('、').map(esc).join('<br>')}</small>`:'提升至 '+(lv+1)+' 级'}</button></div>`;
+        <button class="btn tiny ${why?'':'primary'}" data-act="upgrade" data-val="${esc(u.key)}" aria-label="${esc(u.name)} · ${esc(why||action)}" ${why?'disabled':''}>
+         ${full?u.max===1?'已解锁':'已满级':why?`<small>${why.split('、').map(esc).join('<br>')}</small>`:esc(action)}</button></div>`;
     }).join('')}</div>`;
 }
 function prepare(plan:Departure){
@@ -104,11 +111,9 @@ function prepare(plan:Departure){
   return `<div class="ring-tabs">${rings}</div>
     ${bookingLine()}
     ${packSummary(plan)}
-    ${chosen>0&&!plan.packed.some(i=>ITEM_MAP[i.defId]?.slot==='weapon')?'<p class="caution">还没带武器。深处敌人更强，可先从储物箱把武器放进随身背包。</p>':''}
+    ${chosen>0&&!s.worn.some(i=>ITEM_MAP[i.defId]?.slot==='weapon')?'<p class="caution">还没穿戴武器，深处敌人更强。</p>':''}
     <div class="prep-links">
      <button data-act="camp-tab" data-val="pack">${artImg('props/bag')}随身背包 <b>›</b></button>
-     <button data-act="camp-tab" data-val="meals">${itemIcon(ITEM_MAP.meal_peach)}备餐 <b>›</b></button>
-     <button data-act="camp-tab" data-val="build">${artImg('props/ring')}心法 ${s.techniques.length}/${techniqueSlots()} <b>›</b></button>
     </div>`;
 }
 const titles={
@@ -118,11 +123,10 @@ const titles={
 type CampPage=keyof typeof titles|'room';
 let current:CampPage='room';
 let packOrigin:CampPage='room';
-let mealsOrigin:CampPage='travel';
-export function parentCampPage(){return current==='meals'?mealsOrigin:current==='pack'?packOrigin:'room';}
+export function parentCampPage(){return current==='pack'?packOrigin:'room';}
 export function campPage(val:string){
-  if(val==='pack'&&current!=='pack'&&current!=='meals')packOrigin=current==='travel'?'travel':'room';
-  if(val==='meals'&&current!=='meals')mealsOrigin=current;
+  if((val==='build'||val==='meals')&&!homeUnlocked(val))return;
+  if(val==='pack'&&current!=='pack')packOrigin=current==='travel'?'travel':'room';
   if(val==='room'||Object.hasOwn(titles,val))current=val as CampPage;
 }
 export function campSection(){return current;}
@@ -145,19 +149,16 @@ export function baseContent(){
   if(chosen>s.unlockedRing || !RINGS[chosen])chosen=0;
   const plan=departurePlan();
   if(current==='gear'||current==='pack'){
-    const weapon=plan.packed.map(i=>ITEM_MAP[i.defId]).find(d=>d.slot==='weapon');
-    return roomContent(true,weaponOf(weapon))+wardrobe(plan,current==='pack',editionBar());
+    return roomContent(true)+wardrobe(plan,current==='pack',editionBar());
   }
   const money=current==='practice';
-  const sibling=current==='build'?'practice':current==='practice'?'build':
-    current==='styles'?'gear':null;
+  const sibling=current==='build'?'practice':current==='styles'?'gear':null;
   const foot=current==='travel'?`<footer>
       <button class="btn primary major" data-act="start" data-val="${chosen}">进入${esc(RINGS[chosen].name.split(' · ').pop())}<span>›</span></button>
     </footer>`:current==='meals'?`<footer>
       <button class="text-btn" data-act="camp-tab" data-val="gear">整理行囊 ›</button>
       <button class="btn primary" data-act="camp-tab" data-val="travel">准备出发 ›</button>
     </footer>`:sibling?`<footer>
-      ${current==='practice'?'<button class="text-btn" data-act="camp-tab" data-val="meals">去备餐 ›</button>':''}
       <button class="text-btn" data-act="camp-tab" data-val="${sibling}">${titles[sibling]} ›</button>
     </footer>`:'';
   return roomContent(true)+`<div class="room-shade">

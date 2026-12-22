@@ -1,9 +1,9 @@
 import './style.css';
 import { storySignal, noticeLock, finishStory, setTable, takeLid, storyMap } from './story';
 import { cookFood, eatFood, packFood } from './food';
-import { bankHaul, carriedHaul } from './haul';
+import { settleInventory, carriedHaul, storeCarry } from './haul';
 import { collectionGains, rememberGear } from './collection';
-import { departurePlan, launchInventory, vaultExchange } from './equipment';
+import { canPackMore, changeHomeGear, departurePlan, launchInventory, vaultExchange } from './equipment';
 import { play } from './presentation/audio';
 import {
   BASE, BOARD, ITEM_MAP, RINGS, SLOT_LABEL, STYLE_MAP, TECHNIQUE_MAP, UPGRADE_DEFS, fleeCostOf,
@@ -12,7 +12,7 @@ import {
   G, hasKey, lockFor, receiveKey, reposition, addLog, bagCols, bagRows, manaSaveChance, compactBag, consumeDoorCost, defOf,
   splitBagStack, floorKey, floorPlan, placeInstanceInBag,
   dropFromBag, equipFromBag, equippedSlotOf, hasDoorCost, makeItem, markDoorDiscovered, markDoorOpened,
-  markExplored, placeInBag, saveGame, techniqueSlots, unequipSlot,
+  markExplored, placeInBag, saveGame, techniqueSlots, unequipSlot, homeUnlocked,
 } from './state';
 import {
   blockedOptions, canRollMove, combatDicePool, curTile, doorByKey, doorCostLabel, entryCost, instantiateBoard, linkBlocked, locationLabel,
@@ -24,6 +24,7 @@ import { chestTiers, qualityName } from './data/chestRules';
 import { openTileChest, takePool, victoryDrops } from './loot';
 import { leads,roadHint } from './landmarks';
 import { payUpgrade, stockSummary } from './progression';
+import { learnAfterVictory } from './discovery';
 import { startCombat, prepareCombatRoll, rerollCombat, rollTurn } from './combat';
 import { guardSummary } from './defense';
 import {
@@ -477,24 +478,20 @@ function finishRun(outcome: 'success' | 'dead', cause?: DeathCause): void {
   if (!G.run.active) return;
   const r = G.run;
   const haul=carriedHaul();
-  const {fresh,keptIds,gear,materials,stock:preview}=haul;
-  const stock=outcome==='success'?preview:{};
-  const matGain=outcome==='success'?materials:0;
+  const {ids,gear,worn}=haul;
   const collection=outcome==='success'?collectionGains(gear.map(defOf)):[];
   let brought = 0, lost = 0;
   if (outcome === 'success') {
-    bankHaul(haul);
-    if(Object.keys(stock).length) addLog('修行用料入库 · '+stockSummary(stock),'good');
     G.save.wins += 1;
-    brought = fresh.length;
+    brought = ids.length;
     addLog('撤离成功。背包里的东西都带出来了。', 'good');
   } else {
-    lost = fresh.length;
+    lost = ids.length;
     addLog(cause === 'starve' ? '灵力燃尽，你在桃源中倒下了。' : '你在桃源中倒下了。', 'bad');
   }
   const storyLine=finishStory(outcome==='success');
+  settleInventory(outcome==='success',haul);
   saveGame();
-  r.active = false;
   r.pendingMp = 0;
   r.outcome = outcome;
   r.deathCause = cause;
@@ -502,8 +499,9 @@ function finishRun(outcome: 'success' | 'dead', cause?: DeathCause): void {
   fleeCheck = null;
   currentEvent = null;
   const recovered=r.board.filter(t=>t.recovered).map(t=>t.label||t.defId);
-  r.summary = { storyLine, brought, lost, stock, recovered, collection, firstSteps:r.firstSteps, eventIds:[...new Set(r.eventIds||[])], summit:!!r.summit, materials: matGain, bossRing: bossUnlockThisRun,
-    gainedIds:outcome==='success'?fresh:[],lostIds:outcome==='dead'?fresh:[],keptIds };
+  r.summary = { storyLine, brought, lost, recovered, collection, firstSteps:r.firstSteps, eventIds:[...new Set(r.eventIds||[])], summit:!!r.summit, bossRing: bossUnlockThisRun,
+    gainedIds:outcome==='success'?ids:[],lostIds:outcome==='dead'?ids:[],wornIds:worn.map(i=>i.defId),
+    deposit:outcome==='success'?{materials:haul.materials,stock:haul.stock}:undefined };
   UI.showResult(outcome,r.summary,cause);
   UI.refresh();
 }
@@ -608,14 +606,15 @@ const actions: UI.UIActions = {
     play('craft');
     saveGame();
     UI.showBase(); UI.refresh();
-    UI.toast(`${UPGRADE_DEFS.find(u=>u.key===key)?.name} · 已升到 ${G.save.upgrades[key]} 级`);
+    const unlocked=key==='cooking'?'备餐 · 家园添了小灶':'';
+    UI.toast(unlocked||`${UPGRADE_DEFS.find(u=>u.key===key)?.name} · 已升到 ${G.save.upgrades[key]} 级`);
   },
 
   onCook(id,count){
     const why=cookFood(id,count);
     if(why){UI.toast(why);return;}
     play('craft');saveGame();UI.showBase();
-    UI.toast(ITEM_MAP[id].name+' ×'+count+' 已存入家中');
+    UI.toast(ITEM_MAP[id].name+' ×'+count+' 已装进行囊');
   },
   onPackFood(id,count){
     const why=packFood(id,count);
@@ -628,7 +627,8 @@ const actions: UI.UIActions = {
     const effect=eatFood(id,source);
     if(!effect)return;
     if(!effect.hp&&!effect.mana){UI.toast('当前无需回复，留着下次吃');return;}
-    if(typeof source!=='string'&&source.rollKey)checkRecovered(curTile());
+    if(typeof source==='string')saveGame();
+    else if(source.rollKey)checkRecovered(curTile());
     const gain=[effect.hp&&'气血 +'+effect.hp,effect.mana&&'灵力 +'+effect.mana].filter(Boolean).join(' · ');
     addLog('吃了'+ITEM_MAP[id].name+' · '+gain,'good');
     play('select');UI.refresh();UI.toast(gain);
@@ -642,10 +642,20 @@ const actions: UI.UIActions = {
     UI.refresh();UI.toast((action==='drop'?'放在脚下 ':'已拆出 ')+count+' 件');
   },
 
-  onStoreAll(){
-    if(G.run.active||UI.campSection()!=='gear'||!G.save.vault.length)return;
-    G.save.stash.push(...G.save.vault.splice(0));
-    saveGame();UI.showBase();UI.toast('已全部存入仓库');
+  onStore(mode,uid,count){
+    if(mode!=='stack'&&UI.campSection()!=='gear')return;
+    const receipt=storeCarry(mode,uid,count);
+    if(!receipt)return;
+    const {goods,stock,materials}=receipt;
+    const message=[goods?'存入 '+goods+' 件':'',stockSummary(stock),materials?'灵钱 +'+materials:''].filter(Boolean);
+    saveGame();UI.showBase();UI.refresh();play('select');
+    UI.toast(message.join(' · ')||'已存入');
+  },
+  onHomeGear(uid,action){
+    const why=changeHomeGear(uid,action);
+    if(why){UI.toast(why);return;}
+    saveGame();UI.showBase();UI.refresh();play('select');
+    UI.toast(action==='store'?'已存入储物箱':action==='remove'?'已卸至行囊':'已穿戴');
   },
   onStashClick(uid,confirmed=false) {
     if(G.run.active)return;
@@ -653,15 +663,14 @@ const actions: UI.UIActions = {
     if (idx < 0) return;
     const inst = G.save.stash[idx];
     const d = defOf(inst);
-    if(d.kind!=='equipment')return;
+    if(d.kind!=='equipment'&&(confirmed||d.kind!=='consumable'))return;
     if(confirmed){
       const gain=Math.max(2,(d.power||2)*2);
       G.save.materials+=gain;
       G.save.stash.splice(idx,1);
       UI.toast(d.name+' 已回收 · 灵钱 +'+gain);
     }else{
-      const plan=departurePlan([...G.save.vault,inst]);
-      if(!plan.packedUids.includes(uid)||plan.left.length>departurePlan().left.length){
+      if(!canPackMore([inst])){
         UI.toast('行囊放不下 · 先存回一件或替换装备');return;
       }
       G.save.stash.splice(idx,1);
@@ -691,17 +700,6 @@ const actions: UI.UIActions = {
     saveGame();UI.showBase();
     const plan=departurePlan();
     UI.toast(plan.packed.some(t=>t.uid===uid)?'优先带入 · '+defOf(it).name:'这件比行囊还大');
-  },
-
-  onVaultClick(uid) {
-    if(G.run.active)return;
-    const idx = G.save.vault.findIndex(i => i.uid === uid);
-    if (idx < 0) return;
-    const inst = G.save.vault[idx];
-    G.save.vault.splice(idx, 1);
-    G.save.stash.push(inst);
-    saveGame(); UI.showBase(); UI.refresh();
-    UI.toast('已放回储物箱');
   },
 
   onDropItem(uid, target, spot) {
@@ -782,12 +780,14 @@ const actions: UI.UIActions = {
 
   onTechniqueClick(id) {
     if (G.run.active) { UI.toast('心法要在房间里装配，进图后不可更换'); return; }
+    if(!homeUnlocked('build'))return;
     const list = G.save.techniques;
-    if (!TECHNIQUE_MAP[id]) return;
+    if (!TECHNIQUE_MAP[id]||!G.save.unlockedTechniques.includes(id)) return;
     const i = list.indexOf(id);
     if (i >= 0) list.splice(i, 1);
     else {
-      if (list.length >= techniqueSlots()) { UI.toast(`心法容量已满（${techniqueSlots()}）· 到局外养成升级心法容量`); return; }
+      if(techniqueSlots()===1)list.length=0;
+      else if(list.length>=techniqueSlots()){UI.toast('先卸下一门，或去修行扩充心法槽');return;}
       list.push(id);
       storySignal('art');
     }
@@ -809,6 +809,9 @@ const actions: UI.UIActions = {
     // 灵力枯竭致死：finishRun 会打开结算弹窗，这里不能直接关弹窗
     if (checkStarveDeath(spendMana(BASE.manaCostCombat))) { UI.refresh(); return; }
     rollTurn(combat);
+    if(combat.victory)learnAfterVictory(combat);
+    // 战败动画和结算页都在下一次点击之前。判负时立即落盘，防止刷新取回带入物。
+    if(combat.over&&!combat.victory)saveGame();
     prepareCombatRoll(combat);
     UI.showCombat(combat,'resolve');
     UI.refresh();

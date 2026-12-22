@@ -9,7 +9,9 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "typecheck": "tsc --noEmit",
-    "test": "node tools/check-chests.mjs && node tools/check-stacks.mjs && node tools/check-progression.mjs"
+    "test": "node tools/check-chests.mjs && node tools/check-stacks.mjs && node tools/check-progression.mjs && node tools/check-home.mjs && node tools/check-techniques.mjs",
+    "simulate:home": "node tools/simulate-home.mjs",
+    "simulate:duels": "node tools/simulate-duels.mjs"
   },
   "devDependencies": {
     "typescript": "^5.6.3",

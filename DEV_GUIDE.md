@@ -4,7 +4,7 @@
 > 很多看起来很怪的写法，都是被玩家体验反复推翻后定下来的，第 7 节逐条写了原因。
 
 - 工程路径：`C:\project\gamejam`（从 `https://github.com/shiro1212121/gamejam` 克隆）
-- 桃源小筑接入[三章主线](设计文档/主线任务大纲.md)、[任务奖励与精英钥匙](reports/taoyuan/行囊与精英钥匙.md)。当前存档 v16，支持 v13～v15 自动档和床边手动档。六项修行详见[设计决策](局外养成设计决策记录.md)和[逐级价目](设计文档/局外养成第七版.md)。
+- 桃源小筑接入[三章主线](设计文档/主线任务大纲.md)、[任务奖励与精英钥匙](reports/taoyuan/行囊与精英钥匙.md)。当前存档 v18，支持 v13～v17 自动档和床边手动档。家园解锁和七项修行见[设计决策](局外养成设计决策记录.md)和[开灶与领悟](设计文档/局外养成第八版.md)。
 - 最后核对于 2026-12-22。桃源阶段实施、测试和参数选择见 [报告目录](reports/taoyuan/README.md)。历史版本说明仅供追溯。
 - 本文中的行号仅作**定位参考**，版本演进后会漂移；**以函数名 / 选择器名为准**。
 
@@ -148,6 +148,7 @@ flowchart TD
 | `src/editor/*.ts` | 3011 | 可视化配置台（外壳 / 状态 / 字段 / 表格 / 地图 / 全局 / 资源库 / 搜索 / CSS） | `store.ts` `schema.ts` `fields.ts` `tables.ts` `mapview.ts` `global.ts` `assets.ts` `search.ts` `main.ts` `editor.css` |
 | `src/types.ts` | 366 | **全部**运行时类型定义，无逻辑 | `BoardTile` `BoardLootItem` `LootPoolDef/Entry` `TileLootRoll` `RunState` `SaveData` `DiceDef/DiceFace` `DiceColorDef` `TechniqueDef/Condition/FormulaTerm` `CombatState` |
 | `src/config.ts` | 139 | 把 `game.json` 装配成常量名 + 派生函数 | `CONFIG` `ITEMS` `LOOT_POOLS/LOOT_POOL_MAP` `DICE_DEFS/DICE_MAP` `DICE_COLORS` `TECHNIQUES` `BASE` `BOARD` `BARE_DICE` `UPGRADE_DEFS` `SLOT_LABEL` `EQUIP_SLOTS` `diceByIds()` |
+| `src/discovery.ts` | 战胜领悟 | 根据实际地块圈层与敌人配置绑定心法，战胜时独立判定并存档 | `enemyPractice()`、`learnAfterVictory()` |
 | `src/technique.ts` | 125 | **心法求值纯逻辑**（编辑器预览 + 战斗结算共用） | `rollContext()` `checkCondition()` `evalFormula()` `resolveTechniques()` `conditionLabel()` `formulaLabel()` |
 | `src/packing.ts` | 逻辑 | 按顺序试排矩形，行前试排与局内整理共用 | `planBag`、`state.ts` 中 `departurePlan` 和 `floorPlan` |
 | `src/loot.ts` | 逻辑 | 地区候选、开箱、定向掉落与战斗替代 | `makeChest`、`chestEntries`、`openTileChest`、`victoryDrops` |
@@ -163,7 +164,7 @@ flowchart TD
 | `src/story.ts`、`src/storyGoal.ts` | 剧情与引导 | 记录玩家行动、核对交付、安排演出、计算目标和路标 | `storySignal()`、`finishStory()`、`fieldTask()`、`guidedStep()` |
 | `src/ui/story.ts`、`src/art/story.ts`、`src/render/story.ts` | 任务表现 | 房间、书桌、地图、结算、插画和短演出 | `missionDesk()`、`storySheet()`、`drawStoryMap()` |
 | `src/ui/opening.ts`、`public/art/opening/intro.mp4`、`src/render/arrival.ts` | 开场 | 播放、控制按钮、首次飞入地图 | `UI.startStory()`、`playOpening()`、`launchIntoMap()` |
-| `src/ui/room.ts`、`src/ui/camp.ts` | 房间 | 五处家具入口、出发与养成面板 | `roomContent()`、`campPage()`、`baseContent()` |
+| `src/ui/room.ts`、`src/ui/camp.ts` | 房间 | 五处常驻入口和两处修行解锁入口、出发与养成面板 | `roomContent()`、`campPage()`、`baseContent()` |
 | `src/ui/bed.ts`、`src/ui/desk.ts`、`src/ui/wardrobe.ts` | 家具 | 存读档、任务与见闻、储物箱和随身背包 | `bedAction()`、`deskContent()`、`wardrobe()` |
 | `src/state.ts` | 524 | 存档、`G`、派生属性、网格背包 / 装备栏算法（动态背包尺寸、拖出丢原地） | `G` `loadSave()` `saveGame()` `startingHp()` `manaSaveChance()` `activeTechniques()` `techniqueSlots()` `bagCols/bagRows()` `placeInBag()` `equipFromBag()` `unequipSlot()` `dropFromBag()` `dropOverflowToFeet()` |
 | `src/board.ts` | 383 | 棋盘装配、移动判定、骰池与投掷 | `instantiateBoard()` `curTile()` `observeAround()` `moveOptions()` `blockedOptions()` `equippedDice()` `dicePool()` `combatDicePool()` `rollIconDice()` |
@@ -226,13 +227,13 @@ flowchart TD
 
 ### 5.1 双层状态
 
-- `G.save`（`SaveData`）当前 `version = 16`，随包自动档使用 `localStorage` 键 `mistfall-save-v1`。
+- `G.save`（`SaveData`）当前 `version = 18`，随包自动档使用 `localStorage` 键 `mistfall-save-v1`。
   含 `exploredTiles`（地图 id → 配置态格子 id）/ `observedTiles`（地图 id → 跨局已观察格子 id）/
   `searchFinds`（按地图和地块记录实际搜出的流派装备，旧档缺失时从空记录开始）/
   `exhaustedLoot`（地图 id → 已实际开箱的「格子id#配置序号」，
-  refresh=false 的库跨局耗尽）/ `materials`（灵钱）/ `upgrades`（`bag`、`health`、`rare`、`technique`、`search`、`mana`）/
+  refresh=false 的库跨局耗尽）/ `materials`（灵钱）/ `upgrades`（`bag`、`health`、`rare`、`technique`、`search`、`mana`、`cooking`）/
   `stock`（分阶用料）/ `focus`（搜集方向）/ `encounters`（已选事件）/ `revisit`（约定下集或重访）/
-  `techniques`（局外装配的心法 id）/ `stash`（储物箱）/ `vault`（随身背包）/ `unlockedRing` /
+  `unlockedTechniques`（已领悟的心法 id）/ `techniques`（其中在家装配的心法 id）/ `stash`（储物箱）/ `vault`（行囊实物）/ `worn`（穿戴实物）/ `unlockedRing` /
   `keyring`（每张图已取得的钥匙）/ `openedDoors` / `discoveredDoors` / `introSeen` / `runs` / `wins` / `story`（任务、读过的场景与补领凭据）。
 - `G.run`（`RunState`）：单局状态，**不进存档**。含 `mapId` / `doors` / `board` / `cur` / `prev` /
   `hp` / `mana` / `searchRetries` / `bag` / `broughtUids`（带入装备） / `equipped`（`Record<EquipSlot, ItemInstance | null>`，直接存实例、不占背包格）/
@@ -241,7 +242,11 @@ flowchart TD
 
 默认优先有效配置草稿，`?config=bundled` 强制当前页使用随包配置。草稿自动档键为 `mistfall-save-v1:draft:<地图ID>`，首次可读取随包进度。若缺少旧档中的装备或心法定义，`readProgress()` 使用按配置来源和地图隔离的 `sessionStorage` 临时副本，存储受限时仅留内存。
 
-`loadSave()` 按字段迁移。`migrateTraining()` 将 v13～v15 的 `rare` 等级分别继承为强身和练剑，翻找与养气从零开始。取消随身件数升级，每级按 10、17、24、31 灵钱退还，升级到 v16 后不再退款。旧档已完成问答或出发过时视为已看开场。沿用装备、探索、心法和有效升级，忽略旧词条与对应升级，物品进图时重新摆放。`normalizeConfig()` 同步清除旧草稿的问答、词条表和词条容量。
+`loadSave()` 按字段迁移。`migrateTraining()` 将 v13～v15 的 `rare` 等级分别继承为强身和练剑，翻找与养气从零开始。取消随身件数升级，每级按 10、17、24、31 灵钱退还，升级到 v16 后不再退款。v17 新增 `worn` 和 `upgrades.cooking`，旧档从空穿戴、未学备餐开始，v18 把旧档仍在装配的心法记为已领悟。v16～v17 已买首槽按旧价退还 12 灵钱和 1 桃丝，已购扩槽仍保留。未领悟时隐藏经卷架和修行线。旧档已完成问答或出发过时视为已看开场。沿用装备、探索、心法和有效升级，忽略旧词条与对应升级，物品进图时重新摆放。`normalizeConfig()` 同步清除旧草稿的问答、词条表和词条容量。
+
+- `balance.cookingSurplus` 表示扣除未购修行用料后，解锁小灶还需富余的桃丝。开灶只检查余量，手动制作时才消耗食材。修行和小灶共用 `remainingStockNeed()`。
+- `balance.techniqueStartRing` 按实际地块判断，默认 1。怪物在 `enemies[].techniqueId` 指定一门心法，`techniqueChance` 是 1～100 的整数百分比。封印后用剩余敌骰求值，战胜独立判定，领悟不经过物品池。`G.run.techniques` 只在出发时从已领悟的装配中复制，`G.run.newTechniques` 用于本趟结束回顾。
+- `migrateDiscoveries()` 为旧草稿补齐开灶门槛和首槽，原装怪物骰池补携带者配置，三位关主只调整原版气血。保留自定义敌骰、改过的气血和后续扩槽价格。
 
 床边三个手动槽使用 `mistfall-save-v1:manual:<配置来源>:<地图ID>:<槽号>`，临时模式下写入 `sessionStorage`。自动保存不改手动槽。覆盖或读取已有进度需确认，载入时先校验，再写入自动档，成功后才替换 `G.save` 并清空 `G.run`。
 
@@ -303,7 +308,7 @@ flowchart TD
 - `ui/bag.ts` 处理鼠标和触摸拖放。拖向脚下物品区或面板外的地图空白处，或从详情选「放在脚下」，调用 `dropFromBag()` 或 `unequipSlot(slot, true)`。
   `dropInstanceAtFeet()` 向 `curTile().loot` 写入脚下实物。不可叠放物品保留 UID，可叠放物品按具体品质单独计数。
   右栏只读本格已揭晓的 `loot`。`pickGround()` 先验证条目和落点，放好才减一。全部拾取走 `collectReadyLoot()`。重新摆放走 `reposition()`，都不扣灵力。
-- 出发面板和房间 B / I 打开单栏随身背包。储物箱同时展示背包和仓库。试穿按 `departurePlan()` 和 `fittingRoom()`，进图后点详情穿戴或拖入装备栏才生效。
+- 房门和房间 B / I 打开单栏随身背包。储物箱同时展示背包和仓库。在家点击或拖放即可穿戴、换装、卸至行囊或存入仓库。`changeHomeGear()` 先按换好后的容量试装，换下的旧件默认回行囊。空间不足则保留原状。局内换小包、卸装仍可能落地。
 - `placeInBag()` 自动拾取时优先补同款未满的堆，再找能放下 `w×h` 的连续空位。指定落点时优先检查能否合堆。整包放不下返回 `null`。
 - `compactBag()` 合并同款零散堆并重排，给脚下大件预留连续空位，保留装备 UID。
 - 搜出但装不下的物品留在当前格 `loot` 中，自动打开行囊提示整理和拾取。
@@ -419,23 +424,25 @@ flowchart LR
 
 宝箱、战斗与奇遇均可产出装备。获得时确定品阶、品质和骰子，家中可比较、换装、回收。旧存档保留实物，旧配置迁移时移除装备升阶链和价目。
 
-`balance.upgradeDefs` 保存六项修行的 `costs`、`needs` 和气血、灵力的 `gains`。随包配置共 17 级，点满需 256 灵钱、8 桃丝、9 云絮、9 月片、2 舍利。强身从 20 血升到 23、26、30，养气从 20 灵升到 23、26、29。练剑前两级将每场战斗重骰从 2 次增至 3、4 次，末级的 `trainingBonus()` 在有攻击或暴击的回合给总攻加 1，多面和追投不重复加。
+`balance.upgradeDefs` 保存七项修行的 `costs`、`needs` 和气血、灵力的 `gains`。随包配置共 18 级，点满需 256 灵钱、8 桃丝、9 云絮、9 月片、2 舍利。强身从 20 血升到 23、26、30，养气从 20 灵升到 23、26、29。练剑前两级将每场战斗重骰从 2 次增至 3、4 次，末级的 `trainingBonus()` 在有攻击或暴击的回合给总攻加 1，多面和追投不重复加。
 
 `Landmark.returnPath` 记录局部折返路径，末项是目标。门后的路径需经过门口。`src/landmarks.ts` 要求本趟到过观察点，首段路可见且能走或能开门。提示只指向对岸或门后。全部连接可见且可通行才给出步数，开门资格由 `hasDoorCost()` 判断。
 
 `src/art/itemSigns.ts` 保存道具矢量小图标。`ItemDef.icon` 可选 `item/` 开头的内置键或 `art/` 图片路径。现有汉字值仍按栏位或类别选图。储物箱、局内、修行和配置台共用组件，配置不承载绘图代码。
 
-`src/trails.ts` 提供书桌的区域进度与结算足迹。结算临时列表 `firstSteps` 不写新存档字段。出发面板显示地区、随身背包、备餐、心法与约定提醒。交酱油后，每份食物消耗 1 件对应材料。出发前按品质指定份数，按实际格子装包。流派定向从储物箱下方的「搜集偏好」进入。
+`src/trails.ts` 提供书桌的区域进度与结算足迹。`firstSteps` 只记本趟。出发页只留随身背包入口，搜集偏好从储物箱进入。稻草人处学习备餐和心法后，房间才分别绘制小灶和经卷架。桃源主线要求先把酱油带回家，学习备餐免费。心法第一级沿用 12 灵钱、1 桃丝。`homeUnlocked()` 统一判断入口和功能权限。备餐每份消耗 1 件对应材料，做好后放进行囊，放不下不扣料。
 
-`launchInventory()` 从随身清单扣除实际带入的食物，只把装备记入 `broughtUids`。`src/haul.ts` 的 `carriedHaul()` 排除这些装备，清点背包和装备栏，逐件展开堆叠。只有成功撤离才调用 `bankHaul()`，剩余食物和新装备进仓，材料按阶结算。倒下丢掉随身食物和本趟收获。留在家里的物品不受影响。自动存档写入失败时，`watchSaveStatus()` 显示重试入口，重试只写当前内存中的进度。
+`launchInventory()` 将穿戴和实际装下的物品从家中转入本趟。`broughtUids` 和 `broughtIds` 用于提示与比较。`carriedHaul()` 统计穿戴与整包实物。`finishStory()` 核对剧情物后，`settleInventory()` 只在成功撤离时按最终位置归还实物。倒下时带入装备和包中物品一起丢失。储物箱、容量外的留家物品、钥匙库与永久奖励都保留。
+
+`storeCarry()` 仅在玩家主动操作时入仓，可存一件、一叠、所有材料或整个行囊。穿戴单独操作。装备、食物按实物存放，材料按具体品质和品阶结算灵钱及用料，桃核舍利只计用料。途中写自动档时只记出发时的原物，扣除已用的门费与随身食物，避免未撤离就带回新物。结算后清除出发记录。存储写入失败时，`watchSaveStatus()` 提供重试，重试只写当前进度。
 
 `EventOption.fromChoice` 按前一集原始选项从 1 编号。`followsChoice` 将它与旧档从 0 编号的 `choice` 比较。配置台会显示前集原文，界面只列符合条件的分支，两次提交检查都不能跳过。重选前集的记录只影响下次遇到的剧情。故事已发布的选项仅在末尾追加。
 
-`src/collection.ts` 通过 `rememberGear` 记录实际搜到或战胜获得的流派装备。`knownSources` 在随机地图上只按地区和获得方式汇总，兼容旧版按格记录的搜集历史。撤离入仓前调用 `collectionGains`，按流派和栏位对比最高阶，同阶再比品质。
+`src/collection.ts` 通过 `rememberGear` 记录实际搜到或战胜获得的流派装备。`knownSources` 在随机地图上只按地区和获得方式汇总，兼容旧版按格记录的搜集历史。撤离归还实物前调用 `collectionGains`，按流派和栏位对比最高阶，同阶再比品质。
 
-储物箱筛选用 `stockRows` 按型号聚合展示。实物顺序和唯一标识仍各自保留。`src/equipment.ts` 中 `fittingRoom` 用带入的每栏首件作试穿基准，`vaultExchange` 以新旧实物 UID 复核后对换，不折算材料。`compareGear` 与游戏共用 `styleRanks`、`dicePool`。
+储物箱筛选用 `stockRows` 按型号聚合展示。实物顺序和唯一标识仍各自保留。家中对比以 `worn` 为准。`src/equipment.ts` 的 `vaultExchange` 以新旧实物 UID 复核后对换，不折算材料。`compareGear` 与游戏共用 `styleRanks`、`dicePool`。
 
-局外预览和进图均用 `departurePlan` 在基础行囊摆放，穿戴背包前不考虑扩容道具。按随身背包次序取舍，点优先可把一件调至队首。局内首次拾取仍按原顺序在空位找位置。主动整理时 `floorPlan(false)` 允许重排包内已有物品，为脚下已发现的物品试留空位。点击捡起时 `floorPlan(true)` 把现有摆法锁住。自定义大网格的回溯有上限，无法找到新摆法时保留原行囊。
+局外预览和进图均用 `departurePlan` 按 `bagSize()` 摆放，已穿戴背包也参与计算。按随身背包次序取舍，点优先可把一件调至队首。局内首次拾取仍按原顺序在空位找位置。主动整理时 `floorPlan(false)` 允许重排包内已有物品，为脚下已发现的物品试留空位。点击捡起时 `floorPlan(true)` 把现有摆法锁住。自定义大网格的回溯有上限，无法找到新摆法时保留原行囊。
 
 ### 6.3 战斗 / 绕开
 
@@ -486,7 +493,7 @@ flowchart LR
 | 桃源布局 | 气血灵力在左上 | 右上显示区域和可展开的小地图。移动和搜集共用主按钮，移动力在上，切换在下。行囊显示容量条。 |
 | 「回到自身」**仅自身离屏时出现** | 常驻按钮 | 常驻按钮是噪音；`isPlayerOffscreen()` 按角色屏幕坐标判断 |
 | 「撤离」**仅站在撤离点时出现** | 常驻禁用按钮写「撤离点未到」 | 不该让玩家一直看着一个用不了的按钮 |
-| 房间家具承载局外操作 | 常驻营地页签 | 房门选出发点，床存读档，储物箱整理行装，稻草人修行，书桌查看任务和见闻 |
+| 房间家具承载局外操作 | 常驻营地页签 | 房门选出发点，床存读档，储物箱整理行装，稻草人修行，书桌查看任务和见闻，解锁后用小灶备餐、经卷架装配心法 |
 | 内部行动记录 | 右上角日志按钮、L 键和日志浮窗 | 保留 `addLog()` 供开发排查，玩家界面移除日志及快捷键。 |
 | 前期怪物 / 幽灵强度**刻意压低** | 原始数值 | 初始行装取自 `balance.initialStash`，难度靠圈层倍率、Boss 门、构筑深度逐步抬 |
 | 首战必打、撤退后可投移动骰**绕开** | 撤退后反复强制再战 | 单线路上被同一个敌人反复卡死会毁掉节奏；等级越高绕开越难，Boss 不可绕 |
@@ -735,7 +742,7 @@ flowchart LR
 - 道具填阶数和流派，装备仍引用骰子库。每支流派表填基础触发说明、颜色、心法、五个上限与分阶追加骰。按实穿件数从第一到第四档，关联心法额外加 `trainingSteps` 档（1 至 4，最高第五档，旧表省略即加 4）。房间和实战共用 `styleLimit`，心法的独立骰面效果另行触发。八类效果由 `schools.ts` 实现。增添全新效果类型需要补逻辑、校验、编辑器选项与战报。
 - `TileLootRoll.rotating` 用于回访特产，放在空地搜集列表最后，100% 可刷新、上限 1，库中只有一份分阶用料。其他条目单独给出上限，并增大格子总额度给特产留位。`localFind` 用出发前的累计趟数从走过的地区本趟入场的候选中轮换，随箱子移动，出发页不预报位置。库存以阶为单位，同阶多种素材只显示一笔。
 - 可在装备池设置偏向流派或定向。偏向只重加权池中现有候选。战利品同时支持固定物品与指定库。精英钥匙一旦持有，`afterUnlock` 就指定后续战胜精英时替换的普通掉落。`exclusiveEventId` 限定物品只能由该事件发出。每条专属给出一条可重复领取的路径。
-- 材料填 `refine` 和 `grade`。探索所得须成功撤离才进 `stock`。任务用料在目标完成时直接进 `stock`。地图 `useStock` 决定修行是否还需分阶用料，`upgradeDefs[].costs` 和 `needs` 按当前等级取值，`payUpgrade()` 复查余额与指定阶数，材料跨阶不可抵扣。
+- 材料填 `refine` 和 `grade`。探索所得留在行囊，撤离后手动存入储物箱才进 `stock`。任务用料在目标完成时直接进 `stock`。地图 `useStock` 决定修行是否还需分阶用料，`upgradeDefs[].costs` 和 `needs` 按当前等级取值，`payUpgrade()` 复查余额与指定阶数，材料跨阶不可抵扣。
 - 事件可以继续用固定 `refId`，或选 `eventPoolId`。指定池中按约定下集或重访、未读续集、未读首集、低访问次数短篇的次序处理。`after` 指向前集，同系列衔接。外传第一集需勾选 `sideStory` 并指定另一条系列的结局作为 `after`。每个结局至多开一条外传，解锁前见闻不展示这条线路。外传也可按原结局选项读取回顾。`recaps` 按前集选项序号取文案，改顺序须同步。每局记录已见池内事件。满足前置的未读章节和已读专属事件可约定一个，半途离开不取消，做出选择时兑现。选完就持久化，物品依旧要带出。若有检定则另记 `EventMemory.check` 的实得值和当时门槛，旧档不推断检定结果。选项可有气血或灵力代价、资源骰检定与失败反馈。概率由当前资源骰的实际面计算。`check.loanDieId` 可选配一枚同类资源骰，仅该次检定有效，预览和投掷共用 `checkDice`。`wearStyle` 限制已穿戴对应流派的一件装备，每篇至少留下一个无消耗无穿戴限制的选择。看过的流派短篇可从见闻展开重访。`localStories` 按当前地图各区奇遇点的并集去重，只统计无 `series` 的短篇。专属与流派篇取未读子集，和是否已成功撤离带走道具无关。点地点沿用选区，不改约定。
 - 旧存档保留原有地图进度、储物箱与随身背包。新增字段 `stock`、`encounters` 缺失时取空字典，`focus`、`revisit` 允许没有取值。浏览器中已存在的有效配置草稿优先。验收随包配置请开独立浏览器上下文，保存自己的草稿再决定是否清除它。
 - 变更后至少复查首次投骰与穿戴、完全格挡与破防、早期击杀、三把钥匙、隔路预告、满包、跨局续集、重访、升级、旧图与历史草稿，并验证错误前置与专属混入产出能被拦截。
@@ -785,7 +792,7 @@ flowchart LR
 | 前期连续战斗致死 | 敌人配置与装备成长不匹配 | 检查敌方血量、骰池、基础骰替换、初始装备和修行等级与胜利回血 |
 | 编辑器「清除草稿」后改动还在 | `defaultConfig()` 直接返回随包 JSON 对象引用，编辑器 mutate 污染了默认对象 | `defaultConfig()` 每次返回深拷贝；`resetDraft()` 不再立刻 `touch()` 写回草稿 |
 | 配置台「＋ 格子」新格压在旧格上 | 只按 `col+1 / 同 row` 放，未查空位 | 从目标列起找第一个空闲 `(col, row)`，最多向后找 5 列 |
-| 撤离后随身背包装备被复制 | 出发带入的物品又被结算一次 | 检查 `launchInventory()` 所记装备 UID 是否在 `carriedHaul()` 中排除 |
+| 撤离后装备被复制 | 出发和结算重复保留同一实物 | 检查 `launchInventory()` 是否取走实际带入的 UID、`settleInventory()` 是否仅执行一次 |
 | 撤退后敌人反复卡死单线路 | 每次进入都强制再战 | `BoardTile.fled` + 绕开判定（Boss 除外） |
 | 满包时搜集队列全卡住 | 一件大件放不下就 break | `collectReadyLoot()` 遍历全部 `loot` 条目，按 `count` 逐件发，放不下的件数 push 回 `remaining` 继续处理 |
 | 迷雾太黑 / 远处记忆太暗 | 雾块与已探索格配色 | `drawTile()` 三态分别绘制 |
@@ -872,7 +879,7 @@ bat 只是包装：`chcp 65001` → `cd /d %~dp0` → `powershell -NoProfile -Ex
 - [ ] `tsc --noEmit` 无报错；`npm run build` 成功
 - [ ] 浏览器控制台零 JS 报错
 - [ ] 新档完整播放或跳过开场后直接飞入地图，落地后接差事，刷新后直达房间。验证图标自动隐藏、重播、声音开关、视频加载失败和旧档迁移。
-- [ ] 横屏、方屏和竖屏检查五处家具。储物箱双向存取不复制道具，床边保存、覆盖、取消和读档后，书桌的当前任务与已完成任务跟随进度。
+- [ ] 横屏、方屏和竖屏检查五个常驻入口、小灶与经卷架的四种解锁组合。检查储物箱双向拖放、换小包、跨趟穿戴、死亡丢失、材料入仓和旧档载入。床边读档后家具、装备和书桌任务跟随存档。
 - [ ] 从房门选择地点，进图投骰、选方向、搜集、战斗、撤退或绕行，撤离结算后回房间，修行后再次出发。
 - [ ] 心法闭环：初始 0 槽 → 升级「心法容量」→ 装配心法 → 进图（局内只读）→ 战报显示触发的心法与敌人掷骰行
 - [ ] 六面与落点一致。双方挡下、穿透、未受攻击和击杀未反击都能分辨。
@@ -887,7 +894,8 @@ bat 只是包装：`chcp 65001` → `cd /d %~dp0` → `powershell -NoProfile -Ex
 - [ ] 顶部 / 左侧轴带每个行列间隙都有小 ＋，点击后坐标顺移、连线与门不变；空白处拖框可多选，拖选中格整组移动；把格子拖出最下面一行会自动追加行
 - [ ] 点格子出属性面板；改 `kind` 后 `refId` 下拉跟着换；加 / 删搜集库引用、改概率 / 是否刷新 / 上限 / 箱级 / 抽取次数、加 / 删门与材料消耗行、改门的通行提示、拖拽改列 / 行都生效
 - [ ] 门上配了「通行提示」后，投移动骰选被挡方向（画布 / 方向键 / 数字键 / 托盘按钮）会弹出该文案；留空只给短提示；弹窗里可直接开门，开门后方向变为可移动
-- [ ] 运行 `npm test`，依次执行 `tools/check-chests.mjs`、`tools/check-stacks.mjs`、`tools/check-progression.mjs`，覆盖宝箱、重骰、后期路线、草稿迁移、堆叠、修行、掉落和备餐结算。手测整组重骰只扣一次灵力、满包整理后免费拾回和清空后探查暗门。
+- [ ] 调整开灶门槛或怪物心法时，用 `npm run simulate:home -- 2048` 核对七段产出，用 `npm run simulate:duels -- 600` 复测关主单场。假设见[第八版试算](设计文档/局外养成第八版.md)。
+- [ ] 运行 `npm test`，依次执行 `tools/check-chests.mjs`、`tools/check-stacks.mjs`、`tools/check-progression.mjs`、`tools/check-home.mjs`、`tools/check-techniques.mjs`，覆盖宝箱、重骰、后期路线、草稿迁移、堆叠、修行、掉落、备餐和跨趟物品归属。手测整组重骰只扣一次灵力、满包整理后免费拾回和清空后探查暗门。
 - [ ] 选中单格右上角出现 ＋，点它再点目标格即双向连线（Esc / 点自身可取消）；点连线可选中高亮，按 Delete 后两端 links 与门一起消失
 - [ ] 内容表（道具 / 骰子 / 颜色预设 / 心法 / 敌人 / 心魔 / 事件 / 流派 / 全局）可编辑，改动即时写 `localStorage` 草稿且状态变「未导出」
 - [ ] 内容表页主区不整体滚动；横滚条与常驻自绘滑块固定在视口底部、任何滚动位置都能直接拖；表头吸顶、id 列冻结；Shift + 滚轮可横滑；增删行后横纵位置保留
@@ -1001,6 +1009,8 @@ bat 只是包装：`chcp 65001` → `cd /d %~dp0` → `powershell -NoProfile -Ex
 | 2026-12-21 | [主线任务大纲](设计文档/主线任务大纲.md)接入桃源。新增伞下渡、分支取盖、结局和配置台主线页，存档升至 v14。 | [主线与地图联调](reports/taoyuan/主线与地图联调.md) |
 | 2026-12-22 | 行囊、仓库、脚下物品支持拖放。武器外观跟随穿戴，任务显示并发放回报，精英钥匙独立保存。存档 v15。 | [行囊与精英钥匙](reports/taoyuan/行囊与精英钥匙.md) |
 | 存档 v16 | 六项修行、四阶材料与关主奖励。取消装备升阶，加入备餐、物品堆叠、整组翻找、后两区分段路费及当趟折返。 | [局外养成第七版](设计文档/局外养成第七版.md) |
+| 存档 v17 | 穿戴跨趟保留，死亡丢失随身物品。材料手动存入才结算。小灶与经卷架在修行中解锁。 | [桃源小筑的家具入口](开场、家园与战斗表现设计决策记录.md) |
+| 存档 v18 | 桃丝富余后可学备餐，云桥起战胜可领悟敌方心法，首门免费开槽，三关气血微调。 | [局外养成第八版](设计文档/局外养成第八版.md) |
 
 **规律**：几乎每次大改都是「玩家感受」层面的反馈，而不是功能缺失。
 新增功能前先核对本轮目标和实际入口。

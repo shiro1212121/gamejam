@@ -159,6 +159,9 @@ export interface SignatureDef {
 export interface EnemyDef {
   elite?: boolean;
   signature?: SignatureDef;
+  /** 敌人实际运转的心法。获胜后单独判定领悟，不占用道具掉落位。 */
+  techniqueId?: string;
+  techniqueChance?: number;
   id: string;
   name: string;
   icon: string;
@@ -332,7 +335,7 @@ export interface RingDef {
   bossName: string;
 }
 
-export type UpgradeKey = 'bag'|'health'|'rare'|'technique'|'search'|'mana';
+export type UpgradeKey = 'bag'|'health'|'rare'|'technique'|'search'|'mana'|'cooking';
 export interface SaveData {
   story: import('./data/story').StorySave;
   version: number;
@@ -358,10 +361,13 @@ export interface SaveData {
   encounters: Record<string,EventMemory>;
   revisit?: string;
   upgrades: Record<UpgradeKey,number>;
-  /** 局外装配的心法 id（受心法容量限制，初始为 0 槽） */
+  /** 领悟永久保存，装配列表仅包含其中选用的部分。 */
+  unlockedTechniques: string[];
   techniques: string[];
   stash: ItemInstance[];
   vault: ItemInstance[];
+  /** 家中五个装备栏的实物，按装备部位归位，不占随身行囊。 */
+  worn: ItemInstance[];
   unlockedRing: number;
   introSeen: boolean;
   runs: number;
@@ -412,7 +418,9 @@ export interface RunState {
   bag: ItemInstance[];
   /** 本趟新入袋且尚未打开行囊查看的物品。 */
   unreadBag?: string[];
-  /** 出发时已保留的装备 UID，食物不在其中 */
+  /** 地图不读档续局。意外刷新时只恢复出发原物，结算时作废。 */
+  departure?: Pick<SaveData,'worn'|'vault'>;
+  /** 出发带入的装备，仅用于提示、图鉴和新收获对比。 */
   broughtUids: string[];
   broughtIds?: string[];
   /** 已穿戴的装备（不占背包格；卸下 / 拖出时再处理去留） */
@@ -426,6 +434,8 @@ export interface RunState {
   step: number;
   /** 已投出、还没用掉的移动力；>0 表示等待选择方向 */
   pendingMp: number;
+  /** 本趟新领悟，已即时存入永久记录，只用于结算回顾。 */
+  newTechniques?: string[];
   lastRoll: RollView | null;
   outcome?: 'success' | 'dead';
   deathCause?: DeathCause;
@@ -457,6 +467,7 @@ export interface Impact {
 }
 export interface TurnReport {
   rerolls?: number;
+  enemyTechnique?: {name:string;detail:string};
   signature?: string;
   turn: number;
   hero: FaceResult[];
@@ -482,14 +493,15 @@ export interface CollectionGain {
 export interface ResultReport {
   storyLine?: string;
   collection?: CollectionGain[];
-  brought:number; lost:number; materials:number; bossRing:number;
-  stock?: Record<string,number>;
+  brought:number; lost:number; bossRing:number;
+  /** 随身材料的待入仓价值，尚未写入玩家余额。 */
+  deposit?: {materials:number;stock:Record<string,number>};
   summit?: boolean;
   recovered?: string[];
   eventIds?: string[];
   /** 本趟首次走到的格子，跨局总数仍从原有探索记录计算。 */
   firstSteps?: string[];
-  gainedIds:string[]; keptIds:string[]; lostIds:string[];
+  gainedIds:string[]; wornIds:string[]; lostIds:string[];
 }
 
 /** 只在当场战斗保留数字与结果，避免复制每枚骰子。 */
@@ -504,6 +516,7 @@ export interface GuardRecord {
 export interface CombatRoll {
   hero: FaceResult[];
   foe: FaceResult[];
+  foeRerolled?: boolean;
   rerolls: number;
   changed: number[];
 }
@@ -527,6 +540,11 @@ export interface CombatState {
   retreatDamage: number;
   /** 敌人的骰子池：每回合也掷骰决定打多少 / 挡多少 */
   enemyDice: DiceDef[];
+  enemyTechnique?: TechniqueDef;
+  techniqueChance?: number;
+  enemyRerollsLeft?: number;
+  techniqueChecked?: boolean;
+  learnedTechnique?: string;
   signature?: Omit<SignatureDef,'diceIds'> & { dice:DiceDef[] };
   enemyLastRoll: FaceResult[];
   enemyShield: number;

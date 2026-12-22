@@ -1,5 +1,5 @@
 import { EQUIP_SLOTS, ITEM_MAP, ITEMS, SLOT_LABEL, STYLES } from '../config';
-import { defaultFilter, stockRows, fittingRoom, type departurePlan } from '../equipment';
+import { defaultFilter, stockRows, type departurePlan } from '../equipment';
 import { G, bagUsedCells } from '../state';
 import { stackCount } from '../stacks';
 import { artImg, bagMeter, emblem, esc } from './shared';
@@ -33,7 +33,7 @@ function storage(){
     ${stash.length?filters():''}
     <div class="kit-scroll">
       ${rows.length?`<div class="kit-catalog">${rows.map(({it,n})=>stackCard(ITEM_MAP[it.defId],n,'stash',it.uid)).join('')}</div>`:
-      `<div class="empty-catalog">${artImg('props/chest-open')}${stash.length?'没有符合筛选的物品':'撤离带回的装备和食物会放在这里'}</div>`}
+      `<div class="empty-catalog">${artImg('props/chest-open')}${stash.length?'没有符合筛选的物品':'把装备、食物或材料拖到这里'}</div>`}
     </div>
     <footer class="kit-foot"><span>${emblem('coin')}灵钱 <b>${G.save.materials}</b></span>
       ${STYLES.length?'<button class="text-btn" data-act="camp-tab" data-val="styles">搜集偏好 ›</button>':''}
@@ -44,24 +44,24 @@ function storage(){
 export function wardrobe(plan:ReturnType<typeof departurePlan>,solo:boolean,edition:string) {
   const {packed,left,cols,rows}=plan,{vault}=G.save;
   const used=bagUsedCells(packed);
+  const supplies=vault.some(i=>ITEM_MAP[i.defId].kind==='material');
   return `<section id="camp" class="kit-screen ${solo?'kit-solo':'kit-pair'}" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="camp-heading">
     <section data-drop="vault" class="kit-panel pack-panel">
       ${inventoryTitle(true,solo)}
       <div class="kit-scroll">
-        <div class="kit-section"><h3>装备预览</h3>
-          <button class="text-btn" data-act="camp-tab" data-val="meals">制作与携带食物 ›</button></div>
-        ${equipmentSlots(fittingRoom(packed),false)}
+        <div class="kit-section"><h3>穿戴装备</h3>
+          ${supplies&&!solo?'<button class="btn tiny primary" data-act="store-materials">存入材料</button>':''}</div>
+        ${equipmentSlots(G.save.worn,false)}
         <div class="kit-section load-line">
           <h3>占用 ${used} / ${cols*rows} 格</h3>${bagMeter(used,cols*rows)}
           ${solo?'<button class="text-btn" data-act="camp-tab" data-val="gear">打开仓库 ›</button>':
-            vault.length?'<button class="btn tiny" data-act="store-all">全部存入</button>':''}
+            vault.length?'<button class="btn tiny" title="存入行囊内的物品，保留穿戴" data-act="store-all">全部存入</button>':''}
         </div>
         ${carryGrid(packed,cols,rows,false)}
         ${left.length?`<section class="kit-leftovers"><strong>空间不足 · 留在家中</strong>
           ${left.map(it=>`<div>${stackCard(ITEM_MAP[it.defId],stackCount(it),'vault',it.uid)}
             ${vault[0]?.uid===it.uid?'暂时放不下':`<button class="text-btn" data-act="pack-first" data-val="${esc(it.uid)}">优先带这件</button>`}</div>`).join('')}
         </section>`:''}
-        ${left.length?'<div class="kit-warning">出发按基础行囊排布。进图穿上背包后才会扩容。</div>':''}
         ${edition}
       </div>
     </section>

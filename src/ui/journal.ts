@@ -31,7 +31,7 @@ function wishlist(id:string) {
       return `<details><summary class="outfit-line">${info}<i>${found.length-1}</i></summary>
         ${found.slice(1).map(v=>`<p>${sourceText(v)}</p>`).join('')}</details>`;
     }).join('')}
-    <small>统计储物箱与随身背包的最高阶。随机遭遇只记录曾经获得装备的地区。</small>
+    <small>统计穿戴、行囊与储物箱中的最高阶。随机遭遇只记录曾经获得装备的地区。</small>
   </section>`;
 }
 
@@ -48,7 +48,7 @@ export function focusContent(){
         <span><b>${esc(color?.name)} · ${esc(s.name)}</b><small>${s.id===focus?'正在留意':'选这支'}</small></span>
         <span>${esc(s.desc)}</span>
         <small>${esc(s.unit)}上限 · 穿 1 至 4 件　${s.caps.slice(0,4).join(' / ')}</small>
-        <small>配「${esc(TECHNIQUE_MAP[s.techniqueId]?.name)}」　${trainedLimits(s)}</small>
+        ${G.save.unlockedTechniques.includes(s.techniqueId)?`<small>配「${esc(TECHNIQUE_MAP[s.techniqueId]?.name)}」　${trainedLimits(s)}</small>`:''}
       </button>`;
     }).join('')}</div>`;
 }
@@ -134,7 +134,7 @@ export function journalContent({all,watched,series,serials}=journalEntries()){
   const prizes=watched.filter(e=>canRevisit(e.id));
   const reserve=prizes.map(e=>{
     const it=eventPrize(e.id);
-    const saved=[...s.stash,...s.vault].some(i=>i.defId===it.id);
+    const saved=[...s.stash,...s.vault,...s.worn].some(i=>i.defId===it.id);
     const on=s.revisit===e.id;
     return `<button class="itemchip" data-info="${esc(it.id)}" data-act="revisit" data-val="${esc(e.id)}"
        data-rarity="${it.rarity}" aria-pressed="${on}">

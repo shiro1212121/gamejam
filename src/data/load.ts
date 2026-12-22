@@ -248,10 +248,17 @@ function normalizeConfig(c: GameConfig): GameConfig {
   }
   const reference=oldMapReference(c,defaults as GameConfig);
   migrateStoryMap(c,reference);
+  // 早期草稿会在补随机对手和精英时先检查骰子是否齐备。
+  if(c.balance.techniqueStartRing===undefined&&c.maps.some(m=>m.id==='taoyuan')){
+    for(const d of (defaults as GameConfig).diceDefs){
+      if(d.id?.startsWith('ty_art_')&&!c.diceDefs.some(x=>x.id===d.id))c.diceDefs.push(structuredClone(d));
+    }
+  }
   migrateExpedition(c,reference);
   migrateKeys(c,defaults as GameConfig);
   migrateMomentum(c,defaults as GameConfig);
   migrateTrainingConfig(c);
+  migrateDiscoveries(c);
   return c;
 }
 
@@ -266,7 +273,11 @@ function migrateTrainingConfig(c:GameConfig) {
     delete (m as any).forgeCosts;
     delete (m as any).rareAttackLimit;
   }
-  if(!legacy)return;
+  if(!legacy){
+    // 旧的逐级价格草稿只补新节点，保留已编辑的价格和需求。
+    if(!old.some(u=>u.key==='cooking'))c.balance.upgradeDefs.unshift(copy(source.balance.upgradeDefs.find(u=>u.key==='cooking')!));
+    return;
+  }
   c.balance.upgradeDefs=copy(source.balance.upgradeDefs);
   const sweet=c.items.find(i=>i.id==='mana_pill');
   if(sweet?.name==='灵力丹')sweet.name='薄荷凉糖';
@@ -293,6 +304,51 @@ function migrateTrainingConfig(c:GameConfig) {
   for(const e of c.events)for(const opt of e.options)if(opt.items?.includes('ty_pearl')){
     opt.items=opt.items.map(id=>id==='ty_pearl'?'ty_star':id);
     if(opt.reply)opt.reply=opt.reply.replace('两粒桃核','两片月亮').replace('一颗桃核','一弯月牙');
+  }
+}
+
+/** v18 只为旧草稿补一次领悟配置。修改过的敌人骰池和骰面留给作者。 */
+function migrateDiscoveries(c:GameConfig) {
+  const source=defaults as GameConfig;
+  c.balance.cookingSurplus??=source.balance.cookingSurplus;
+  if(c.balance.techniqueStartRing!==undefined)return;
+  c.balance.techniqueStartRing=source.balance.techniqueStartRing;
+  for(const u of c.balance.upgradeDefs){
+    if(u.key==='technique'){
+      u.costs[0]=0;
+      u.needs[0]=[];
+      if(u.desc==='每级增加一个可装配的心法槽')u.desc=source.balance.upgradeDefs.find(d=>d.key===u.key).desc;
+    }
+    if(u.key==='cooking'&&u.desc==='把酱油带回家后，向婶婶学做饭，家园添一座小灶')
+      u.desc=source.balance.upgradeDefs.find(d=>d.key===u.key).desc;
+  }
+  const story=c.maps.find(m=>m.id==='taoyuan')?.mainStory;
+  const task=story?.tasks?.find(t=>t.id==='art');
+  if(task?.goal==='出门前在稻草人处开个心法槽，装上一门心法。'){
+    const next=source.maps.find(m=>m.id==='taoyuan').mainStory.tasks.find(t=>t.id==='art');
+    task.goal=next.goal;
+    if(task.title==='临出门，学一门心法')task.title=next.title;
+    if(task.record==='学会了一门心法。')task.record=next.record;
+  }
+  const oldHp:Record<string,number>={ty_foe_a19:13,ty_foe_b21:23,ty_foe_c22:36};
+  for(const ref of source.enemies){
+    const e=c.enemies.find(x=>x.id===ref.id);
+    if(!e)continue;
+    if(ref.boss&&e.hp===oldHp[e.id])e.hp=ref.hp;
+    if(!ref.techniqueId||e.techniqueId||!c.techniques.some(t=>t.id===ref.techniqueId))continue;
+    const original=ref.diceIds.map(id=>id.replace(/^ty_art_[a-z]+_/,'ty_enemy_'));
+    if(e.diceIds?.length!==original.length||original.some((id,i)=>{
+      const current=e.diceIds[i];
+      if(current!==id&&current!==ref.diceIds[i])return true;
+      const faces=c.diceDefs.find(d=>d.id===current)?.faces;
+      const base=source.diceDefs.find(d=>d.id===current)?.faces;
+      return !base||faces?.length!==base.length||faces.some((f,k)=>f.icon!==base[k].icon||
+        f.extra!==base[k].extra||f.color!==base[k].color);
+    }))continue;
+    if(!ref.diceIds.every(id=>c.diceDefs.some(d=>d.id===id)))continue;
+    e.diceIds=[...ref.diceIds];
+    e.techniqueId=ref.techniqueId;
+    e.techniqueChance??=ref.techniqueChance;
   }
 }
 

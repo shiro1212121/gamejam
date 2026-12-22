@@ -9,6 +9,9 @@ import { assetSelectHtml, assetPreviewHtml } from './assets';
 
 const BALANCE_LABEL: Record<string, string> = {
   combatRerolls: '每场斗法重投次数',
+  cookingSurplus: '备餐解锁 · 预留修行后富余桃丝',
+  techniqueStartRing: '怪物心法起始圈层（桃溪 0、云桥 1、灵台 2）',
+  techniqueSlots: '首门心法解锁后的额外槽位',
   qualityManaSave: '无战斗骰装备每品省灵力（%）',
   maxHp: '最大生命', manaMax: '初始灵力', manaCostMove: '移动耗灵力', manaCostSearch: '搜集耗灵力',
   manaCostCombat: '战斗耗灵力', manaCostFlee: '撤退耗灵力', manaStarveDamage: '燃尽掉血',
@@ -65,7 +68,7 @@ export function renderGlobal(): string {
     const field=(key:string,n:number)=>inputHtml(base+key,n,'number','min="0" style="width:58px"');
     return `<tr data-global-id="${esc(u.key)}"><td>${esc(u.key)}</td>
       <td>${inputHtml(base+'name',u.name,'text')}</td><td class="wide">${inputHtml(base+'desc',u.desc,'text')}</td>
-      <td>${u.costs.map((n,k)=>`<div class="ed-pool-row">第 ${k+1} 级　${field('costs.'+k,n)} 灵钱
+      <td>${u.costs.map((n,k)=>u.key==='technique'&&!k?'<div class="ed-pool-row">第 1 级　初次领悟自动开启</div>':`<div class="ed-pool-row">第 ${k+1} 级　${field('costs.'+k,n)} 灵钱
         ${u.gains?' 增量 '+field('gains.'+k,u.gains[k]):''}
         ${u.needs[k].map((need,j)=>`　${field('needs.'+k+'.'+j+'.grade',need.grade)}阶 × ${field('needs.'+k+'.'+j+'.count',need.count)}`).join('')}
         <button class="ed-btn" data-ed-act="stock-cost" data-i="${i}" data-k="${k}" title="追加用料">＋</button>

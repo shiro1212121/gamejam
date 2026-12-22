@@ -155,6 +155,7 @@ try {
   assert.equal(chestDice('low').length,3);
   const stale=makeRoll('low',1);
   Object.assign(G.save.upgrades,{technique:1,search:2,health:3,mana:3});
+  G.save.unlockedTechniques=['art_fortune'];
   G.save.techniques=['art_fortune'];
   for(const id of ['a21','b3','c1'])markExplored(map.id,id);
   run=instantiateBoard(2);
@@ -250,7 +251,9 @@ try {
 
   const priorSave={...G.save,version:15,materials:3,upgrades:{bag:1,rare:2,technique:1,vault:4}};
   const migrated=migrateTraining(priorSave);
-  assert.deepEqual(migrated.upgrades,{bag:1,health:2,rare:2,technique:1,search:0,mana:0});
+  assert.deepEqual(migrated.upgrades,{bag:1,health:2,rare:2,technique:1,search:0,mana:0,cooking:0});
+  assert.equal(migrated.version,18);
+  assert.deepEqual(migrated.worn,[]);
   assert.equal(migrated.materials,3+10+17+24+31);
   assert.deepEqual(migrateTraining(migrated),migrated);
 

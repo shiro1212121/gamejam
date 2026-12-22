@@ -64,10 +64,24 @@ export function upgradeEffect(key:UpgradeKey,lv:number) {
     case 'bag': return '基础行囊 '+BAG.cols+' × '+(BAG.rows+lv);
     case 'health': return '出发气血 '+startingHp(lv);
     case 'rare': return trainingLabel(lv);
-    case 'technique': return '可同时装配 '+(BASE.techniqueSlots+lv)+' 门心法';
+    case 'technique': return (lv===1?'开启家园经卷架，':'')+'可装配 '+(BASE.techniqueSlots+lv)+' 门心法';
+    case 'cooking': return '开启家园小灶，用修行材料制作食物';
     case 'search': return '每趟可整组重骰 '+lv+' 次，每次搜集限一次';
     case 'mana': return '满灵出发 · 灵力上限 '+startingMana(lv);
   }
+}
+
+/** 按尚未购买的各级配方求和，修行花掉的材料不会再被预留一次。 */
+export function remainingStockNeed(grade:number) {
+  if(!activeMap().useStock)return 0;
+  return UPGRADE_DEFS.reduce((total,u)=>total+u.needs.slice(G.save.upgrades[u.key]).flat()
+    .reduce((n,it)=>n+(it.grade===grade?it.count:0),0),0);
+}
+
+export function cookingThreshold() {
+  const held=G.save.stock[1]||0,reserve=remainingStockNeed(1);
+  const surplus=activeMap().useStock?BASE.cookingSurplus:0;
+  return {held,reserve,surplus,short:Math.max(0,reserve+surplus-held)};
 }
 
 /** 同阶库存才能支付，灵钱和所有用料校验通过后一起扣。 */
@@ -84,7 +98,10 @@ export function upgradeQuote(key:UpgradeKey) {
     if(short>0)missing.push(supplyName(grade)+' ×'+short);
   }
   if(G.save.materials<cost)missing.unshift((cost-G.save.materials)+' 灵钱');
-  const why=lv>=u.max?'已满级':missing.length?'还差 '+missing.join('、'):'';
+  const needsSoy=key==='cooking'&&activeMap().mainStory&&!G.save.story.done.includes('soy');
+  const short=key==='cooking'?cookingThreshold().short:0;
+  const why=lv>=u.max?'已满级':key==='technique'&&!G.save.unlockedTechniques.length?'尚未领悟心法':
+    needsSoy?'先带回酱油':short?'还差 '+short+' 桃丝':missing.length?'还差 '+missing.join('、'):'';
   return {lv,cost,need,payment,why};
 }
 

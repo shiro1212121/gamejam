@@ -4,7 +4,7 @@ import {
 } from './config';
 import {
   G, addLog, defOf, discoveredDoorKeys, emptyEquipped, equippedInstances, exploredIds, markExplored, markObserved,
-  activeTechniques, observedIds, openedDoorKeys, startingHp, startingMana,
+  activeTechniques, observedIds, openedDoorKeys, startingHp, startingMana, equippedTechniqueIds,
 } from './state';
 import { unopened } from './loot';
 import { dealContents } from './expedition';
@@ -221,7 +221,7 @@ export function instantiateBoard(startRing: number): RunState {
     bag: [],
     broughtUids: [],
     equipped: emptyEquipped(),
-    techniques: G.save.techniques.slice(0, G.save.upgrades.technique + (BASE.techniqueSlots || 0)),
+    techniques: equippedTechniqueIds(),
     log: [],
     step: 0,
     pendingMp: 0,

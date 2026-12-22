@@ -1,8 +1,8 @@
 import { readStory, validStory } from '../data/story';
-import { ITEM_MAP, TECHNIQUE_MAP, UPGRADE_DEFS } from '../config';
+import { EQUIP_SLOTS, ITEM_MAP, TECHNIQUE_MAP, UPGRADE_DEFS } from '../config';
 import { SAVE_KEY } from '../data/keys';
 import { activeMap, CONFIG_SOURCE } from '../data/load';
-import { createEmptyRun, G, migrateTraining, restoreKeyring, saveGame, temporaryProgress } from '../state';
+import { createEmptyRun, G, migrateTraining, restoreKeyring, saveGame, techniqueSlots, temporaryProgress } from '../state';
 import { STYLE_IDS, type SaveData } from '../types';
 import '../styles/bed.css';
 
@@ -16,16 +16,21 @@ const record = (v:unknown) => !!v && typeof v==='object' && !Array.isArray(v);
 function usable(s:SaveData) {
   if(!s || s.version!==G.save.version || !validStory(s.story) || s.introSeen!==true ||
     ![s.runs,s.wins,s.materials,s.unlockedRing].every(count) || s.wins>s.runs ||
-    !record(s.upgrades) || ![s.upgrades.bag,s.upgrades.health,s.upgrades.mana,s.upgrades.rare,s.upgrades.technique,s.upgrades.search].every(count) ||
-    UPGRADE_DEFS.some(u=>s.upgrades[u.key]>u.max) ||
+    !record(s.upgrades) || UPGRADE_DEFS.some(u=>!count(s.upgrades[u.key])||s.upgrades[u.key]>u.max) ||
     !record(s.stock) || !Object.entries(s.stock).every(([grade,n])=>/^[1-4]$/.test(grade)&&count(n)) ||
     (s.focus!==undefined && !STYLE_IDS.includes(s.focus)) ||
     (s.revisit!==undefined && typeof s.revisit!=='string')) return false;
-  if(!Array.isArray(s.techniques) || !s.techniques.every(id=>typeof id==='string'&&Object.hasOwn(TECHNIQUE_MAP,id)) ||
-    !Array.isArray(s.stash) || !Array.isArray(s.vault)) return false;
-  const items = [...s.stash,...s.vault];
+  if(!Array.isArray(s.unlockedTechniques)||!s.unlockedTechniques.every(id=>typeof id==='string'&&Object.hasOwn(TECHNIQUE_MAP,id))||
+    new Set(s.unlockedTechniques).size!==s.unlockedTechniques.length||(s.unlockedTechniques.length>0&&s.upgrades.technique<1)||
+    !Array.isArray(s.techniques)||new Set(s.techniques).size!==s.techniques.length||s.techniques.length>techniqueSlots(s)||
+    !s.techniques.every(id=>s.unlockedTechniques.includes(id))||
+    !Array.isArray(s.stash) || !Array.isArray(s.vault) || !Array.isArray(s.worn)) return false;
+  const items = [...s.stash,...s.vault,...s.worn];
   if(items.some(i=>!i || i.stack!=null || typeof i.uid!=='string' || !i.uid || typeof i.defId!=='string' ||
     !Object.hasOwn(ITEM_MAP,i.defId)) || new Set(items.map(i=>i.uid)).size!==items.length) return false;
+  const worn=s.worn.map(i=>ITEM_MAP[i.defId]);
+  if(worn.some(d=>d.kind!=='equipment'||!EQUIP_SLOTS.includes(d.slot))||
+    new Set(worn.map(d=>d.slot)).size!==worn.length)return false;
   const maps = [s.exploredTiles,s.observedTiles,s.searchFinds,s.exhaustedLoot,s.openedDoors,s.discoveredDoors,s.keyring];
   return maps.every(m=>record(m) && Object.values(m).every(ids=>Array.isArray(ids)&&ids.every(id=>typeof id==='string'))) &&
     record(s.encounters) && Object.values(s.encounters).every(e=>e && count(e.count) && e.count>0 && count(e.choice) &&
@@ -49,6 +54,7 @@ function readSlot(n:number):Slot {
         return {revision:'invalid',label:'旧存档的修行进度异常'};
       data=migrateTraining(data);
     }
+    if(data?.version===16||data?.version===17)data=migrateTraining(data);
     const date=new Date(savedAt);
     if(count(savedAt) && Number.isFinite(date.getTime()) && usable(data)){
       data.story=readStory(data.story);

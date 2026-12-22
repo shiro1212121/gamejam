@@ -43,7 +43,7 @@ function usage(key: string, id: string): string {
     n = allDice.reduce((s, d) => s + d.faces.filter(f => f.color === id).length, 0)
       + state.config.techniques.reduce((s, t) => s + countColorInCondition(t.condition, id)
         + t.effects.reduce((s2, e) => s2 + e.terms.filter(x => x.kind === 'color' && x.color === id).length, 0), 0);
-  else if (key === 'techniques') return '局外装配';
+  else if (key === 'techniques') return state.config.enemies.filter(e=>e.techniqueId===id).length+' 种敌人';
   const c=state.config;
   if(key==='styles')n+=c.items.filter(x=>x.styleId===id).length;
   if(key==='eventPools')n+=tabs.filter(t=>t.eventPoolId===id).length;
@@ -277,7 +277,8 @@ export function renderTable(key: string): string {
     key==='eventPools'?'格子引用事件池。前置未满足的集数不会抽中，同次出发不会抽到重复事件。':
     key === 'lootPools' ? '一个道具库可配多组道具信息：按权重随机抽中一组，一次产出该组的「个数」件；格子在「地图」页的搜集配置里按顺序引用这些库。'
     : key === 'diceDefs' ? '每个骰面先选图标、再选预设颜色；颜色在「颜色预设」页里定义，心法按颜色 id 统计。骰子显示的美术图在「资源」页按图标类型统一映射。'
-    : (key === 'items' || key === 'enemies' || key === 'ghosts') ? '道具可选「桃源」内置图标。下拉也可选「资源」页导入的图片（art/ 路径）。改动即时写入本地草稿。引用列显示被地图、道具库与构筑引用的次数。'
+    : key==='enemies'?'从全局数值设置的圈层起，怪物用自己的骰面发动携带心法。战胜领悟率填 1 至 100。没有心法时请留空。'
+    : (key === 'items' || key === 'ghosts') ? '道具可选「桃源」内置图标。下拉也可选「资源」页导入的图片（art/ 路径）。改动即时写入本地草稿。引用列显示被地图、道具库与构筑引用的次数。'
     : key === 'techniques' ? '条件支持 与 / 或 / 非 任意嵌套；效果的提升量可以填数值，也可以填「本次掷骰中的图标 / 颜色数量」并用加减乘除组合。'
       : key === 'diceColors' ? '这里预设的颜色既能刷在骰面上，也能被心法的条件与公式按 id 引用。'
         : '改动即时写入本地草稿；id 被地图或其它表引用时，「引用」列显示次数。id 列表用逗号分隔；<b>表格在视口内双向滚动，表头与 id 列固定，Shift + 滚轮可横向滑</b>。';

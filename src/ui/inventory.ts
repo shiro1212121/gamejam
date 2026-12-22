@@ -14,9 +14,6 @@ const shortName=(d:ItemDef)=>esc(ITEM_MAP[d.baseId]?.name||d.name);
 function itemName(d:ItemDef){
   return [gradeName(d.grade),STYLE_MAP[d.styleId]?.name,slotName(d),d.name].filter(Boolean).join(' · ');
 }
-function mealAction(d:ItemDef){
-  return `data-act="camp-tab" data-val="meals" data-info="${esc(d.id)}"`;
-}
 
 export function inventoryTitle(home:boolean,solo:boolean){
   const keys=mapLocks.filter(k=>hasKey(k.id)).length;
@@ -45,13 +42,13 @@ export function keyring(){
     }).join('')}</div>`;
 }
 
-/** 家中展示实际能装入的每个部位的第一件，只可预览。野外才是真正的穿脱槽。 */
+/** 地图点击直接卸下；家中点击查看并选择卸下或存入。 */
 export function equipmentSlots(items:ItemInstance[],field:boolean){
   return `<div class="eslots" id="equip-slots">${EQUIP_SLOTS.map(s=>{
     const it=items.find(i=>defOf(i)?.slot===s),d=it&&defOf(it);
     const label=d?itemName(d):SLOT_LABEL[s]+'空位';
     const action=d?`data-rarity="${d.rarity}" style="${chestTone(d)}" data-act="${field?'unequip':'inspect'}"
-      data-val="${field?s:esc(it.uid)}" data-item="${esc(it.uid)}" data-source="${field?'equip':'vault'}"`:'disabled';
+      data-val="${field?s:esc(it.uid)}" data-item="${esc(it.uid)}" data-source="${field?'equip':'worn'}"`:'disabled';
     return `<button class="eslot ${d?'filled':''}" data-slot="${s}" aria-label="${esc(label)}" ${action}>
       <small>${d?slotName(d):SLOT_LABEL[s]}</small>${d?itemIcon(d):'<i>＋</i>'}
       ${d?`<b>${shortName(d)}</b>`:''}</button>`;
@@ -68,8 +65,7 @@ export function carryGrid(items:ItemInstance[],cols:number,rows:number,field:boo
     const {w,h}=itemSize(d),uid=esc(it.uid);
     const shape=h===1?(w===1?'single':'wide'):w===1?'tall':'square';
     const n=stackCount(it);
-    const action=!field&&d.kind==='consumable'?mealAction(d):
-      `data-source="${field?'bag':'vault'}" data-act="inspect" data-val="${uid}" data-item="${uid}"`;
+    const action=`data-source="${field?'bag':'vault'}" data-act="inspect" data-val="${uid}" data-item="${uid}"`;
     return `<button class="bag-item" data-shape="${shape}" ${action}
       data-rarity="${d.rarity}" aria-label="${esc(itemName(d))}${mixed?' · 多种品质':''}${n>1?' ×'+n:''}" style="${chestTone(d)}grid-area:${it.y+1}/${it.x+1}/span ${h}/span ${w}">
       ${itemIcon(d)}<b>${shortName(d)}</b>
@@ -82,8 +78,7 @@ export function carryGrid(items:ItemInstance[],cols:number,rows:number,field:boo
 }
 export function stackCard(d:ItemDef,n:number,source:'ground'|'stash'|'vault',id:string){
   const ground=source==='ground';
-  const action=!ground&&d.kind==='consumable'?mealAction(d):
-    `data-source="${source}" data-act="${ground?'pickup-one':'inspect'}" data-val="${esc(id)}" ${ground?'data-info="'+esc(d.id)+'"':'data-item="'+esc(id)+'"'}`;
+  const action=`data-source="${source}" data-act="${ground?'pickup-one':'inspect'}" data-val="${esc(id)}" ${ground?'data-info="'+esc(d.id)+'"':'data-item="'+esc(id)+'"'}`;
   return `<button class="kit-item" ${action} data-rarity="${d.rarity}"
     aria-label="${ground?'捡起':''}${esc(itemName(d))}${n>1?' ×'+n:''}" style="${chestTone(d)}">
     ${itemIcon(d)}<b>${shortName(d)}</b>${d.grade?`<small class="kit-grade">${gradeName(d.grade)}</small>`:''}

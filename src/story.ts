@@ -122,7 +122,10 @@ export function storySignal(signal:Signal,item?:ItemDef){
     r.story={queue:[],learned:[]};
     // 落地前刷新会中断演出，下次出发补上未读的差事。买过酱油后不再提醒。
     if(!s.story.paid&&!done('soy')&&!s.story.read.includes('errand'))queue('errand');
-    if(r.bag.some(i=>ITEM_MAP[i.defId]?.kind==='equipment'))complete('pack');
+    const worn=Object.values(r.equipped).filter(Boolean).map(i=>ITEM_MAP[i.defId]);
+    if(worn.length||r.bag.some(i=>ITEM_MAP[i.defId]?.kind==='equipment'))complete('pack');
+    if(worn.length)complete('wear');
+    if(worn.some(d=>d.grade>=2))complete('grade');
   }
   if(signal==='wear'&&item?.kind==='equipment'){
     complete('wear');

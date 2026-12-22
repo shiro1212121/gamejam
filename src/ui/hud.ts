@@ -3,7 +3,7 @@ import { carriedHaul } from '../haul';
 import { BASE, ITEM_MAP, itemSize } from '../config';
 import { canRollMove, curTile, ringName, searchTarget } from '../board';
 import { roadHint } from '../landmarks';
-import { gradeName, stockSummary } from '../progression';
+import { gradeName } from '../progression';
 import { G } from '../state';
 import { qualityName } from '../data/chestRules';
 import { chestRetries } from '../chestRoll';
@@ -138,8 +138,7 @@ export function renderTileCard(){
   let summary='';
   if(exit){
     const haul=carriedHaul();
-    const stock=stockSummary(haul.stock);
-    if(haul.fresh.length)summary=`<span>可带回 ${haul.fresh.length} 件${haul.materials?' · 灵钱 +'+haul.materials:''}${stock?`<small>${esc(stock)}</small>`:''}</span>`;
+    if(haul.ids.length)summary=`<span>可带回 ${haul.ids.length} 件</span>`;
   }
   card.hidden=!summary&&!pickup;
   card.innerHTML=`<div class="tile-track">${summary}

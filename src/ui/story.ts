@@ -1,7 +1,7 @@
 import { storyArt } from '../art/story';
 import { ITEMS } from '../config';
 import { supplyName } from '../progression';
-import { G, techniqueSlots } from '../state';
+import { G } from '../state';
 import { activeTask, chapter, done, here, lidOffer, recapFor, roomForLid, scene, seatOffer, storyMap, storyRing, task, takeRewardNotices } from '../story';
 import { directions, fieldNote, fieldTask, objective, sideTasks } from '../storyGoal';
 import { plot, type SceneId, type TaskId } from '../data/story';
@@ -70,10 +70,10 @@ export function missionDesk(completed:boolean){
   }
   const id=activeTask(),side=sideTasks();
   const next=side.map(k=>{
-    const step=task(k),link=k==='art'?(techniqueSlots()?'build':'practice'):k==='pack'?'gear':'';
+    const step=task(k),link=k==='art'?'build':k==='pack'?'gear':'';
     const target=link?`data-act="camp-tab" data-val="${link}"`:`data-act="ring" data-val="${storyRing(k)}"`;
     return `<div><span><b>${esc(step.title)}</b><small>${esc(step.goal)}</small>${awardLine([k])}</span>
-      <button class="text-btn" ${target}>${link==='gear'?'储物箱':link==='build'?'装配':link?'修行':'出发'} ›</button></div>`;
+      <button class="text-btn" ${target}>${link==='gear'?'储物箱':link==='build'?'装配':'出发'} ›</button></div>`;
   }).join('');
   return `${id?`<section class="quest-current"><div class="quest-label">主线 · ${esc(chapter(id))}</div>
     <div class="quest-title">${storyArt(iconFor(id))}<h2>${esc(task(id).title)}</h2></div>

@@ -6,7 +6,6 @@
 @container(max-width:60px){
   .bag-item:has(.kit-count) .kit-grade{display:none}
 }
-.kit-panel :is(.bag-item,.kit-item)[data-val=meals]{cursor:pointer;touch-action:pan-y}
 .kit-vitals{color:#25634e;margin-top:.22em;font-size:.93em;font-weight:750}
 .floor-panel .kit-catalog{align-items:start}
 .ground-ration{display:grid;gap:.28em;min-width:0}

@@ -39,10 +39,10 @@ export interface UIActions {
   onUpgrade(key: UpgradeKey): void;
   onStyleSelect(id:string):void;
   onRevisit(id:string):void;
-  onStashClick(uid: string,confirmed?:boolean,drag?:boolean): void;
-  onStoreAll():void;
+  onStashClick(uid: string,confirmed?:boolean): void;
+  onStore(mode:'all'|'materials'|'stack',uid?:string,count?:number):void;
+  onHomeGear(uid:string,action:'wear'|'remove'|'store'):void;
   onPickGround(entry:BoardLootItem,spot?:{x:number;y:number}):void;
-  onVaultClick(uid: string): void;
   onExchange(uid:string,oldUid:string):void;
   onCook(id:string,count:number):void;
   onPackFood(id:string,count:number):void;
@@ -166,7 +166,8 @@ function onClick(e:MouseEvent) {
       break;
     case 'keyring': showKeys();break;
     case 'inspect': inspect(val);break;
-    case 'store-all': A.onStoreAll();break;
+    case 'store-all': A.onStore('all');break;
+    case 'store-materials': A.onStore('materials');break;
     case 'pickup-one': {
       const entry=G.run.board[G.run.cur]?.loot[Number(val)];
       if(entry&&entry.id===el.dataset.info)A.onPickGround(entry);
@@ -211,7 +212,10 @@ function onClick(e:MouseEvent) {
     case 'revisit': A.onRevisit(val); break;
     case 'recycle': A.onStashClick(val,true); break;
     case 'pack-first': A.onPackFirst(val); break;
-    case 'vault': closeInspect();A.onVaultClick(val); break;
+    case 'vault': closeInspect();A.onStore('stack',val,el.dataset.count?Number(el.dataset.count):undefined);break;
+    case 'home-wear': closeInspect();A.onHomeGear(val,'wear');break;
+    case 'home-remove': closeInspect();A.onHomeGear(val,'remove');break;
+    case 'home-store': closeInspect();A.onHomeGear(val,'store');break;
     case 'unequip': A.onUnequip(val as EquipSlot); break;
     case 'technique': A.onTechniqueClick(val); break;
     case 'combat-die': toggleCombatDie(el); break;

@@ -1,13 +1,14 @@
 import { roomMission } from './story';
 import { assetUrl } from '../config';
 import { roomArt } from '../art/refs';
-import { G, temporaryProgress } from '../state';
+import { G, homeUnlocked, temporaryProgress } from '../state';
 import { CONFIG_SOURCE } from '../data/load';
 import { soundEnabled } from '../presentation/audio';
 import { travelerImage, emblem, esc } from './shared';
-import type { Weapon } from '../art/weapons';
 
 const symbols = {
+  meals:'<path d="M3 12h18q-1 8-9 8t-9-8Z" fill="#ffaf69"/><path d="M8 22h8M7 8c2-3-2-3 0-6m5 6c2-3-2-3 0-6m5 6c2-3-2-3 0-6"/>',
+  build:'<path d="M5 4h14v16H5z" fill="#ffe2a1"/><path d="M6 2H3v20h3zM21 2h-3v20h3z" fill="#76c8ab"/><path d="m12 8 3 4-3 4-3-4Z"/>',
   travel:'<path d="M4 12h15m-6-6 6 6-6 6"/><path d="M20 3h2v18h-2"/>',
   bed:'<path d="M19.5 15A9 9 0 0 1 9 4.5a8.7 8.7 0 1 0 10.5 10.5Z" fill="#ffd274"/><path d="M17 2v7m-3.5-3.5h7"/>',
   desk:'<path fill="#ffe39b" d="M2 5q5-2 10 1 5-3 10-1v14q-5-2-10 1-5-3-10-1Z"/><path d="M12 6v14M5.5 9H9m6 0h3.5"/>',
@@ -26,11 +27,16 @@ const objects={
   gear:['储物箱','储物箱 · 存放或取出背包道具'],
   practice:['修行','训练稻草人 · 强化角色'],
   desk:['任务','书桌 · 查看当前和已完成任务'],
+  meals:['备餐','备餐 · 小灶制作与携带食物'],
+  build:['心法','心法 · 经卷架装配心法'],
 } as const;
 type Place=keyof typeof objects;
 function hotspot(id:Place){
   const [name,label]=objects[id];
+  const added=id==='meals'||id==='build';
+  if(added&&!homeUnlocked(id))return '';
   return `<button class="room-spot spot-${id}" data-act="camp-tab" data-val="${id}" aria-label="${label}" aria-haspopup="dialog">
+    ${added?`<img class="room-furniture" draggable="false" alt="" src="${esc(assetUrl(roomArt[id]))}">`:''}
     <span class="spot-tag">${glyph(id)}${name}</span>
   </button>`;
 }
@@ -39,7 +45,7 @@ export function soundIcon(){
   return glyph(soundEnabled()?'sound':'muted');
 }
 
-export function roomContent(covered:boolean,preview?:Weapon) {
+export function roomContent(covered:boolean) {
   const sound=soundEnabled()?'关闭音效':'开启音效';
   const name=temporaryProgress()?'临时小筑':CONFIG_SOURCE==='draft'?'试玩小筑':'桃源小筑';
   return `<section class="home" aria-label="小剑仙的房间" ${covered?'inert':''}>
@@ -49,7 +55,7 @@ export function roomContent(covered:boolean,preview?:Weapon) {
         <source media="(max-aspect-ratio:1/1)" srcset="${esc(assetUrl(roomArt.portrait))}">
         <img fetchpriority="high" draggable="false" src="${esc(assetUrl(roomArt.wide))}" alt="">
       </picture>
-      <div class="room-hero">${travelerImage('',preview,'小剑仙')}</div>
+      <div class="room-hero">${travelerImage('',undefined,'小剑仙')}</div>
       ${(Object.keys(objects) as Place[]).map(hotspot).join('')}
     </div>
     <header class="home-bar">

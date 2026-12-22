@@ -5,6 +5,7 @@ import { previewCombatRoll } from '../combat';
 import { defenseDetail } from './defense';
 import { trainingLabel } from '../progression';
 import { signatureRange, signatureTurn } from '../signature';
+import { conditionLabel, effectLabel } from '../technique';
 import { nextDice } from '../schools';
 import { beatAt, paintBattle, stages, visibleFrame, type Beat } from '../render/battle';
 import { Playback } from '../presentation/playback';
@@ -45,6 +46,13 @@ function fighter(label:string,dice:number,hp:number,max:number,guard:number,spen
     <div class="shield-row ${guard||spent?'':'no-guard'}">${pips(guard,spent,guard+spent)}</div>
   </div>`;
 }
+function practiceTag(s:CombatState) {
+  if(!s.enemyTechnique)return '';
+  const effect=previewCombatRoll(s)?.enemyTechnique?.detail;
+  const short=effect?.replaceAll('护盾 +','盾+').replaceAll('伤害 +','攻+').replace('空面重投','重投');
+  return '心法 · '+s.enemyTechnique.name+(short?' '+short:'');
+}
+
 function header(s:CombatState,b:Beat){
   const choosing=b.phase==='throw'||b.phase==='choose'||b.phase==='reroll';
   const r=G.run,v=visibleFrame(s,b),t=choosing?undefined:s.report;
@@ -53,6 +61,7 @@ function header(s:CombatState,b:Beat){
   const key=b.phase==='choose'&&turn===1&&mapLocks.find(l=>l.guard?.id===r.board[r.cur]?.defId&&!hasKey(l.id));
   const carrier=key?'持有'+ITEM_MAP[key.id].name:'';
   const special=t?t.signature:next===s.turn?s.signature?.name:next===s.turn+1?'下轮 '+s.signature?.name:'';
+  const art=b.phase==='choose'?practiceTag(s):'';
   const en=b.phase==='follow'&&t?t.before.energy:s.energy;
   const risk=!s.over&&r.mana<=0&&b.phase==='choose'?`<span class="duel-risk">行动${actionPrice(0)}</span>`:'';
   return `${fighter('小剑仙',t?.hero.length??s.pending?.hero.length??s.dice.length,v?.heroHp??r.hp,r.maxHp,v?.heroGuard||0,v?.heroSpent||0)}
@@ -60,7 +69,7 @@ function header(s:CombatState,b:Beat){
       <div>${artImg('hud/spirit')}${r.mana}/${r.maxMana}${en?' · 蓄能 '+en+'/5':''}${risk}</div>
     </div>
     ${fighter(s.enemyName,t?.foe.length??s.pending?.foe.length??s.enemyDice.length,v?.foeHp??s.enemyHp,s.enemyMaxHp,v?.foeGuard||0,v?.foeSpent||0,true)}
-    ${(special||carrier)&&!s.over?`<span class="enemy-move">${esc([carrier,special].filter(Boolean).join(' · '))}</span>`:''}`;
+    ${(special||carrier||art)&&!s.over?`<span class="enemy-move">${esc([carrier,special,art].filter(Boolean).join(' · '))}</span>`:''}`;
 }
 function hitResult(a:Impact) {
   if(!a.acted||!a.raw)return '';
@@ -86,7 +95,7 @@ function teamSummary(r:TurnReport,enemy=false) {
     ${shown.length&&set.length>shown.length?`<small>空 ×${set.length-shown.length}</small>`:''}</div></div>`;
 }
 function reportLine(r:TurnReport){
-  const cues=[r.signature?esc(r.signature)+(r.counter.acted?'':' · 未出手'):'',r.heal?'回气血 '+r.heal:'',r.burst?'蓄能爆发 +'+r.burst:'',...r.triggered.map(t=>esc(t.name)+(t.detail?' '+esc(t.detail):'')),...(r.effects||[]).map(t=>esc(t.name)+' '+esc(t.detail))].filter(Boolean).join(' · ');
+  const cues=[r.enemyTechnique?'敌方 · '+esc(r.enemyTechnique.name+' '+r.enemyTechnique.detail):'',r.signature?esc(r.signature)+(r.counter.acted?'':' · 未出手'):'',r.heal?'回气血 '+r.heal:'',r.burst?'蓄能爆发 +'+r.burst:'',...r.triggered.map(t=>esc(t.name)+(t.detail?' '+esc(t.detail):'')),...(r.effects||[]).map(t=>esc(t.name)+' '+esc(t.detail))].filter(Boolean).join(' · ');
   return `<div class="turn-summary">${teamSummary(r)}${teamSummary(r,true)}</div>${cues?`<div class="turn-effects">${cues}</div>`:''}`;
 }
 function display(s:CombatState,b:Beat){
@@ -96,6 +105,7 @@ function display(s:CombatState,b:Beat){
   if(!r)return '';
   if(b.phase==='settled')return `<div class="outcome ${s.victory?'win':'lose'}" role="status">
     <strong>${s.victory?'斗法获胜':'力竭倒下'}</strong>
+    ${s.learnedTechnique?`<span class="learned-art">${artImg('props/ring')}领悟心法 · ${esc(s.enemyTechnique.name)}</span><small>回家可在经卷架装配</small>`:''}
   </div>`;
   return combatExchange(r);
 }
@@ -129,6 +139,8 @@ function battleCosts(s:CombatState) {
     <p id="duel-retreat-cost"><b>撤退</b> · 退回上一格${dmg?' · 气血 −'+dmg:''} · ${actionPrice(BASE.manaCostFlee)}。${bypass}。</p>`;
 }
 function detail(s:CombatState) {
+  const art=s.enemyTechnique;
+  const practiced=art&&G.save.unlockedTechniques.includes(art.id);
   const pool=(dice:DiceDef[],enemy:boolean)=>{
     const list=new Map<DiceDef,number>();
     for(const d of dice)list.set(d,(list.get(d)||0)+1);
@@ -144,10 +156,12 @@ function detail(s:CombatState) {
     ${G.save.upgrades.rare?`<p>修行 · ${trainingLabel()}</p>`:''}
     ${pool(nextDice(s),false)}
     ${s.techniqueNames.length?`<p>心法 · ${s.techniqueNames.map(esc).join('、')}</p>`:''}
+    ${art?`<h4>敌方心法 · ${esc(art.name)} · ${practiced?'已领悟':'击败后 '+s.techniqueChance+'% 领悟'}</h4>
+      <p>${esc(conditionLabel(art.condition))} → ${esc(art.effects.map(effectLabel).join('，'))}${art.combatRerolls||art.rerollShield?`。空面自动重投，剩 ${s.enemyRerollsLeft} 次${art.rerollShield?'，重投当轮加 '+art.rerollShield+' 盾':''}`:''}</p>`:''}
     <h4>敌方骰池 · 等级 ${s.tier}</h4>
     ${s.ghostGear?.length?`<p>旅人装备 · ${s.ghostGear.map(id=>esc(ITEM_MAP[id]?.name)).join('、')}</p>`:''}
     ${pool(s.enemyDice,true)}
-    ${s.signature?`<h4>${esc(s.signature.name)} · 未封时攻 ${signatureRange(s)}</h4>
+    ${s.signature?`<h4>${esc(s.signature.name)} · 骰面攻击 ${signatureRange(s)}</h4>
       <p>第 ${s.signature.at} 回合起，每 ${s.signature.period} 回合改投下列骰子。可以封印、格挡或抢先击败。</p>
       ${pool(s.signature.dice,true)}`:''}
     ${s.lines.length?`<h4>战斗记录</h4>${s.lines.map(l=>`<p>${esc(l)}</p>`).join('')}`:''}

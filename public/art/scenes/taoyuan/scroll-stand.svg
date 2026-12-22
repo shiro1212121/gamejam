@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 216 204" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <path id="stand" d="M53 111L64 38H38V25H53V18H162V25H177V38H151L166 111L199 122V146H182V184L160 188L150 160H65L56 188L34 184V146H17V122Z"/>
+  </defs>
+  <ellipse cx="108" cy="182" rx="95" ry="14" fill="#68384452"/>
+  <use href="#stand" stroke="#fffdf5" fill="#fffdf5" stroke-width="12"/>
+  <g stroke="#22243a" stroke-width="4.4">
+    <!-- Lacquered low table -->
+    <path d="M34 135H183V184L160 187L154 157H63L56 187L34 184Z" fill="#9b5149"/>
+    <path d="M34 158L34 182L45 182L47 150H168L170 184H183V145H34Z" stroke="none" fill="#64384a"/>
+    <path d="M60 149L55 168Q44 166 42 155M156 149L163 168Q174 166 174 155" fill="#ffc25f"/>
+    <path d="M33 175L57 177V188L33 185ZM159 177L183 175V185L159 188Z" fill="#ffc869"/>
+    <path d="M16 124L51 99H165L200 124V142Q111 156 16 142Z" fill="#9c4e46"/>
+    <path d="M16 124L48 102H168L200 124Q107 139 16 124Z" fill="#e38d56"/>
+    <path d="M16 124Q107 138 200 124V135Q108 149 16 135Z" fill="#ffc768"/>
+    <path d="M90 146V174L108 184L126 174V146" fill="#38957e"/>
+    <path d="M108 152L116 161L108 170L100 161Z" fill="#ffe799" stroke="#ffdc7c" stroke-width="2"/>
+    <!-- Open manual on an inclined stand -->
+    <path d="M56 30H160L180 112L173 122H43L36 112Z" fill="#37485c"/>
+    <path d="M67 33H148L166 110H50Z" fill="#fff1c9"/>
+    <path d="M71 40H144L157 103H58Z" stroke-width="2.5" stroke="#e5ae67"/>
+    <path d="M35 23H181V36H35Z" fill="#f8ad4f"/>
+    <rect x="49" y="16" width="118" height="26" rx="9" fill="#47a78e"/>
+    <path d="M55 22H160" stroke="#9de3bd" stroke-width="5"/>
+    <path d="M63 18V40M152 18V40" stroke="#fbd06b" stroke-width="6"/>
+    <circle cx="108" cy="73" r="26" fill="#fff4c9" stroke="#c67e40" stroke-width="3"/>
+    <path d="M108 49A24 24 0 0 0 108 97Q120 97 120 85Q120 73 108 73Q96 73 96 61Q96 49 108 49Z" fill="#25314b" stroke="none"/>
+    <circle cx="108" cy="61" r="4.2" fill="#223249" stroke="none"/>
+    <circle cx="108" cy="85" r="4.2" fill="#ffeaad" stroke="none"/>
+    <path d="M69 70H74M66 80H73M143 70H148M143 80H151" stroke="#d49452" stroke-width="3.6"/>
+    <path d="M23 108H193V122H23Z" fill="#f7b64d"/>
+    <rect x="38" y="103" width="140" height="23" rx="9" fill="#4fab97"/>
+    <path d="M45 109H170" stroke="#a7e0c2" stroke-width="4"/>
+    <path d="M55 105V124M161 105V124" stroke="#ffd277" stroke-width="7"/>
+    <path d="M166 35Q196 51 184 75L194 101L173 104L181 75" fill="#e45643" stroke-width="3.8"/>
+    <circle cx="183" cy="71" r="8" fill="#ffcc6b" stroke-width="3.6"/>
+  </g>
+</svg>

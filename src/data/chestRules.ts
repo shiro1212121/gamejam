@@ -39,7 +39,7 @@ function improveDie(die:DiceDef,level:number,id:string,points:number):DiceDef {
 
 /**
  * 地区决定原款和品阶，开箱命中数只决定同款的品质。用稳定 ID 存进原有行囊、
- * 仓库和保险库，不向编辑器的物品表加六份副本。
+ * 仓库、穿戴和行囊，不向编辑器的物品表加六份副本。
  */
 export function registerChestQualities(defs:ItemDef[],items:Record<string,ItemDef>,dice:Record<string,DiceDef>,savePerLevel:number){
   for(const index of lootLights.keys()){

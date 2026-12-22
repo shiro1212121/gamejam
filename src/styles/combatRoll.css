@@ -85,6 +85,7 @@
   content:"空";font:900 calc(var(--die) * .5)/1 var(--display);color:#fff9da;
 }
 .enemy-move{
+  max-width:96%;text-align:center;overflow-wrap:anywhere;
   position:absolute;right:1.2%;top:calc(100% + 8px);display:block;
   background:#fff4cf;border:2px solid var(--ink);border-radius:100px;padding:.23em .85em;
   font-weight:900;color:var(--red);font-size:clamp(12px,1.18vw,19px);box-shadow:0 2px 0 #4c28336b;

@@ -21,6 +21,14 @@
     "basePower": 40,
     "upgradeDefs": [
       {
+        "key": "cooking",
+        "name": "备餐",
+        "desc": "交回酱油后，为剩余修行留足桃丝，有富余时向婶婶学做饭",
+        "max": 1,
+        "costs": [0],
+        "needs": [[]]
+      },
+      {
         "key": "bag",
         "name": "行囊",
         "desc": "基础行囊每级增加一行",
@@ -120,20 +128,15 @@
       {
         "key": "technique",
         "name": "心法",
-        "desc": "每级增加一个可装配的心法槽",
+        "desc": "首门心法赠送第一槽，后续修行提升装配上限",
         "max": 3,
         "costs": [
-          12,
+          0,
           18,
           30
         ],
         "needs": [
-          [
-            {
-              "grade": 1,
-              "count": 1
-            }
-          ],
+          [],
           [
             {
               "grade": 2,
@@ -225,7 +228,9 @@
       6,
       6
     ],
-    "qualityManaSave": 2
+    "qualityManaSave": 2,
+    "cookingSurplus": 1,
+    "techniqueStartRing": 1
   },
   "layout": {
     "board": {
@@ -3498,7 +3503,7 @@
       "id": "ty_foe_a19",
       "name": "石狮门卫",
       "icon": "将",
-      "hp": 13,
+      "hp": 11,
       "tier": 4,
       "ring": 0,
       "boss": true,
@@ -3531,10 +3536,12 @@
       "diceIds": [
         "ty_enemy_bash",
         "ty_enemy_claw",
-        "ty_enemy_shell"
+        "ty_art_cloud_shell"
       ],
       "rewards": [],
-      "retreatDamage": 1
+      "retreatDamage": 1,
+      "techniqueId": "art_counter",
+      "techniqueChance": 45
     },
     {
       "id": "ty_foe_b5",
@@ -3576,20 +3583,22 @@
         "ty_enemy_veil"
       ],
       "rewards": [],
-      "retreatDamage": 1
+      "retreatDamage": 1,
+      "techniqueId": "art_crit",
+      "techniqueChance": 45
     },
     {
       "id": "ty_foe_b21",
       "name": "验票仙鹤",
       "icon": "将",
-      "hp": 23,
+      "hp": 20,
       "tier": 5,
       "ring": 1,
       "boss": true,
       "diceIds": [
-        "ty_enemy_drum",
+        "ty_art_storm_drum",
         "ty_enemy_claw",
-        "ty_enemy_bash",
+        "ty_art_storm_bash",
         "ty_enemy_veil"
       ],
       "rewards": [],
@@ -3604,7 +3613,9 @@
           "ty_enemy_bash"
         ]
       },
-      "retreatDamage": 1
+      "retreatDamage": 1,
+      "techniqueId": "art_combo",
+      "techniqueChance": 75
     },
     {
       "id": "ty_foe_c2",
@@ -3614,13 +3625,15 @@
       "tier": 3,
       "ring": 2,
       "diceIds": [
-        "ty_enemy_bash",
+        "ty_art_poison_bash",
         "ty_enemy_drum",
         "ty_enemy_wall",
         "ty_enemy_tap"
       ],
       "rewards": [],
-      "retreatDamage": 1
+      "retreatDamage": 1,
+      "techniqueId": "art_poison",
+      "techniqueChance": 45
     },
     {
       "id": "ty_foe_c6",
@@ -3630,7 +3643,7 @@
       "tier": 3,
       "ring": 2,
       "diceIds": [
-        "ty_enemy_claw",
+        "ty_art_seal_claw",
         "ty_enemy_drum",
         "ty_enemy_bash",
         "ty_enemy_veil"
@@ -3647,7 +3660,9 @@
           "ty_enemy_veil"
         ]
       },
-      "retreatDamage": 1
+      "retreatDamage": 1,
+      "techniqueId": "art_seal",
+      "techniqueChance": 45
     },
     {
       "id": "ty_foe_c19",
@@ -3681,12 +3696,12 @@
       "id": "ty_foe_c22",
       "name": "白虎将军",
       "icon": "将",
-      "hp": 36,
+      "hp": 32,
       "tier": 6,
       "ring": 2,
       "boss": true,
       "diceIds": [
-        "ty_enemy_drum",
+        "ty_art_star_drum",
         "ty_enemy_drum",
         "ty_enemy_claw",
         "ty_enemy_wall",
@@ -3707,7 +3722,9 @@
           "ty_enemy_wall"
         ]
       },
-      "retreatDamage": 2
+      "retreatDamage": 2,
+      "techniqueId": "art_avatar",
+      "techniqueChance": 75
     },
     {
       "id": "ty_wild_wick",
@@ -3772,12 +3789,14 @@
       "tier": 2,
       "ring": 1,
       "diceIds": [
-        "ty_enemy_tap",
-        "ty_enemy_drum",
+        "ty_art_storm_tap",
+        "ty_art_storm_drum",
         "ty_enemy_shell"
       ],
       "rewards": [],
-      "retreatDamage": 1
+      "retreatDamage": 1,
+      "techniqueId": "art_combo",
+      "techniqueChance": 45
     },
     {
       "id": "ty_wild_kite",
@@ -3792,7 +3811,9 @@
         "ty_enemy_veil"
       ],
       "rewards": [],
-      "retreatDamage": 1
+      "retreatDamage": 1,
+      "techniqueId": "art_crit",
+      "techniqueChance": 45
     },
     {
       "id": "ty_wild_porter",
@@ -3804,10 +3825,12 @@
       "diceIds": [
         "ty_enemy_claw",
         "ty_enemy_drum",
-        "ty_enemy_shell"
+        "ty_art_cloud_shell"
       ],
       "rewards": [],
-      "retreatDamage": 1
+      "retreatDamage": 1,
+      "techniqueId": "art_counter",
+      "techniqueChance": 45
     },
     {
       "id": "ty_wild_stamp",
@@ -3844,12 +3867,14 @@
       "ring": 2,
       "diceIds": [
         "ty_enemy_claw",
-        "ty_enemy_bash",
+        "ty_art_star_bash",
         "ty_enemy_claw",
         "ty_enemy_wall"
       ],
       "rewards": [],
-      "retreatDamage": 1
+      "retreatDamage": 1,
+      "techniqueId": "art_avatar",
+      "techniqueChance": 45
     },
     {
       "id": "ty_wild_chisel",
@@ -3859,13 +3884,15 @@
       "tier": 3,
       "ring": 2,
       "diceIds": [
-        "ty_enemy_tap",
+        "ty_art_seal_tap",
         "ty_enemy_drum",
         "ty_enemy_tap",
         "ty_enemy_veil"
       ],
       "rewards": [],
-      "retreatDamage": 1
+      "retreatDamage": 1,
+      "techniqueId": "art_seal",
+      "techniqueChance": 45
     },
     {
       "id": "ty_wild_scribe",
@@ -3877,7 +3904,7 @@
       "diceIds": [
         "ty_enemy_claw",
         "ty_enemy_drum",
-        "ty_enemy_bash",
+        "ty_art_poison_bash",
         "ty_enemy_shell"
       ],
       "rewards": [],
@@ -3892,7 +3919,9 @@
           "ty_enemy_claw",
           "ty_enemy_shell"
         ]
-      }
+      },
+      "techniqueId": "art_poison",
+      "techniqueChance": 45
     },
     {
       "id": "ty_wild_seal",
@@ -3957,8 +3986,8 @@
       "diceIds": [
         "ty_enemy_claw",
         "ty_enemy_claw",
-        "ty_enemy_veil",
-        "ty_enemy_shell"
+        "ty_art_cloud_veil",
+        "ty_art_cloud_shell"
       ],
       "rewards": [],
       "signature": {
@@ -3973,7 +4002,9 @@
         ]
       },
       "retreatDamage": 1,
-      "elite": true
+      "elite": true,
+      "techniqueId": "art_ward",
+      "techniqueChance": 65
     },
     {
       "id": "ty_guard_roll",
@@ -3983,8 +4014,8 @@
       "tier": 3,
       "ring": 2,
       "diceIds": [
-        "ty_enemy_drum",
-        "ty_enemy_drum",
+        "ty_art_star_drum",
+        "ty_art_star_drum",
         "ty_enemy_wall",
         "ty_enemy_bash"
       ],
@@ -4002,7 +4033,9 @@
         ]
       },
       "retreatDamage": 2,
-      "elite": true
+      "elite": true,
+      "techniqueId": "art_fortune",
+      "techniqueChance": 65
     }
   ],
   "ghosts": [
@@ -9792,8 +9825,8 @@
           {
             "id": "pack",
             "title": "这回带上家伙",
-            "goal": "从储物箱取出一件装备，放进随身背包带进地图。",
-            "record": "出门记得带家伙，进图记得穿。",
+            "goal": "带一件装备出发，穿在身上或放在行囊里都算。",
+            "record": "这回带上了家伙。平安回来，下趟还能接着用。",
             "reward": {
               "materials": 1,
               "grade": 0,
@@ -9813,9 +9846,9 @@
           },
           {
             "id": "art",
-            "title": "临出门，学一门心法",
-            "goal": "出门前在稻草人处开个心法槽，装上一门心法。",
-            "record": "学会了一门心法。",
+            "title": "现学现用",
+            "goal": "在家园的经卷架，装上一门战斗中领悟的心法。",
+            "record": "把对手的本事学到了手。",
             "reward": {
               "materials": 2,
               "grade": 0,
@@ -13650,6 +13683,303 @@
         {
           "icon": "crit",
           "extra": "crit"
+        },
+        {
+          "icon": null
+        }
+      ]
+    },
+    {
+      "id": "ty_art_cloud_shell",
+      "name": "罡云·抱头",
+      "color": "#b64d42",
+      "type": "defense",
+      "faces": [
+        {
+          "icon": "defense",
+          "color": "cloud"
+        },
+        {
+          "icon": "defense",
+          "color": "cloud"
+        },
+        {
+          "icon": "defense",
+          "color": "cloud"
+        },
+        {
+          "icon": "attack"
+        },
+        {
+          "icon": null
+        },
+        {
+          "icon": null
+        }
+      ]
+    },
+    {
+      "id": "ty_art_storm_drum",
+      "name": "劫雷·重拍",
+      "color": "#b64d42",
+      "type": "attack",
+      "faces": [
+        {
+          "icon": "attack",
+          "color": "storm"
+        },
+        {
+          "icon": "crit",
+          "color": "storm"
+        },
+        {
+          "icon": "crit",
+          "color": "storm"
+        },
+        {
+          "icon": "attack",
+          "extra": "attack"
+        },
+        {
+          "icon": "crit",
+          "extra": "defense"
+        },
+        {
+          "icon": null
+        }
+      ]
+    },
+    {
+      "id": "ty_art_storm_bash",
+      "name": "劫雷·抡锤",
+      "color": "#b64d42",
+      "type": "attack",
+      "faces": [
+        {
+          "icon": "attack",
+          "color": "storm"
+        },
+        {
+          "icon": "attack",
+          "color": "storm"
+        },
+        {
+          "icon": "attack",
+          "color": "storm"
+        },
+        {
+          "icon": "attack"
+        },
+        {
+          "icon": "crit"
+        },
+        {
+          "icon": null
+        }
+      ]
+    },
+    {
+      "id": "ty_art_poison_bash",
+      "name": "借香·抡锤",
+      "color": "#b64d42",
+      "type": "attack",
+      "faces": [
+        {
+          "icon": "attack",
+          "extra": "poison",
+          "color": "haze"
+        },
+        {
+          "icon": "attack",
+          "extra": "poison",
+          "color": "haze"
+        },
+        {
+          "icon": "attack"
+        },
+        {
+          "icon": "attack"
+        },
+        {
+          "icon": "crit"
+        },
+        {
+          "icon": null
+        }
+      ]
+    },
+    {
+      "id": "ty_art_seal_claw",
+      "name": "缚印·双爪",
+      "color": "#b64d42",
+      "type": "attack",
+      "faces": [
+        {
+          "icon": "attack",
+          "extra": "seal",
+          "color": "haze"
+        },
+        {
+          "icon": "attack"
+        },
+        {
+          "icon": "crit"
+        },
+        {
+          "icon": "crit"
+        },
+        {
+          "icon": "attack",
+          "extra": "defense"
+        },
+        {
+          "icon": null
+        }
+      ]
+    },
+    {
+      "id": "ty_art_star_drum",
+      "name": "星火·重拍",
+      "color": "#b64d42",
+      "type": "attack",
+      "faces": [
+        {
+          "icon": "attack",
+          "extra": "star",
+          "color": "tide"
+        },
+        {
+          "icon": "crit",
+          "extra": "star",
+          "color": "tide"
+        },
+        {
+          "icon": "crit"
+        },
+        {
+          "icon": "attack",
+          "extra": "attack"
+        },
+        {
+          "icon": "crit",
+          "extra": "defense"
+        },
+        {
+          "icon": null
+        }
+      ]
+    },
+    {
+      "id": "ty_art_storm_tap",
+      "name": "劫雷·探头",
+      "color": "#b64d42",
+      "type": "attack",
+      "faces": [
+        {
+          "icon": "attack",
+          "color": "storm"
+        },
+        {
+          "icon": "attack",
+          "color": "storm"
+        },
+        {
+          "icon": "attack",
+          "color": "storm"
+        },
+        {
+          "icon": "crit"
+        },
+        {
+          "icon": null
+        },
+        {
+          "icon": null
+        }
+      ]
+    },
+    {
+      "id": "ty_art_star_bash",
+      "name": "星火·抡锤",
+      "color": "#b64d42",
+      "type": "attack",
+      "faces": [
+        {
+          "icon": "attack",
+          "extra": "star",
+          "color": "tide"
+        },
+        {
+          "icon": "attack",
+          "extra": "star",
+          "color": "tide"
+        },
+        {
+          "icon": "attack"
+        },
+        {
+          "icon": "attack"
+        },
+        {
+          "icon": "crit"
+        },
+        {
+          "icon": null
+        }
+      ]
+    },
+    {
+      "id": "ty_art_seal_tap",
+      "name": "缚印·探头",
+      "color": "#b64d42",
+      "type": "attack",
+      "faces": [
+        {
+          "icon": "attack",
+          "extra": "seal",
+          "color": "haze"
+        },
+        {
+          "icon": "attack"
+        },
+        {
+          "icon": "attack"
+        },
+        {
+          "icon": "crit"
+        },
+        {
+          "icon": null
+        },
+        {
+          "icon": null
+        }
+      ]
+    },
+    {
+      "id": "ty_art_cloud_veil",
+      "name": "罡云·灯影",
+      "color": "#b64d42",
+      "type": "defense",
+      "faces": [
+        {
+          "icon": "defense",
+          "color": "cloud"
+        },
+        {
+          "icon": "defense",
+          "color": "cloud"
+        },
+        {
+          "icon": "defense",
+          "color": "cloud"
+        },
+        {
+          "icon": "defense"
+        },
+        {
+          "icon": "attack",
+          "extra": "defense"
         },
         {
           "icon": null

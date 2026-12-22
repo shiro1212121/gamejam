@@ -80,8 +80,8 @@ export function directions(id:TaskId){
 // 顺路目标只在有相关物件、已接触玩法，或能在房间动手时才出现。
 export function sideTasks():TaskId[]{
   const s=G.save,keys:TaskId[]=[];
-  if(s.stash.length||s.vault.length)keys.push('pack');
-  if(techniqueSlots()||Object.values(s.stock).some(n=>n>0))keys.push('art');
+  if(s.worn.length||[s.stash,s.vault].some(list=>list.some(i=>ITEM_MAP[i.defId]?.kind==='equipment')))keys.push('pack');
+  if(techniqueSlots())keys.push('art');
   if(known('ferry'))keys.push('ferry');
   if(done('lion'))keys.push('grade');
   if(done('crane'))keys.push('seat');

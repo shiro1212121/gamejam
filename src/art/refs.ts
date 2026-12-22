@@ -15,6 +15,8 @@ export const roomArt = {
   wide:'art/scenes/taoyuan/room-b-paper.webp',
   square:'art/scenes/taoyuan/room-b-paper-square.webp',
   portrait:'art/scenes/taoyuan/room-b-paper-mobile.webp',
+  meals:'art/scenes/taoyuan/hearth.svg',
+  build:'art/scenes/taoyuan/scroll-stand.svg',
 };
 export const builtIn = new Set([...catalogKeys.flatMap(k => [sheet.files[k].path,catalog[k].path]), ...Object.keys(castSheets),
   ...Object.values(roomArt),

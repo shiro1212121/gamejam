@@ -65,6 +65,12 @@ export function checkContent(c:GameConfig,err:Issue,warn:Issue) {
     if(s.id==='avatar')tierDice(s.guardDice,'defense');
   }
   for(const e of c.enemies) {
+    if(e.techniqueId){
+      const scope='敌人心法 · '+e.id;
+      if(!c.techniques.some(t=>t.id===e.techniqueId))err(scope,'心法不存在 '+e.techniqueId);
+      if(!Number.isInteger(e.techniqueChance)||e.techniqueChance<1||e.techniqueChance>100)err(scope,'领悟概率应为 1 至 100 的整数');
+      if(e.ring!=null&&e.ring<c.balance.techniqueStartRing)warn(scope,'低于心法起始圈层，在该区域不会生效或掉落');
+    }
     const a=e.signature;
     if(a==null)continue;
     const scope='敌人招式 · '+e.id;
