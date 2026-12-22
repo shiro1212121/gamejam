@@ -1,3 +1,4 @@
+import { drawStoryMap } from './story';
 import { drawCrossings } from './crossings';
 import { leads } from '../landmarks';
 import { G, hasDoorCost } from '../state';
@@ -233,7 +234,11 @@ export function drawMap(ctx:Ctx,m:MapMotion,clock:number,reduced:boolean) {
   const k=reduced||!r.step&&!choosing?1:Math.min(1,(clock-lastTime)*18);
   lastShift+=(shift-lastShift)*k; lastTime=clock;
   const offset=lastShift*s;
+  // 以脚底为支点，投骰、翻箱和移动时交回各自的动作。时钟不参与玩法抽样。
+  const idle=!reduced&&!m.casting&&!m.running&&!m.opening&&!m.gathering;
+  const phase=clock*2*Math.PI/3.15;
   const drawHero=()=>drawActor(ctx,{scene:'map',x:player.x+offset,y:player.y+34*s,height:s*238,
+    breath:idle?Math.sin(phase):0,lean:idle?.014*Math.sin(phase-.85):0,
     weapon:heldWeapon(),action:m.running?'step':m.casting?'toss':'idle',
     lift:m.lift*s,yaw:m.yaw,key:m.running?'cast/g2':m.casting?'cast/g1':'cast/girl'});
   // 翻找特写会重画人物和脚边的箱子。原地图保留其余地块，拖远镜头时也只有一个角色。
@@ -246,4 +251,5 @@ export function drawMap(ctx:Ctx,m:MapMotion,clock:number,reduced:boolean) {
   if(!drawn)drawHero();
   for(const d of r.doors)drawDoor(ctx,d);
   for(const o of candidates)arrow(ctx,r.board[o.id],'door'in o,reduced?0:clock);
+  if(!m.running&&!m.gathering)drawStoryMap(ctx,clock,reduced,choosing);
 }

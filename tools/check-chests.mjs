@@ -19,9 +19,9 @@ try {
   const {defaultConfig,parseConfig,activeMap}=await load('data/load');
   const {validateConfig}=await load('data/validate');
   const {ITEM_MAP,DICE_MAP,BARE_DICE,FACE_ICON,LOOT_POOL_MAP,RINGS,STYLES}=await load('config');
-  const {G,makeItem,hasDoorCost,consumeDoorCost,exhaustedLootKeys}=await load('state');
+  const {G,makeItem,hasDoorCost,consumeDoorCost,exhaustedLootKeys,mapLocks,receiveKey,hasKey,markDoorOpened}=await load('state');
   const {chestCap,chestTiers,qualityId}=await load('data/chestRules');
-  const {makeChest,openTileChest,chestEntries}=await load('loot');
+  const {makeChest,openTileChest,chestEntries,victoryDrops}=await load('loot');
   const {instantiateBoard,searchTarget,combatDicePool,rollResource}=await load('board');
   const {ChestRoll,chestRetries,chestDice}=await load('chestRoll');
   const {forge}=await load('forge');
@@ -181,9 +181,27 @@ try {
   assert.equal(ITEM_MAP[weapon.id].lootLevel,6);
   assert.equal(makeChest(one,map.id),undefined);
   assert.equal(makeChest({...one,id:'late',lootRolls:[{poolId:'ty_weapon_IV',chance:100,refresh:true}]},map.id),undefined);
-  const cost=[{id:'peachkey',count:1}];
-  run.bag=[makeItem(qualityId('peachkey',3))];
+  // 材料门仍按原款消耗。持钥精英只在首次打赢时把钥匙交给钥匙库。
+  const cost=[{id:'ty_silk',count:1}];
+  run.bag=[makeItem(qualityId('ty_silk',3))];
   assert.ok(hasDoorCost(cost));consumeDoorCost(cost);assert.equal(run.bag.length,0);
+  assert.equal(mapLocks.length,3);
+  for(const lock of mapLocks){
+    const guard=run.board.find(t=>t.defId===lock.guard.id);
+    const door=run.doors.find(d=>d.key===lock.door);
+    const loot=()=>victoryDrops([],guard.rewardRolls);
+    run.cur=guard.id;
+    assert.ok(!hasDoorCost(door.cost)&&!receiveKey(lock.id));
+    guard.cleared=true;
+    guard.bypassed=true;assert.ok(!receiveKey(lock.id));guard.bypassed=false;
+    assert.equal(loot().filter(id=>id===lock.id).length,1);
+    assert.ok(receiveKey(lock.id)&&!receiveKey(lock.id));
+    assert.ok(!run.bag.length&&hasDoorCost(door.cost)&&!loot().includes(lock.id));
+    consumeDoorCost(door.cost);
+    markDoorOpened(map.id,lock.door);
+    assert.ok(hasKey(lock.id)&&!loot().includes(lock.id));
+  }
+  assert.equal(G.save.keyring[map.id].length,mapLocks.length);
   run.active=false;
   const item=makeItem(weapon.id);
   G.save.stash=[item];G.save.stock[1]=100;G.save.materials=1000;
@@ -231,6 +249,9 @@ try {
   assert.equal(activeMap(upgraded).tiles.find(t=>t.id==='a12').lootRolls[0].chance,73);
   assert.equal(upgraded.items.some(i=>'searchNeed' in i),false);
   for(const change of [
+    c=>activeMap(c).mainStory.tasks[0].reward.materials=-1,
+    c=>activeMap(c).tiles.find(t=>t.id===mapLocks[0].guard.id).rewardRolls[0].chance=50,
+    c=>activeMap(c).tiles.find(t=>t.id===mapLocks[0].host.id).doors[0].keyGuard=mapLocks[1].guard.id,
     c=>c.dice.bare.move.faces[0].icon='defense',
     c=>c.diceDefs.find(d=>d.type==='move').faces[1].extra='attack',
     c=>c.balance.qualityManaSave=-1,

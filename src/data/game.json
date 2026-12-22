@@ -3205,6 +3205,17 @@
       "diceIds": [],
       "materialValue": 12,
       "refine": true
+    },
+    {
+      "id": "ty_story_lid",
+      "name": "我家的锅盖",
+      "icon": "item/home-lid",
+      "kind": "quest",
+      "desc": "两短一长，是婶婶叫你吃饭的暗号。",
+      "rarity": "rare",
+      "diceIds": [],
+      "w": 1,
+      "h": 1
     }
   ],
   "enemies": [
@@ -3824,6 +3835,88 @@
           "ty_enemy_shell"
         ]
       }
+    },
+    {
+      "id": "ty_guard_bell",
+      "name": "摇铃灯使",
+      "icon": "将",
+      "hp": 7,
+      "tier": 1,
+      "ring": 0,
+      "diceIds": [
+        "ty_enemy_bash",
+        "ty_enemy_shell"
+      ],
+      "rewards": [],
+      "retreatDamage": 1,
+      "elite": true,
+      "signature": {
+        "name": "摇铃报更",
+        "at": 3,
+        "period": 4,
+        "diceIds": [
+          "ty_enemy_bash",
+          "ty_enemy_bash",
+          "ty_enemy_shell"
+        ]
+      }
+    },
+    {
+      "id": "ty_guard_whistle",
+      "name": "巡哨灯官",
+      "icon": "将",
+      "hp": 14,
+      "tier": 2,
+      "ring": 1,
+      "diceIds": [
+        "ty_enemy_claw",
+        "ty_enemy_claw",
+        "ty_enemy_veil",
+        "ty_enemy_shell"
+      ],
+      "rewards": [],
+      "signature": {
+        "name": "催工鼓",
+        "at": 1,
+        "period": 4,
+        "diceIds": [
+          "ty_enemy_crash",
+          "ty_enemy_drum",
+          "ty_enemy_veil",
+          "ty_enemy_shell"
+        ]
+      },
+      "retreatDamage": 1,
+      "elite": true
+    },
+    {
+      "id": "ty_guard_roll",
+      "name": "点卯灯君",
+      "icon": "将",
+      "hp": 17,
+      "tier": 3,
+      "ring": 2,
+      "diceIds": [
+        "ty_enemy_drum",
+        "ty_enemy_drum",
+        "ty_enemy_wall",
+        "ty_enemy_bash"
+      ],
+      "rewards": [],
+      "signature": {
+        "name": "点到为止",
+        "at": 1,
+        "period": 5,
+        "diceIds": [
+          "ty_enemy_crash",
+          "ty_enemy_drum",
+          "ty_enemy_claw",
+          "ty_enemy_bash",
+          "ty_enemy_wall"
+        ]
+      },
+      "retreatDamage": 2,
+      "elite": true
     }
   ],
   "ghosts": [
@@ -7069,7 +7162,7 @@
           "from": "a1",
           "to": "a10",
           "kind": "gap",
-          "hint": "隔着水，得绕到对岸。",
+          "hint": "对岸有个晒台，水面上没有路。",
           "returnPath": [
             "a9",
             "a10"
@@ -7079,7 +7172,7 @@
           "from": "a3",
           "to": "a12",
           "kind": "door",
-          "hint": "门锁着。去附近找找钥匙。",
+          "hint": "锁上只挂了半只铜铃。",
           "returnPath": [
             "a11",
             "a3",
@@ -7090,7 +7183,7 @@
           "from": "b1",
           "to": "b10",
           "kind": "door",
-          "hint": "门锁着。去附近找找钥匙。",
+          "hint": "门上刻着一枚哨子。",
           "returnPath": [
             "b8",
             "b1",
@@ -7101,7 +7194,7 @@
           "from": "b3",
           "to": "b9",
           "kind": "gap",
-          "hint": "隔着水，得绕到对岸。",
+          "hint": "往下看，滩头就在脚底，得从桥墩绕。",
           "returnPath": [
             "b14",
             "b9"
@@ -7111,7 +7204,7 @@
           "from": "c1",
           "to": "c8",
           "kind": "gap",
-          "hint": "隔着水，得绕到对岸。",
+          "hint": "钟倒挂在对岸，池边只有一截绳头。",
           "returnPath": [
             "c7",
             "c8"
@@ -7121,7 +7214,7 @@
           "from": "c13",
           "to": "c15",
           "kind": "door",
-          "hint": "门锁着。去附近找找钥匙。",
+          "hint": "门上有道木牌形的凹槽。",
           "returnPath": [
             "c20",
             "c21",
@@ -7173,7 +7266,8 @@
           "lootMax": 1,
           "waymark": "浅竹滩",
           "chestTier": "low",
-          "shuffleGroup": "临溪"
+          "shuffleGroup": "临溪",
+          "note": "隔水望见酱字幌。随机遭遇结算后仍看得见。"
         },
         {
           "id": "a2",
@@ -7238,7 +7332,8 @@
                   "count": 1
                 }
               ],
-              "message": "锁上只挂了半只铜铃。还缺另一半。"
+              "message": "铃锁仓缺半只铜铃。过石磨铺，打败渡头茶摊的摇铃灯使就能拿到。",
+              "keyGuard": "a14"
             }
           ],
           "lootRolls": [],
@@ -7329,7 +7424,7 @@
           "col": 3,
           "row": 4,
           "ring": 0,
-          "kind": "enemy",
+          "kind": "empty",
           "links": [
             "a6",
             "a8",
@@ -7337,28 +7432,25 @@
           ],
           "moveCost": 1,
           "doors": [],
-          "lootRolls": [],
-          "lootMax": 0,
-          "refId": "ty_foe_a7",
-          "rewardRolls": [
+          "lootRolls": [
             {
-              "poolId": "ty_get_peachkey",
+              "poolId": "ty_get_ty_tea",
               "chance": 100,
               "max": 1,
               "refresh": true
             },
             {
-              "poolId": "ty_shoes_A",
-              "chance": 100,
+              "poolId": "ty_get_ty_silk",
+              "chance": 60,
               "max": 1,
               "refresh": true
             }
           ],
+          "lootMax": 2,
           "waymark": "灯笼亭",
           "shuffleGroup": "竹径",
-          "enemyVariants": [
-            "ty_wild_bean"
-          ]
+          "chestTier": "low",
+          "spawnChance": 68
         },
         {
           "id": "a8",
@@ -7451,9 +7543,10 @@
             }
           ],
           "lootMax": 2,
-          "waymark": "对岸晒台",
+          "waymark": "晒台 · 酱铺",
           "chestTier": "medium",
-          "shuffleGroup": "山道"
+          "shuffleGroup": "山道",
+          "note": "晒台酱铺。主线购买与本格宝箱独立。"
         },
         {
           "id": "a11",
@@ -7479,7 +7572,8 @@
           ],
           "lootRolls": [],
           "lootMax": 0,
-          "waymark": "小渡 · 撤离"
+          "waymark": "石堤小渡 · 撤离",
+          "note": "酱铺旁的第一处撤离点，放桥可回岔口。"
         },
         {
           "id": "a12",
@@ -7512,7 +7606,8 @@
           "lootMax": 2,
           "waymark": "铃锁仓",
           "chestTier": "high",
-          "shuffleGroup": "山道"
+          "shuffleGroup": "山道",
+          "note": "接引簿只认到达，不靠宝箱抽取。"
         },
         {
           "id": "a13",
@@ -7550,7 +7645,7 @@
           "col": 5,
           "row": 6,
           "ring": 0,
-          "kind": "empty",
+          "kind": "enemy",
           "links": [
             "a13",
             "a4",
@@ -7558,25 +7653,24 @@
           ],
           "moveCost": 1,
           "doors": [],
-          "lootRolls": [
+          "lootRolls": [],
+          "lootMax": 0,
+          "waymark": "渡头茶摊",
+          "refId": "ty_guard_bell",
+          "rewardRolls": [
             {
-              "poolId": "ty_get_ty_tea",
+              "poolId": "ty_get_peachkey",
               "chance": 100,
               "max": 1,
               "refresh": true
             },
             {
-              "poolId": "ty_get_ty_silk",
-              "chance": 60,
+              "poolId": "ty_shoes_A",
+              "chance": 100,
               "max": 1,
               "refresh": true
             }
-          ],
-          "lootMax": 2,
-          "waymark": "渡头茶摊",
-          "chestTier": "low",
-          "shuffleGroup": "竹径",
-          "spawnChance": 68
+          ]
         },
         {
           "id": "a15",
@@ -7859,7 +7953,8 @@
                   "count": 1
                 }
               ],
-              "message": "门上刻着一行小字，听见下班哨才开门。"
+              "message": "哨子库只认下班哨。从红纸坡过悬桥，打败云廊的巡哨灯官。",
+              "keyGuard": "b4"
             }
           ],
           "lootRolls": [
@@ -7938,7 +8033,8 @@
           "lootRolls": [],
           "lootMax": 0,
           "waymark": "悬桥",
-          "shuffleGroup": "驿口"
+          "shuffleGroup": "驿口",
+          "note": "桥上看见桥下滩。向上找哨，向茶社绕下桥。"
         },
         {
           "id": "b4",
@@ -7947,10 +8043,43 @@
           "col": 11,
           "row": 2,
           "ring": 1,
-          "kind": "empty",
+          "kind": "enemy",
           "links": [
             "b3",
             "b5"
+          ],
+          "moveCost": 1,
+          "doors": [],
+          "lootRolls": [],
+          "lootMax": 0,
+          "waymark": "云廊 · 上层",
+          "refId": "ty_guard_whistle",
+          "rewardRolls": [
+            {
+              "poolId": "ty_get_bridgekey",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            },
+            {
+              "poolId": "ty_shoes_B",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            }
+          ]
+        },
+        {
+          "id": "b5",
+          "label": "夜班鼓亭",
+          "name": "夜班鼓亭",
+          "col": 11,
+          "row": 1,
+          "ring": 1,
+          "kind": "empty",
+          "links": [
+            "b4",
+            "b6"
           ],
           "moveCost": 1,
           "doors": [],
@@ -7970,46 +8099,9 @@
             }
           ],
           "lootMax": 2,
-          "waymark": "云廊 · 去鼓亭",
-          "chestTier": "medium",
-          "shuffleGroup": "索桥"
-        },
-        {
-          "id": "b5",
-          "label": "夜班鼓亭",
-          "name": "夜班鼓亭",
-          "col": 11,
-          "row": 1,
-          "ring": 1,
-          "kind": "enemy",
-          "links": [
-            "b4",
-            "b6"
-          ],
-          "moveCost": 1,
-          "doors": [],
-          "lootRolls": [],
-          "lootMax": 0,
-          "refId": "ty_foe_b5",
-          "rewardRolls": [
-            {
-              "poolId": "ty_get_bridgekey",
-              "chance": 100,
-              "max": 1,
-              "refresh": true
-            },
-            {
-              "poolId": "ty_shoes_B",
-              "chance": 100,
-              "max": 1,
-              "refresh": true
-            }
-          ],
           "waymark": "夜班鼓亭",
-          "shuffleGroup": "风口",
-          "enemyVariants": [
-            "ty_wild_stamp"
-          ]
+          "shuffleGroup": "巡哨",
+          "chestTier": "medium"
         },
         {
           "id": "b6",
@@ -8042,7 +8134,7 @@
           "lootMax": 2,
           "waymark": "晨茶桌",
           "chestTier": "low",
-          "shuffleGroup": "索桥",
+          "shuffleGroup": "巡哨",
           "spawnChance": 58
         },
         {
@@ -8063,7 +8155,7 @@
           "lootMax": 0,
           "eventPoolId": "ty_at_b7",
           "waymark": "风洞",
-          "shuffleGroup": "风口"
+          "shuffleGroup": "巡哨"
         },
         {
           "id": "b8",
@@ -8131,7 +8223,8 @@
           "lootMax": 2,
           "waymark": "桥下滩",
           "chestTier": "high",
-          "shuffleGroup": "风口"
+          "shuffleGroup": "风口",
+          "note": "搜出绳梯，落梯后可捞锅盖。"
         },
         {
           "id": "b10",
@@ -8164,7 +8257,8 @@
           "pocket": true,
           "waymark": "哨子库",
           "chestTier": "high",
-          "shuffleGroup": "风口"
+          "shuffleGroup": "风口",
+          "note": "拿哨开库门，与桥下共用一只锅盖。"
         },
         {
           "id": "b11",
@@ -8309,7 +8403,8 @@
           "kind": "event",
           "links": [
             "b9",
-            "b16"
+            "b16",
+            "b23"
           ],
           "moveCost": 1,
           "doors": [],
@@ -8533,6 +8628,24 @@
           "lootRolls": [],
           "lootMax": 0,
           "waymark": "天梯口 · 撤离"
+        },
+        {
+          "id": "b23",
+          "label": "伞下渡",
+          "name": "伞下渡",
+          "col": 10,
+          "row": 5,
+          "ring": 1,
+          "kind": "extract",
+          "links": [
+            "b15"
+          ],
+          "moveCost": 1,
+          "doors": [],
+          "lootRolls": [],
+          "lootMax": 0,
+          "waymark": "伞下渡 · 撤离",
+          "note": "桥下滩经风口撤离，拿到锅盖不用原路上桥。"
         },
         {
           "id": "c0",
@@ -8767,7 +8880,8 @@
           "lootMax": 2,
           "chestTier": "medium",
           "shuffleGroup": "后殿",
-          "spawnChance": 68
+          "spawnChance": 68,
+          "waymark": "扫叶处"
         },
         {
           "id": "c8",
@@ -8810,7 +8924,8 @@
           "lootMax": 2,
           "waymark": "倒悬钟",
           "chestTier": "high",
-          "shuffleGroup": "后殿"
+          "shuffleGroup": "后殿",
+          "note": "搜出悬梯并放下，倒悬钟归位。"
         },
         {
           "id": "c9",
@@ -8908,7 +9023,8 @@
           "doors": [],
           "lootRolls": [],
           "lootMax": 0,
-          "waymark": "观礼席 · 撤离"
+          "waymark": "观礼席 · 撤离",
+          "note": "最后整备，退回与挑战都可行。"
         },
         {
           "id": "c13",
@@ -8935,7 +9051,8 @@
                   "count": 1
                 }
               ],
-              "message": "门上有一道凹槽，正好能放一块点名木牌。"
+              "message": "天字内院缺一块点名木牌。隔壁借剑台的点卯灯君收着它。",
+              "keyGuard": "c16"
             }
           ],
           "lootRolls": [],
@@ -9015,7 +9132,8 @@
           "pocket": true,
           "waymark": "天字内院",
           "chestTier": "high",
-          "shuffleGroup": "后殿"
+          "shuffleGroup": "后殿",
+          "note": "内院的第三副碗筷。"
         },
         {
           "id": "c16",
@@ -9024,7 +9142,7 @@
           "col": 21,
           "row": 6,
           "ring": 2,
-          "kind": "empty",
+          "kind": "enemy",
           "links": [
             "c13",
             "c17",
@@ -9032,32 +9150,30 @@
           ],
           "moveCost": 1,
           "doors": [],
-          "lootRolls": [
-            {
-              "poolId": "ty_weapon_C",
-              "chance": 100,
-              "max": 1,
-              "refresh": true
-            },
-            {
-              "poolId": "ty_get_ty_moon",
-              "chance": 100,
-              "max": 1,
-              "refresh": true
-            },
-            {
-              "poolId": "ty_get_ty_local_mirror",
-              "chance": 100,
-              "max": 1,
-              "refresh": true,
-              "rotating": true
-            }
-          ],
-          "lootMax": 3,
+          "lootRolls": [],
+          "lootMax": 0,
           "waymark": "借剑台",
-          "chestTier": "high",
-          "shuffleGroup": "月台",
-          "spawnChance": 84
+          "refId": "ty_guard_roll",
+          "rewardRolls": [
+            {
+              "poolId": "ty_get_courtkey",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            },
+            {
+              "poolId": "ty_trinket_C",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            },
+            {
+              "poolId": "ty_get_ty_star",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            }
+          ]
         },
         {
           "id": "c17",
@@ -9077,7 +9193,7 @@
           "lootMax": 0,
           "eventPoolId": "ty_at_c17",
           "waymark": "打盹廊",
-          "shuffleGroup": "后殿"
+          "shuffleGroup": "点卯"
         },
         {
           "id": "c18",
@@ -9111,7 +9227,7 @@
           "lootMax": 2,
           "waymark": "武库",
           "chestTier": "high",
-          "shuffleGroup": "后殿",
+          "shuffleGroup": "点卯",
           "spawnChance": 75
         },
         {
@@ -9121,41 +9237,39 @@
           "col": 19,
           "row": 7,
           "ring": 2,
-          "kind": "enemy",
+          "kind": "empty",
           "links": [
             "c18",
             "c20"
           ],
           "moveCost": 1,
           "doors": [],
-          "lootRolls": [],
-          "lootMax": 0,
-          "refId": "ty_foe_c19",
-          "rewardRolls": [
+          "lootRolls": [
             {
-              "poolId": "ty_get_courtkey",
+              "poolId": "ty_weapon_C",
               "chance": 100,
               "max": 1,
               "refresh": true
             },
             {
-              "poolId": "ty_trinket_C",
+              "poolId": "ty_get_ty_moon",
               "chance": 100,
               "max": 1,
               "refresh": true
             },
             {
-              "poolId": "ty_get_ty_star",
+              "poolId": "ty_get_ty_local_mirror",
               "chance": 100,
               "max": 1,
-              "refresh": true
+              "refresh": true,
+              "rotating": true
             }
           ],
+          "lootMax": 3,
           "waymark": "点名处",
-          "shuffleGroup": "后殿",
-          "enemyVariants": [
-            "ty_wild_seal"
-          ]
+          "shuffleGroup": "点卯",
+          "chestTier": "high",
+          "spawnChance": 84
         },
         {
           "id": "c20",
@@ -9200,7 +9314,7 @@
           "lootMax": 0,
           "eventPoolId": "ty_at_c21",
           "waymark": "东角门",
-          "shuffleGroup": "后殿"
+          "shuffleGroup": "点卯"
         },
         {
           "id": "c22",
@@ -9256,9 +9370,10 @@
           "doors": [],
           "lootRolls": [],
           "lootMax": 0,
-          "sign": "最后一程。把行装和胜果一起带回桃溪。",
+          "sign": "归乡门。再走一步就是家。",
           "pocket": true,
-          "waymark": "归乡门 · 撤离"
+          "waymark": "归乡门 · 撤离",
+          "note": "击败白虎后一步撤离。"
         }
       ],
       "rareAttackLimit": 4,
@@ -9275,7 +9390,609 @@
           "cost": 28,
           "count": 4
         }
-      ]
+      ],
+      "mainStory": {
+        "chapters": [
+          "桃溪 · 早饭飞了",
+          "云桥 · 锅盖会说话",
+          "灵台 · 今天准时下工"
+        ],
+        "lidItem": "ty_story_lid",
+        "errandRivals": [
+          {
+            "from": "ty_foe_a17",
+            "to": "ty_wild_bean"
+          },
+          {
+            "from": "ty_wild_drift",
+            "to": "ty_foe_a7"
+          }
+        ],
+        "sites": {
+          "bank": "a1",
+          "shop": "a10",
+          "ferry": "a11",
+          "fork": "a3",
+          "store": "a12",
+          "tea": "a14",
+          "alley": "a22",
+          "lantern": "a7",
+          "lion": "a19",
+          "kite": "b1",
+          "depot": "b10",
+          "bridge": "b3",
+          "shoal": "b9",
+          "pier": "b8",
+          "creek": "b23",
+          "crane": "b21",
+          "pool": "c1",
+          "bell": "c8",
+          "room": "c13",
+          "court": "c15",
+          "stand": "c12",
+          "tiger": "c22",
+          "home": "c23"
+        },
+        "paths": {
+          "errand": [
+            "a0",
+            "a1",
+            "a2",
+            "a3",
+            "a4",
+            "a5",
+            "a6",
+            "a7",
+            "a8",
+            "a9",
+            "a10",
+            "a11"
+          ],
+          "bamboo": [
+            "a5",
+            "a6",
+            "a7",
+            "a14",
+            "a22"
+          ],
+          "upper": [
+            "b3",
+            "b4",
+            "b5",
+            "b6",
+            "b7",
+            "b8"
+          ],
+          "lower": [
+            "b3",
+            "b11",
+            "b12",
+            "b13",
+            "b14",
+            "b9",
+            "b15",
+            "b23"
+          ],
+          "clock": [
+            "c1",
+            "c2",
+            "c3",
+            "c4",
+            "c5",
+            "c6",
+            "c7",
+            "c8",
+            "c9"
+          ],
+          "kitchen": [
+            "c13",
+            "c16",
+            "c17",
+            "c18",
+            "c19",
+            "c20",
+            "c21"
+          ]
+        },
+        "signs": [
+          {
+            "task": "ledger",
+            "at": "a3",
+            "next": "a4",
+            "mark": "铃"
+          },
+          {
+            "task": "ledger",
+            "at": "a4",
+            "next": "a14",
+            "mark": "铃"
+          },
+          {
+            "task": "lion",
+            "at": "a4",
+            "next": "a5",
+            "mark": "关"
+          },
+          {
+            "task": "lion",
+            "at": "a6",
+            "next": "a17",
+            "mark": "关"
+          },
+          {
+            "task": "lion",
+            "at": "a18",
+            "next": "a19",
+            "mark": "关"
+          },
+          {
+            "task": "bridge",
+            "at": "b1",
+            "next": "b2",
+            "mark": "桥"
+          },
+          {
+            "task": "lid",
+            "at": "b3",
+            "next": "b4",
+            "mark": "哨"
+          },
+          {
+            "task": "lid",
+            "at": "b3",
+            "next": "b11",
+            "mark": "捞"
+          },
+          {
+            "task": "lid",
+            "at": "b11",
+            "next": "b12",
+            "mark": "捞"
+          },
+          {
+            "task": "lid",
+            "at": "b13",
+            "next": "b14",
+            "mark": "捞"
+          },
+          {
+            "task": "deliver",
+            "at": "b9",
+            "next": "b15",
+            "mark": "渡"
+          },
+          {
+            "task": "deliver",
+            "at": "b15",
+            "next": "b23",
+            "mark": "渡"
+          },
+          {
+            "task": "deliver",
+            "at": "b1",
+            "next": "b8",
+            "mark": "渡"
+          },
+          {
+            "task": "crane",
+            "at": "b1",
+            "next": "b2",
+            "mark": "关"
+          },
+          {
+            "task": "crane",
+            "at": "b3",
+            "next": "b11",
+            "mark": "关"
+          },
+          {
+            "task": "crane",
+            "at": "b11",
+            "next": "b17",
+            "mark": "关"
+          },
+          {
+            "task": "crane",
+            "at": "b19",
+            "next": "b21",
+            "mark": "关"
+          },
+          {
+            "task": "clock",
+            "at": "c3",
+            "next": "c4",
+            "mark": "钟"
+          },
+          {
+            "task": "clock",
+            "at": "c5",
+            "next": "c6",
+            "mark": "钟"
+          },
+          {
+            "task": "tiger",
+            "at": "c3",
+            "next": "c14",
+            "mark": "虎"
+          },
+          {
+            "task": "tiger",
+            "at": "c13",
+            "next": "c12",
+            "mark": "虎"
+          },
+          {
+            "task": "tiger",
+            "at": "c12",
+            "next": "c22",
+            "mark": "虎"
+          },
+          {
+            "task": "seat",
+            "at": "c13",
+            "next": "c16",
+            "mark": "席"
+          },
+          {
+            "task": "home",
+            "at": "c22",
+            "next": "c23",
+            "mark": "渡"
+          }
+        ],
+        "tasks": [
+          {
+            "id": "soy",
+            "title": "快去买酱油！",
+            "goal": "绕到对岸晒台，买一壶酱油，平安带回家。",
+            "record": "交完差，锅却飞升了。",
+            "reward": {
+              "materials": 6,
+              "grade": 1,
+              "count": 1
+            }
+          },
+          {
+            "id": "chest",
+            "title": "箱子里有酱油吗",
+            "goal": "遇上宝箱就搜一次。命中搜集面越多，品质越高。",
+            "record": "开过一只宝箱。",
+            "reward": {
+              "materials": 1,
+              "grade": 0,
+              "count": 0
+            }
+          },
+          {
+            "id": "pass",
+            "title": "借过，家里还开着火",
+            "goal": "打赢普通对手，或撤退后回来，投移动骰绕开。",
+            "record": "过了第一道拦阻。",
+            "reward": {
+              "materials": 2,
+              "grade": 0,
+              "count": 0
+            }
+          },
+          {
+            "id": "wear",
+            "title": "放在包里可不算穿了",
+            "goal": "点行囊里的装备，穿上试试。",
+            "record": "穿上了第一件装备。",
+            "reward": {
+              "materials": 1,
+              "grade": 0,
+              "count": 0
+            }
+          },
+          {
+            "id": "event",
+            "title": "问路问出一桩闲事",
+            "goal": "在奇遇里做一次选择，检定失手也算。",
+            "record": "书桌的见闻里多了一段故事。",
+            "reward": {
+              "materials": 1,
+              "grade": 0,
+              "count": 0
+            }
+          },
+          {
+            "id": "ferry",
+            "title": "下回可不走这么远了",
+            "goal": "从石堤小渡这头放下通往铃锁岔口的吊桥。",
+            "record": "下趟从岔口就能直达渡口。",
+            "reward": {
+              "materials": 2,
+              "grade": 0,
+              "count": 0
+            }
+          },
+          {
+            "id": "seal",
+            "title": "我怎么还在地上",
+            "goal": "飞升帖角上有枚铜铃印。去桃溪找一样的锁。",
+            "record": "铃锁岔口的锁正缺半只铃。",
+            "reward": {
+              "materials": 2,
+              "grade": 0,
+              "count": 0
+            }
+          },
+          {
+            "id": "pack",
+            "title": "这回带上家伙",
+            "goal": "从储物箱取出一件装备，放进随身背包带进地图。",
+            "record": "出门记得带家伙，进图记得穿。",
+            "reward": {
+              "materials": 1,
+              "grade": 0,
+              "count": 0
+            }
+          },
+          {
+            "id": "ledger",
+            "title": "半只铜铃也能响",
+            "goal": "去渡头茶摊打败摇铃灯使，回铃锁岔口开仓查接引簿。",
+            "record": "接引簿上写着「绝世□仙，送往云桥」。",
+            "reward": {
+              "materials": 4,
+              "grade": 1,
+              "count": 1
+            }
+          },
+          {
+            "id": "art",
+            "title": "临出门，学一手",
+            "goal": "在稻草人处提升心法容量，装上一门心法。",
+            "record": "学会了一门心法。",
+            "reward": {
+              "materials": 2,
+              "grade": 0,
+              "count": 0
+            }
+          },
+          {
+            "id": "lion",
+            "title": "家属也得过山门",
+            "goal": "从山门前渡走进石狮口，击败石狮门卫。",
+            "record": "石狮朝桥上喊「放行！锅的家属！」",
+            "reward": {
+              "materials": 6,
+              "grade": 1,
+              "count": 1
+            }
+          },
+          {
+            "id": "bridge",
+            "title": "桥下有人喊烫",
+            "goal": "从云桥驿出发，走到悬桥，听听桥下的动静。",
+            "record": "锅盖从纸鸢上颠了下去。",
+            "reward": {
+              "materials": 3,
+              "grade": 0,
+              "count": 0
+            }
+          },
+          {
+            "id": "lid",
+            "title": "捞，还是领",
+            "goal": "去桥下滩放绳梯捞锅盖，或打败云廊的巡哨灯官，回风筝铺开库。",
+            "record": "咣咣，咣——是婶婶叫我吃饭的暗号。",
+            "reward": {
+              "materials": 4,
+              "grade": 0,
+              "count": 0
+            }
+          },
+          {
+            "id": "deliver",
+            "title": "给锅盖腾个地儿",
+            "goal": "让锅盖留在行囊里，从任一渡口平安带回家。",
+            "record": "拿锅盖一对，原来是「绝世煎仙」。",
+            "reward": {
+              "materials": 7,
+              "grade": 2,
+              "count": 1
+            }
+          },
+          {
+            "id": "grade",
+            "title": "工欲善其事",
+            "goal": "穿上一件二阶或以上装备。搜来的、打来的、升阶的都行。",
+            "record": "穿过二阶或以上的装备。",
+            "reward": {
+              "materials": 3,
+              "grade": 0,
+              "count": 0
+            }
+          },
+          {
+            "id": "crane",
+            "title": "一口锅，两张票",
+            "goal": "从云桥亭前往验票楼，击败验票仙鹤。",
+            "record": "回程票背面有字「接我下工，别让婶婶等。」",
+            "reward": {
+              "materials": 8,
+              "grade": 2,
+              "count": 1
+            }
+          },
+          {
+            "id": "clock",
+            "title": "这口钟只响过开饭",
+            "goal": "放生池对面有口倒悬钟。想办法让它也能敲下工。",
+            "record": "悬梯落地，钟摆归位。铁锅终于能下工了。",
+            "reward": {
+              "materials": 5,
+              "grade": 3,
+              "count": 1
+            }
+          },
+          {
+            "id": "seat",
+            "title": "加双筷子",
+            "goal": "在借剑台打败点卯灯君，回值房开天字内院，替锅留个座。",
+            "record": "桌边多摆了一只碗。",
+            "reward": {
+              "materials": 5,
+              "grade": 3,
+              "count": 1
+            }
+          },
+          {
+            "id": "tiger",
+            "title": "还有最后一桌",
+            "goal": "准备妥当，从观礼席走进白虎座，战胜白虎将军。",
+            "record": "最后一桌的客人是婶婶和我。",
+            "reward": {
+              "materials": 8,
+              "grade": 0,
+              "count": 0
+            }
+          },
+          {
+            "id": "home",
+            "title": "趁热，回家",
+            "goal": "带上铁锅，在打赢白虎的这一趟成功撤离。",
+            "record": "剑仙和煎仙都回家了。",
+            "reward": {
+              "materials": 12,
+              "grade": 3,
+              "count": 2
+            }
+          }
+        ],
+        "scenes": [
+          {
+            "id": "errand",
+            "title": "快去买酱油！",
+            "art": "jug",
+            "line": "婶婶一脚把你踢出家门，紧跟着飞来一只空壶和两枚铜钱。",
+            "reply": "「快去桃溪打壶酱油！蛋都下锅了！」",
+            "next": "这就去"
+          },
+          {
+            "id": "buy",
+            "title": "壶满了",
+            "art": "jug",
+            "line": "掌柜收下两枚铜钱，舀了满满一壶。",
+            "reply": "「壶上给你留个记号。摔了回来找我，免费续！」",
+            "next": "去石堤小渡"
+          },
+          {
+            "id": "ascend",
+            "title": "我家的锅先飞升了",
+            "art": "flying",
+            "line": "婶婶沿锅边淋了一圈酱油。仙乐响起，你闭眼、挺胸、踮脚。",
+            "reply": "一睁眼，你还在灶前。两只荷包蛋连锅飞了。",
+            "next": "我呢？"
+          },
+          {
+            "id": "invite",
+            "title": "今日得道一位",
+            "art": "letter",
+            "line": "烫金帖子飘落，上头印着半圈油，角上盖着一枚铜铃章。",
+            "reply": "婶婶把锅铲塞给你。「你先去把早饭追回来。」",
+            "next": "去追早饭"
+          },
+          {
+            "id": "ledger",
+            "title": "铃锁仓的接引簿",
+            "art": "ledger",
+            "line": "「桃源小筑，绝世□仙，送往云桥。」中间那个字被油晕开了。",
+            "reply": "「绝世剑仙？好哇，连我的名号也一锅端了！」",
+            "next": "找石狮问问"
+          },
+          {
+            "id": "lion",
+            "title": "山门放行",
+            "art": "gate",
+            "line": "石狮瞧了瞧你的锅铲，扯开嗓门。",
+            "reply": "「放行！那口锅的家属来啦！」",
+            "next": "去云桥"
+          },
+          {
+            "id": "bridge",
+            "title": "咣咣，咣——",
+            "art": "bridge",
+            "line": "纸鸢一颠，锅盖掉到了桥下。卖茶的指指下游。",
+            "reply": "「从茶社绕下去捞吧。要是纸人捡了，就得凭下班哨去库里领。」",
+            "next": "我去瞧瞧"
+          },
+          {
+            "id": "lid",
+            "title": "锅盖会说话",
+            "art": "lid",
+            "line": "锅盖敲了两短一长，跟婶婶平时喊你吃饭一个调。",
+            "reply": "它敲敲行囊。得给它腾一格。",
+            "next": "收进行囊"
+          },
+          {
+            "id": "reveal",
+            "title": "绝世煎仙",
+            "art": "seal",
+            "line": "婶婶把锅盖往帖子上一扣。两半油印拼在一起，分明是个「煎」字。",
+            "reply": "「它煎了十几年鸡蛋，凭本事上的榜。」",
+            "next": "那它想回家吗？"
+          },
+          {
+            "id": "crane",
+            "title": "一口锅，两张票",
+            "art": "ticket",
+            "line": "仙鹤摸出第二张票。背面歪歪扭扭地烙着一枚锅底印。",
+            "reply": "「接我下工，别让婶婶等。」",
+            "next": "去灵台接它"
+          },
+          {
+            "id": "clock",
+            "title": "当——下工啦！",
+            "art": "bell",
+            "line": "悬梯落地，倒挂的钟摆归位。钟声一响，整座天宫都开始收碗。",
+            "reply": "白虎将军在远处喊「等等！还剩最后一桌！」",
+            "next": "去看看"
+          },
+          {
+            "id": "seat",
+            "title": "加双筷子",
+            "art": "bowl",
+            "line": "长桌尽头压着一张没用过的席卡，写着「掌勺的」。",
+            "reply": "天天给别人做饭，它自己怎么没座儿？",
+            "next": "替它摆上碗筷"
+          },
+          {
+            "id": "tiger",
+            "title": "还有最后一桌",
+            "art": "ticket",
+            "line": "白虎将军把名单翻过来。上面只有两个名字，婶婶和你。",
+            "reply": "铁锅一直给你们留着早饭。将军恭恭敬敬递来两双筷子。",
+            "next": "带锅撤离"
+          },
+          {
+            "id": "clouds",
+            "title": "一剑开天！",
+            "art": "steam",
+            "line": "小剑仙抬手一挥，云雾向两边分开。",
+            "reply": "锅盖揭开了。热气腾了满屋，一只蛋熟透，一只蛋溏心。",
+            "next": "开饭！"
+          },
+          {
+            "id": "home",
+            "title": "趁热，回家",
+            "art": "eggs",
+            "line": "「我是绝世剑仙，它是绝世煎仙。」",
+            "reply": "婶婶把筷子一搁。「那烦请二位仙家，商量一下谁洗碗。」",
+            "next": "吃完再说"
+          },
+          {
+            "id": "extra",
+            "title": "掌勺的，也请坐",
+            "art": "table",
+            "line": "桌边多摆着第三只碗。铁锅朝碗里轻轻磕了个蛋。",
+            "reply": "一家人到齐了。",
+            "next": "一起吃吧"
+          }
+        ]
+      }
     }
   ],
   "diceColors": [
@@ -15406,7 +16123,10 @@
       "ty_wild_lantern": "art/character/taoyuan-extra/lantern.png",
       "ty_wild_chisel": "art/character/taoyuan-extra/mouse.png",
       "ty_wild_scribe": "art/character/taoyuan-extra/crane.png",
-      "ty_wild_seal": "art/character/taoyuan-extra/guardian.png"
+      "ty_wild_seal": "art/character/taoyuan-extra/guardian.png",
+      "ty_guard_bell": "art/character/taoyuan-extra/lantern.png",
+      "ty_guard_whistle": "art/character/taoyuan-extra/lantern.png",
+      "ty_guard_roll": "art/character/taoyuan-extra/lantern.png"
     }
   },
   "styles": [

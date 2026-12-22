@@ -1,4 +1,6 @@
 import '../styles/desk.css';
+import { missionDesk, missionCount } from './story';
+import { storyMap } from '../story';
 import { RINGS, UPGRADE_DEFS, activeMap } from '../config';
 import { eventPlaceLabel, eventPlaces } from '../encounters';
 import { G } from '../state';
@@ -55,7 +57,7 @@ function tasks({all,watched,serials}:ReturnType<typeof journalEntries>) {
     list.push({
       icon:'dice/jade-move', name:`走遍${area}`, done:complete, tally:`${n} / ${total} 格`,
       detail:complete?`已走过${area}的全部地块。`:`还有 ${total-n} 格没走过，可以分几趟探索。`,
-      link:['ring',ring,n?'看足迹':`去${area}`],
+      link:['ring',ring,`去${area}`],
     });
   }
   if(all.length){
@@ -77,6 +79,8 @@ function tasks({all,watched,serials}:ReturnType<typeof journalEntries>) {
       link:['camp-tab','journal','看见闻'],
     });
   }
+  // 同一次奇遇、同一关主在主线中只列一次，旧记录仍能从已完成页查到。
+  if(storyMap())return list.filter(t=>t.done||!['初次下山','平安归来','初逢奇遇'].includes(t.name)&&!t.name.startsWith('通往'));
   return list;
 }
 
@@ -93,11 +97,17 @@ export function deskContent(page:Page){
   const done=list.filter(t=>t.done).length;
   const tab=(key:Page,label:string,count?:number)=>
     `<button data-act="camp-tab" data-val="${key}" aria-pressed="${page===key}">${label}${count==null?'':` <span>${count}</span>`}</button>`;
+  const hasPlot=!!storyMap();
   const tabs=`<div class="desk-tabs" role="group" aria-label="书桌">
-    ${tab('desk','当前任务',list.length-done)}${tab('done','已完成',done)}
+    ${tab('desk','当前任务',hasPlot?missionCount(false):list.length-done)}${tab('done','已完成',hasPlot?missionCount(true):done)}
     ${stories.all.length?tab('journal','见闻'):''}</div>`;
   if(page==='journal' && stories.all.length)return tabs+journalContent(stories);
   const rows=list.filter(t=>t.done===(page==='done')).map(entry).join('');
-  return tabs+(rows?`<ul class="desk-tasks">${rows}</ul>`:
+  const quests=missionDesk(page==='done');
+  if(hasPlot&&rows){
+    const history=page==='done';
+    return tabs+quests+`<details class="desk-long" ${G.save.runs&&!history?'open':''}><summary>${history?'过往足迹':'修行与探索'} · ${history?done:list.length-done}</summary><ul class="desk-tasks">${rows}</ul></details>`;
+  }
+  return tabs+quests+(rows?`<ul class="desk-tasks">${rows}</ul>`:quests?'':
     `<p class="desk-empty">${artImg('tiles/01-blossom')}${page==='done'?'还没有完成的任务。完成后会自动记在这里。':'当前任务都已完成。'}</p>`);
 }

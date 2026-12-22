@@ -13,7 +13,7 @@ export interface ConfigIssue {
 
 const EFFECTS = ['heal', 'mana', 'loot', 'material', 'damage', 'nothing'];
 const KINDS = ['start', 'empty', 'enemy', 'ghost', 'event', 'gate', 'extract'];
-const ITEM_KINDS = ['equipment', 'material', 'consumable'];
+const ITEM_KINDS = ['equipment', 'material', 'consumable', 'quest'];
 const SLOTS = ['weapon', 'armor', 'shoes', 'trinket', 'backpack'];
 const FACE_KINDS = ['attack', 'defense', 'move', 'search', 'heal', 'crit', 'energy', 'critUp', 'poison', 'seal', 'star'];
 const DICE_TYPES = ['attack', 'defense', 'move', 'search'];

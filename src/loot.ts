@@ -1,5 +1,5 @@
 import { ITEM_MAP, LOOT_POOL_MAP, RINGS, activeMap } from './config';
-import { G, exhaustedLootKeys, exploredIds, markLootExhausted } from './state';
+import { G, hasKey, lockFor, exhaustedLootKeys, exploredIds, markLootExhausted } from './state';
 import type { MapTileDef } from './data/types';
 import { chestCap, defaultTier, qualityId, regionalItem } from './data/chestRules';
 import type { BoardChest, BoardLootItem, BoardTile, LootPoolEntry, TileLootRoll } from './types';
@@ -45,8 +45,9 @@ export function victoryDrops(fixed:string[],rolls:TileLootRoll[]=[]){
   for(const r of rolls){
     if(Math.random()*100 < r.chance) ids.push(...takePool(r.poolId));
   }
-  return ids.map(id=>{
+  return ids.flatMap(id=>{
     const replacement=ITEM_MAP[id]?.afterUnlock;
+    if(lockFor(id))return hasKey(id)?(replacement?[replacement]:[]):[id];
     if(!replacement)return id;
     const doors=G.run.doors.filter(d=>d.cost.some(x=>x.id===id));
     return doors.length&&doors.every(d=>d.opened)?replacement:id;

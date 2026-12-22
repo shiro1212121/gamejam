@@ -1,6 +1,6 @@
 export type Rarity = 'common' | 'rare' | 'epic';
 /** consumable = 搜到即生效的消耗品（灵力丹），不占背包 */
-export type ItemKind = 'equipment' | 'material' | 'consumable';
+export type ItemKind = 'equipment' | 'material' | 'consumable' | 'quest';
 export type EquipSlot = 'weapon' | 'armor' | 'shoes' | 'trinket' | 'backpack';
 
 /** 骰面图标类型。null / 空面 = 什么都没有 */
@@ -156,6 +156,7 @@ export interface SignatureDef {
 }
 
 export interface EnemyDef {
+  elite?: boolean;
   signature?: SignatureDef;
   id: string;
   name: string;
@@ -331,6 +332,7 @@ export interface RingDef {
 }
 
 export interface SaveData {
+  story: import('./data/story').StorySave;
   version: number;
   /** 跨局持久化的已探索地块：地图 id → 配置态格子 id 列表 */
   exploredTiles: Record<string, string[]>;
@@ -342,6 +344,8 @@ export interface SaveData {
   exhaustedLoot: Record<string, string[]>;
   /** 已开启过的门跨局永久保留：地图 id → 门的稳定 key（`<host>><to>`）列表 */
   openedDoors: Record<string, string[]>;
+  /** 地图 → 获得过的专属钥匙。已开启的门保留钥匙图鉴。 */
+  keyring: Record<string, string[]>;
   /** 已通过搜集发现的暗门跨局永久保留：地图 id → 门的稳定 key 列表 */
   discoveredDoors: Record<string, string[]>;
   materials: number;
@@ -382,6 +386,7 @@ export type DeathCause = 'combat' | 'starve' | 'event';
 export interface BagNotice { missing: string[]; }
 
 export interface RunState {
+  story?: import('./data/story').StoryRun;
   active: boolean;
   /** 本局所用地图的 id（已探索记录按地图分开存） */
   mapId: string;
@@ -468,6 +473,7 @@ export interface CollectionGain {
 }
 
 export interface ResultReport {
+  storyLine?: string;
   collection?: CollectionGain[];
   brought:number; lost:number; materials:number; bossRing:number;
   stock?: Record<string,number>;

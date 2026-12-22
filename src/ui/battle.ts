@@ -1,6 +1,6 @@
 import { play as sound } from '../presentation/audio';
 import { BASE, ITEM_MAP } from '../config';
-import { G } from '../state';
+import { G, hasKey, mapLocks } from '../state';
 import { previewCombatRoll } from '../combat';
 import { defenseDetail } from './defense';
 import { trainingLabel } from '../progression';
@@ -50,6 +50,8 @@ function header(s:CombatState,b:Beat){
   const r=G.run,v=visibleFrame(s,b),t=choosing?undefined:s.report;
   const turn=t?.turn||s.turn;
   const next=signatureTurn(s);
+  const key=b.phase==='choose'&&turn===1&&mapLocks.find(l=>l.guard?.id===r.board[r.cur]?.defId&&!hasKey(l.id));
+  const carrier=key?'持有'+ITEM_MAP[key.id].name:'';
   const special=t?t.signature:next===s.turn?s.signature?.name:next===s.turn+1?'下轮 '+s.signature?.name:'';
   const en=b.phase==='follow'&&t?t.before.energy:s.energy;
   const risk=!s.over&&r.mana<=0&&b.phase==='choose'?`<span class="duel-risk">行动${actionPrice(0)}</span>`:'';
@@ -58,7 +60,7 @@ function header(s:CombatState,b:Beat){
       <div>${artImg('hud/spirit')}${r.mana}/${r.maxMana}${en?' · 蓄能 '+en+'/5':''}${risk}</div>
     </div>
     ${fighter(s.enemyName,t?.foe.length??s.pending?.foe.length??s.enemyDice.length,v?.foeHp??s.enemyHp,s.enemyMaxHp,v?.foeGuard||0,v?.foeSpent||0,true)}
-    ${special&&!s.over?`<span class="enemy-move">${esc(special)}</span>`:''}`;
+    ${(special||carrier)&&!s.over?`<span class="enemy-move">${esc([carrier,special].filter(Boolean).join(' · '))}</span>`:''}`;
 }
 function hitResult(a:Impact) {
   if(!a.acted||!a.raw)return '';

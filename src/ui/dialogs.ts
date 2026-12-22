@@ -1,22 +1,25 @@
+import { storyResult } from './story';
+import { bypassWarning } from '../story';
 import { BASE, DICE_MAP, EVENT_MAP, ITEM_MAP, LOOT_POOL_MAP, RINGS, SLOT_LABEL, STYLE_MAP } from '../config';
 import { checkChance, costProblem, eventPlaceLabel, followsChoice, nextChapter, recap } from '../encounters';
 import { trailReceipt } from '../trails';
 import { gradeName, stockSummary } from '../progression';
 import { doorCostLabel, locationLabel } from '../board';
-import { G, hasDoorCost } from '../state';
+import { G, lockFor, hasDoorCost } from '../state';
 import { actionPrice, artImg, emblem, esc, itemSummary } from './shared';
 import { resourceFace, settled } from './dice';
 import type { BoardDoor, DeathCause, EventDef, EventOption, FleeCheckState, ResultReport } from '../types';
 
 export function doorContent(d:BoardDoor){
   const r=G.run,other=r.board[d.hostId===r.cur?d.toId:d.hostId];
-  const ok=hasDoorCost(d.cost),secret=d.kind==='secret';
+  const ok=hasDoorCost(d.cost),secret=d.kind==='secret',key=d.cost.some(c=>lockFor(c.id));
   return `<div class="dialog-head">${artImg('props/gate')}<div><small>通往${esc(locationLabel(other))}</small>
       <h2>${secret?'发现暗门':'前方有门'}</h2></div></div>
-    <p class="quote">${esc(d.message)}</p><p>开启条件 <b>${esc(doorCostLabel(d.cost))}</b></p>
+    <p class="quote">${esc(ok&&key?'钥匙已收入钥匙库。':d.message)}</p>
+    <p>${key?(ok?'已持有':'缺少钥匙'):'开启条件'} <b>${esc(key?ITEM_MAP[d.cost[0].id].name:doorCostLabel(d.cost))}</b></p>
     <small>开启后永久通行。${r.pendingMp?'本次移动力保留，开门后再选方向。':''}</small>
     <div class="row end"><button class="btn" data-act="close">先离开</button>
-    <button class="btn primary" data-act="door-open" data-val="${esc(d.key)}" ${ok?'':'disabled'}>${ok?'开门':'材料不足'}</button></div>`;
+    <button class="btn primary" data-act="door-open" data-val="${esc(d.key)}" ${ok?'':'disabled'}>${ok?'开门':key?'未获钥匙':'材料不足'}</button></div>`;
 }
 function restoreText(label:string,value:number,room:number){
   if(room<=0)return label+'已满';
@@ -69,6 +72,7 @@ export function fleeContent(s:FleeCheckState,name:string){
   const title=s.resolved?(s.success?'绕行成功':'绕行失败'):`绕开${esc(name)}`;
   return `<div class="dialog-head">${artImg('dice/jade-move')}<div>${s.resolved?`<small>${esc(name)}</small>`:''}<h2>${title}</h2></div></div>
     <div class="quote"><b>需要 ${s.need} 移动力</b>${s.resolved?` · 实得 <b>${s.total}</b><div class="escape-dice">${s.roll.map(d=>settled(resourceFace(d))).join('')}</div>`:` · 限投一次 · ${actionPrice(BASE.manaCostMove)}`}</div>
+    ${!s.resolved&&bypassWarning()?`<p class="quest-clue">${esc(bypassWarning())}</p>`:''}
     <div class="row end">${s.resolved?(s.success?'<button class="btn primary" data-act="flee-continue">继续前进</button>':'<button class="btn danger" data-act="flee-fight">被迫迎战</button>'):
       `<button class="btn" data-act="flee-fight">直接迎战</button>
        <button class="btn primary" data-act="flee-roll">投骰绕行</button>`}</div>`;
@@ -103,6 +107,7 @@ export function resultContent(outcome:'success'|'dead',s:ResultReport,cause?:Dea
   const why=ok?(!s.brought&&s.eventIds?.length?'已记下此行见闻，带入的行装已保留。':'装备已放入储物箱，材料已折算。'):cause==='starve'?'灵力耗尽后，继续行动会损失气血。':cause==='event'?'奇遇中耗尽了最后一点气血。':'斗法中气血耗尽，回家休整吧。';
   return `<div class="result-head">${artImg(ok?'props/chest-open':'cast/girl')}<div><small>第 ${G.save.runs} 次出发 · 走过 ${G.run.step} 步</small>
       <h1>${ok?(s.summit?'闯关归来':'撤离成功'):cause==='starve'?'灵力燃尽':'此行折返'}</h1><p>${why}</p></div></div>
+    ${storyResult()}
     <div class="receipt">
       <div><small>${ok?'新带出':'损失物品'}</small><strong>${ok?s.brought:s.lost} 件</strong></div>
       <div><small>带入保留</small><strong>${s.keptIds.length} 件</strong></div>

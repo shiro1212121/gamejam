@@ -13,9 +13,12 @@
         <section id="stage" aria-label="桃源地图">
           <canvas id="world" aria-label="棋盘，拖动画面移动镜头"></canvas>
           <div id="hud" hidden>
-            <div class="vitals sign" aria-label="气血与灵力">
-              <div id="vital-hp" class="vital" title="气血"><span id="hp-num"></span></div>
-              <div id="vital-mana" class="vital" title="灵力"><span id="mana-num"></span></div>
+            <div class="travel-status">
+              <div class="vitals sign" aria-label="气血与灵力">
+                <div id="vital-hp" class="vital" title="气血"><span id="hp-num"></span></div>
+                <div id="vital-mana" class="vital" title="灵力"><span id="mana-num"></span></div>
+              </div>
+              <button id="mission" data-act="mission" aria-haspopup="dialog" hidden></button>
             </div>
             <div id="stage-hint" role="status"></div>
             <div id="road-note" class="sign"></div>
@@ -55,6 +58,7 @@
       <div id="modal-root"></div>
       <div id="roll-layer"></div>
       <div id="loot-tips" role="status" aria-live="polite" aria-atomic="true"></div>
+      <div id="quest-news" role="status"></div>
       <div id="stage-toast" role="status"></div>
     </div>
     <script type="module" src="/src/main.ts"></script>

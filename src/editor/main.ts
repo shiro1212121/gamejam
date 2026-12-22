@@ -1,6 +1,6 @@
 import './editor.css';
 import {
-  state, subscribe, touch, setPage, draftStatus, errCount,
+  state, map, subscribe, touch, setPage, draftStatus, errCount,
   exportFinal, importText, resetDraft, saveNow,
 } from './store';
 import { SECTIONS } from './schema';
@@ -10,9 +10,10 @@ import {
   renderMapPage, handleMapClick, handleNodeClick, previewDrag, finishDrag,
   applyCanvasZoom, zoomCanvas, getCanvasZoom, fitCanvasAll, onCanvasScroll, refreshTileVisual,
   clientToSvg, selectInRect, setSelection, selectionIds, notifyPropsOnly,
-  deleteSelectedLink, cancelLink, clearCanvasSelection,
+  deleteSelectedLink, cancelLink, clearCanvasSelection, focusTile,
 } from './mapview';
 import { renderGlobal, handleGlobalClick } from './global';
+import { renderStoryEditor, selectStoryTab } from './story';
 import { validateConfig } from '../data/validate';
 import { cleanMoveFaces, saveDraft } from '../data/load';
 import { SAVE_KEY } from '../data/keys';
@@ -24,6 +25,7 @@ import {
 const $ = (id: string) => document.getElementById(id)!;
 const NAV = [
   { key: 'map', label: '地图', group: '关卡' },
+  { key: 'story', label: '主线', group: '关卡' },
   ...SECTIONS.map(s => ({ key: s.key, label: s.label, group: '内容' })),
   { key: 'assets', label: '资源', group: '系统' },
   { key: 'global', label: '全局', group: '系统' },
@@ -32,6 +34,7 @@ const NAV = [
 function currentConfig(): string {
   const p = state.page;
   if (p === 'map') return renderMapPage();
+  if (p === 'story') return renderStoryEditor();
   if (p === 'global') return renderGlobal();
   if (p === 'assets') return renderAssets();
   return renderTable(p);
@@ -107,6 +110,7 @@ function render(): void {
   $('ed-nav').innerHTML = NAV.map((n, i) => {
     const sep = i === 0 || NAV[i - 1].group !== n.group ? `<div class="ed-nav-sep">${n.group}</div>` : '';
     const badge = n.key === 'map' ? state.config.maps.reduce((s, m) => s + m.tiles.length, 0)
+      : n.key === 'story' ? (map()?.mainStory?.tasks?.length || '')
       : n.key === 'assets' ? (assetCount() || '')
         : (state.config as any)[n.key]?.length ?? '';
     return `${sep}<div class="ed-nav-item ${state.page === n.key ? 'on' : ''}" data-page="${n.key}">
@@ -219,6 +223,9 @@ main.addEventListener('input', e => {
 main.addEventListener('change', e => {
   const el = e.target as HTMLInputElement | HTMLSelectElement;
   if (el.id === 'ed-map-select') {
+    // 重绘可能让前一个文本框才失焦。先让它把最后一个字写回原地图。
+    const editing=document.activeElement;
+    if(editing!==el&&editing instanceof HTMLElement&&main.contains(editing))editing.blur();
     state.mapId = el.value; setSelection([]); state.linkFrom = ''; state.selectedLink = '';
     touch(); return;
   }
@@ -229,7 +236,7 @@ main.addEventListener('change', e => {
   // 否则失焦的 change 会把「紧接着点下一个输入框」的点击吞掉。
   const bind = el.dataset.bind;
   const pureText = bind==='tile.label'||bind==='tile.sign'||bind.endsWith('.hint')||bind === 'tile.name' || bind === 'tile.note' || /^tile\.doors\.\d+\.message$/.test(bind);
-  if (pureText) {
+  if (pureText || (bind.startsWith('map.mainStory.') && !bind.startsWith('map.mainStory.paths.'))) {
     state.issues = validateConfig(state.config);
     try { saveDraft(state.config); } catch { /* ignore */ }
     renderStatus();
@@ -274,6 +281,19 @@ main.addEventListener('click', e => {
   const el = (e.target as Element).closest('[data-ed-act]') as HTMLElement | null;
   if (el) {
     const act = el.dataset.edAct!;
+    if (act === 'story-tab') {
+      selectStoryTab(el.dataset.tab);
+      setPage('story');
+      main.scrollTop=0;
+      return;
+    }
+    if (act === 'story-map') {
+      const id=el.dataset.tile;
+      if(id)setSelection([id]);
+      setPage('map');
+      if(id)requestAnimationFrame(()=>focusTile(id));
+      return;
+    }
     if (act === 'zoom-in') { zoomCanvas(1.2); return; }
     if (act === 'zoom-out') { zoomCanvas(1 / 1.2); return; }
     if (act === 'zoom-fit') { applyCanvasZoom(true); return; }

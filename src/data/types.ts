@@ -37,6 +37,8 @@ export interface DoorDef {
   to: string;
   kind: DoorKind;
   cost: DoorCost[];
+  /** 固定持钥精英的地块 id。设置后唯一的一把钥匙由钥匙库管理。 */
+  keyGuard?: string;
   /**
    * 玩家「尝试通过这扇门」时弹出的提示文本（可多行）。
    * 留空则不弹窗，只给一条简短的材料提示。纯展示，不影响判定。
@@ -111,6 +113,7 @@ export interface Landmark {
   returnPath?: string[];
 }
 export interface MapDef {
+  mainStory?: import('./story').StoryMap | null;
   landmarks?: Landmark[];
   /** 这一地图产出分阶用料，修行时需要按阶支付 */
   useStock?: boolean;

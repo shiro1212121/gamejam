@@ -1,3 +1,8 @@
+import { done, homePages, lidOffer, markRead, recapFor, scene, seatOffer, storyMap, storySignal } from './story';
+import { fieldTask } from './storyGoal';
+import { taskKeys, type SceneId, type TaskId } from './data/story';
+import { missionDetails, showTaskNews, storySheet } from './ui/story';
+import { showLootTips, clearLootTips } from './ui/loot';
 import { initSound, play, toggleSound, soundEnabled } from './presentation/audio';
 import { EVENTS, EVENT_MAP } from './config';
 import { G, defOf, saveGame } from './state';
@@ -5,10 +10,10 @@ import { filterStore } from './ui/wardrobe';
 import { isCameraDragClick, isTraveling, renderAll, renderPaperdoll } from './render';
 import { artSrc } from './art/resolve';
 import { bedAction } from './ui/bed';
-import { soundIcon } from './ui/room';
+import { soundIcon, roomContent } from './ui/room';
 import { $, esc } from './ui/shared';
-import { initBag, inspect, closeInspect, bagIsOpen, bagContent, cancelDrag, hideTip, suppressClick } from './ui/bag';
-import { baseContent, campPage, campSection, setSelectedRing } from './ui/camp';
+import { initBag, inspect, showKeys, closeInspect, bagIsOpen, bagContent, cancelDrag, hideTip, suppressClick } from './ui/bag';
+import { baseContent, campPage, campSection, parentCampPage, setSelectedRing } from './ui/camp';
 import { playOpening } from './ui/opening';
 import { renderHUD, renderDice, renderTileCard, toggleMapAction } from './ui/hud';
 import { isRolling } from './ui/dice';
@@ -17,9 +22,9 @@ import { atlasPanel, bindAtlas } from './ui/atlas';
 import { battlePlaying, leaveBattle, presentBattle, skipBattle, type BattlePlay } from './ui/battle';
 import { combatSelection, toggleCombatDie } from './ui/combatRoll';
 import { doorContent, eventContent, fleeContent, resultContent } from './ui/dialogs';
-import type { BoardDoor, CombatState, DeathCause, EquipSlot, EventDef, FleeCheckState, ResultReport } from './types';
+import type { BoardLootItem, BoardDoor, CombatState, DeathCause, EquipSlot, EventDef, FleeCheckState, ResultReport } from './types';
 
-export { setSelectedRing, getSelectedRing, campPage } from './ui/camp';
+export { setSelectedRing, getSelectedRing, campPage, campSection } from './ui/camp';
 export { bagIsOpen } from './ui/bag';
 export { showMoveShortage } from './ui/hud';
 export { showLootTips, clearLootTips } from './ui/loot';
@@ -32,13 +37,15 @@ export interface UIActions {
   onUpgrade(key: 'bag' | 'vault' | 'rare' | 'technique'): void;
   onStyleSelect(id:string):void;
   onRevisit(id:string):void;
-  onStashClick(uid: string,confirmed?:boolean): void;
+  onStashClick(uid: string,confirmed?:boolean,drag?:boolean): void;
+  onStoreAll():void;
+  onPickGround(entry:BoardLootItem,spot?:{x:number;y:number}):void;
   onVaultClick(uid: string): void;
   onExchange(uid:string,oldUid:string):void;
   onForge(uid:string,fromId:string):boolean;
   onPackFirst(uid:string):void;
   /** 拖拽落点：装备槽 / 背包网格 / 地面 */
-  onDropItem(uid: string, target: EquipSlot | 'bag' | 'ground'): void;
+  onDropItem(uid: string, target: EquipSlot | 'bag' | 'ground',spot?:{x:number;y:number}): void;
   onUnequip(slot: EquipSlot): void;
   onTechniqueClick(id: string): void;
   onCombatRoll(): void;
@@ -53,6 +60,7 @@ export interface UIActions {
   onSearchRoll(): void;
   onPickMove(id: number): void;
   onOpenDoor(key: string): void;
+  onStoryChoice(choice:'lid'|'seat'): boolean;
   onExtract(): void;
   onOpenBase(section?:'journal'): void;
   onFocus(): void;
@@ -88,7 +96,7 @@ export function initUI(actions:UIActions) {
 }
 function onClick(e:MouseEvent) {
   if(suppressClick(e))return;
-  if((e.target as Element).classList.contains('room-shade')){dismiss();return;}
+  if((e.target as Element).matches('.room-shade,.kit-screen')){dismiss();return;}
   const el=(e.target as Element).closest<HTMLElement>('[data-act]');
   if(!el||el.hasAttribute('disabled'))return;
   const act=el.dataset.act!,val=el.dataset.val||'';
@@ -97,6 +105,28 @@ function onClick(e:MouseEvent) {
   if($('modal-root').childElementCount&&!$('modal-root').contains(el))return;
   hideTip();
   switch(act) {
+    case 'mission':openMission();break;
+    case 'mission-map':closeModal();toggleMap();break;
+    case 'retell':{
+      const key=val as TaskId;
+      if(!G.run.active&&storyMap()&&taskKeys.includes(key)&&done(key)){
+        const pages=recapFor(key);
+        if(key==='soy')pages.unshift('errand','buy');
+        openScenes(pages,'review');
+      }
+      break;
+    }
+    case 'scene-next':nextScene();break;
+    case 'scene-bag':nextScene(true);break;
+    case 'scene-take':
+      if(reading?.mode==='field'&&reading.pages[0]===val&&(val==='lid'||val==='seat')){
+        if(A.onStoryChoice(val)){
+          play('select');
+          nextScene();
+          toast(val==='lid'?'锅盖已收好 · 带回家':'替铁锅留了座');
+        }else if(val==='lid')nextScene(true);
+      }
+      break;
     case 'sound':toggleSound(); syncRoomSound(); break;
     case 'opening':playOpening(syncRoomSound);break;
     case 'camp-tab':
@@ -110,6 +140,7 @@ function onClick(e:MouseEvent) {
       break;
     case 'bed-slot':
       if(bedAction(el)){
+        storySignal('ready');
         setSelectedRing(0);
         campPage('room');
         showBase(true);
@@ -117,7 +148,14 @@ function onClick(e:MouseEvent) {
         toast('存档已载入');
       }
       break;
+    case 'keyring': showKeys();break;
     case 'inspect': inspect(val);break;
+    case 'store-all': A.onStoreAll();break;
+    case 'pickup-one': {
+      const entry=G.run.board[G.run.cur]?.loot[Number(val)];
+      if(entry&&entry.id===el.dataset.info)A.onPickGround(entry);
+      break;
+    }
     case 'back-inspect': closeInspect();break;
     case 'forge-preview': inspect(val,'forge');break;
     case 'forge':
@@ -132,7 +170,7 @@ function onClick(e:MouseEvent) {
       break;
     }
     case 'ring': A.onSelectRing(Number(val)); break;
-    case 'start': A.onStartRun(Number(val)); break;
+    case 'start': laterLoot=[]; A.onStartRun(Number(val)); break;
     case 'upgrade': A.onUpgrade(val as 'bag' | 'vault' | 'rare' | 'technique'); break;
     case 'stash': closeInspect();A.onStashClick(val); break;
     case 'style': A.onStyleSelect(val); break;
@@ -184,7 +222,7 @@ let releaseAtlas:(()=>void)|undefined;
 function content(id:string,html:string,resetScroll=false){
   releaseAtlas?.();releaseAtlas=undefined;
   const host=$('modal-root');
-  const scroll='.camp-scroll, .sheet, .grid-scroll';
+  const scroll='.camp-scroll, .sheet, .kit-scroll, .grid-scroll';
   if(resetScroll||host.dataset.page!==id&&['event','door','flee','bag','result','atlas'].includes(id)){
     $('stage-toast').classList.remove('show');
   }
@@ -197,22 +235,69 @@ function content(id:string,html:string,resetScroll=false){
     if(old[i]){el.scrollTop=old[i][0];el.scrollLeft=old[i][1];}
   });
 }
-function panel(id:string,html:string,cls=''){
-  content(id,`<div class="veil"><div role="dialog" aria-modal="true" class="sheet ornament ${cls}">${html}</div></div>`);
+function panel(id:string,html:string,cls='',behind=''){
+  content(id,behind+`<div class="veil"><div role="dialog" aria-modal="true" class="sheet ornament ${cls}">${html}</div></div>`);
 }
 export function closeModal(){
   content('','');
   if(G.run.active)renderAll();
 }
 export function dismiss(){
+  if($('modal-root').dataset.page==='story'){nextScene();return;}
   if(closeInspect())return;
   if($('modal-root').dataset.page==='base'&&campSection()!=='room'){
-    hideTip();campPage('room');showBase(true);return;
+    hideTip();campPage(parentCampPage());showBase(true);return;
   }
-  if(!['bag','door','recycle','atlas'].includes($('modal-root').dataset.page||''))return;
+  if(!['bag','door','recycle','atlas','mission'].includes($('modal-root').dataset.page||''))return;
   closeModal();
   if(!G.run.active)showBase();
+  else {tryStory();showTaskNews();}
 }
+// 演出只在地图空闲或回到房间后进场。书桌重看不执行任何任务操作。
+type Reading={mode:'field'|'home'|'review';pages:SceneId[]};
+let reading:Reading|undefined;
+let laterLoot:string[]=[];
+export function showAfterStory(ids:string[]){
+  if(G.run.story?.queue.length&&!bagIsOpen())laterLoot.push(...ids);
+  else showLootTips(ids);
+}
+function openScenes(pages:SceneId[],mode:Reading['mode']){
+  if(!pages.length)return;
+  reading={mode,pages};
+  const id=pages[0];
+  clearToast();
+  play(id==='home'||id==='clock'?'gate':'story');
+  panel('story',storySheet(id,mode,pages.length===1),'story-sheet',mode==='field'?'':roomContent(true));
+  const sheet=$('modal-root').querySelector<HTMLElement>('.story-sheet');
+  sheet.tabIndex=-1;
+  sheet.setAttribute('aria-label',scene(id).title);
+  sheet.focus({preventScroll:true});
+}
+function nextScene(bag=false){
+  if(!reading)return;
+  const {pages,mode}=reading;
+  reading=undefined;
+  const [id,...rest]=pages;
+  if(mode!=='review')markRead(id);
+  if(rest.length){openScenes(rest,mode);return;}
+  if(mode!=='field'){showBase(true);return;}
+  closeModal();
+  if(bag)showBag();
+  refresh();
+}
+function tryStory(){
+  if($('modal-root').childElementCount||!G.run.active||!G.run.story||isRolling()||isTraveling())return;
+  const pages=G.run.story.queue.splice(0);
+  if(pages.length)openScenes(pages,'field');
+  else if(laterLoot.length)showLootTips(laterLoot.splice(0));
+}
+function openMission(){
+  if(!G.run.active)return;
+  if(lidOffer())openScenes(['lid'],'field');
+  else if(seatOffer())openScenes(['seat'],'field');
+  else if(fieldTask())panel('mission',missionDetails(),'mission-sheet');
+}
+
 export function showRecycle(uid:string,name:string,gain:number){
   panel('recycle',`<h2>折算「${esc(name)}」？</h2>
     <p class="quote">随身背包已满。折算可得 ${gain} 材料，装备会永久消失。也可以取消，先从随身背包移出一件。</p>
@@ -224,6 +309,7 @@ export function startStory(){
     G.save.introSeen=true;
     saveGame();
     showBase();
+    if(storyMap()&&!G.save.runs&&!G.save.story.read.includes('errand'))openScenes(['errand'],'home');
   });
 }
 let lastSpot='travel';
@@ -240,9 +326,11 @@ export function showBase(resetScroll=false){
   content('base',baseContent(),resetScroll);
   if(campSection()!=='room'){
     $('camp').focus({preventScroll:true});
-  }else if(wasPanel){
-    host.querySelector<HTMLElement>('.spot-'+lastSpot)?.focus({preventScroll:true});
+  }else{
+    if(wasPanel)host.querySelector<HTMLElement>('.spot-'+lastSpot)?.focus({preventScroll:true});
+    openScenes(homePages(),'home');
   }
+  showTaskNews();
 }
 export function showBag(){
   if(!G.run.active)return;
@@ -250,7 +338,9 @@ export function showBag(){
     G.run.unreadBag=undefined;
     renderHUD();
   }
-  panel('bag',bagContent(),'wide');
+  const opening=!bagIsOpen();
+  content('bag',bagContent());
+  if(opening)$('bag-modal').focus({preventScroll:true});
   renderPaperdoll();
 }
 export function showDoorMessage(d:BoardDoor){panel('door',doorContent(d));}
@@ -265,8 +355,10 @@ export function showCombat(s:CombatState,play:BattlePlay='deal'){
 export function showResult(outcome:'success'|'dead',s:ResultReport,cause?:DeathCause){
   window.clearTimeout(toastTimer);
   $('stage-toast').classList.remove('show');
+  clearLootTips();laterLoot=[];
   play(outcome==='success'?'won':'lost');
   panel('result',resultContent(outcome,s,cause),'result-sheet');
+  showTaskNews();
 }
 export function eventById(id:string){return EVENT_MAP[id]||EVENTS[0];}
 
@@ -296,4 +388,6 @@ export function refresh(): void {
   renderHUD(); renderDice(); renderTileCard();
   if (bagIsOpen()) showBag();   // 弹窗打开时，交互后重绘里面三块
   renderAll();
+  tryStory();
+  showTaskNews();
 }

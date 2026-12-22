@@ -1,7 +1,8 @@
+import { readStory, validStory } from '../data/story';
 import { ITEM_MAP, TECHNIQUE_MAP, UPGRADE_DEFS } from '../config';
 import { SAVE_KEY } from '../data/keys';
 import { activeMap, CONFIG_SOURCE } from '../data/load';
-import { createEmptyRun, G, saveGame, temporaryProgress } from '../state';
+import { createEmptyRun, G, restoreKeyring, saveGame, temporaryProgress } from '../state';
 import { STYLE_IDS, type SaveData } from '../types';
 import '../styles/bed.css';
 
@@ -13,7 +14,7 @@ const record = (v:unknown) => !!v && typeof v==='object' && !Array.isArray(v);
 
 // 手动读档会替换自动档。缺失的装备或心法不能像旧版迁移那样直接过滤。
 function usable(s:SaveData) {
-  if(!s || s.version!==G.save.version || s.introSeen!==true ||
+  if(!s || s.version!==G.save.version || !validStory(s.story) || s.introSeen!==true ||
     ![s.runs,s.wins,s.materials,s.unlockedRing].every(count) || s.wins>s.runs ||
     !record(s.upgrades) || ![s.upgrades.bag,s.upgrades.vault,s.upgrades.rare,s.upgrades.technique].every(count) ||
     UPGRADE_DEFS.some(u=>s.upgrades[u.key]>u.max) ||
@@ -25,7 +26,7 @@ function usable(s:SaveData) {
   const items = [...s.stash,...s.vault];
   if(items.some(i=>!i || typeof i.uid!=='string' || !i.uid || typeof i.defId!=='string' ||
     !Object.hasOwn(ITEM_MAP,i.defId)) || new Set(items.map(i=>i.uid)).size!==items.length) return false;
-  const maps = [s.exploredTiles,s.observedTiles,s.searchFinds,s.exhaustedLoot,s.openedDoors,s.discoveredDoors];
+  const maps = [s.exploredTiles,s.observedTiles,s.searchFinds,s.exhaustedLoot,s.openedDoors,s.discoveredDoors,s.keyring];
   return maps.every(m=>record(m) && Object.values(m).every(ids=>Array.isArray(ids)&&ids.every(id=>typeof id==='string'))) &&
     record(s.encounters) && Object.values(s.encounters).every(e=>e && count(e.count) && e.count>0 && count(e.choice) &&
       (!e.check || (Number.isFinite(e.check.score)&&Number.isFinite(e.check.need))));
@@ -39,8 +40,12 @@ function readSlot(n:number):Slot {
   if(raw===null)return {revision:'empty',label:'空存档'};
   try {
     const {savedAt,data}=JSON.parse(raw);
+    if(data?.version===13){data.story=readStory();data.version=14;}
+    if(data?.version===14&&data.story){data.story.rewarded=[];data.keyring={};data.version=15;}
     const date=new Date(savedAt);
     if(count(savedAt) && Number.isFinite(date.getTime()) && usable(data)){
+      data.story=readStory(data.story);
+      restoreKeyring(data);
       const two=(v:number)=>String(v).padStart(2,'0');
       const label=`${date.getFullYear()}年${date.getMonth()+1}月${date.getDate()}日 ${two(date.getHours())}:${two(date.getMinutes())}`;
       return {revision:String(savedAt),data,label};
@@ -72,7 +77,7 @@ function slotRow(n:number,confirm='') {
 export function bedContent() {
   const note=temporaryProgress()?'临时存档仅在此标签页保留。':
     CONFIG_SOURCE==='draft'?'手动存档仅用于当前草稿。':'自动保存不会覆盖手动存档。';
-  return `<div class="bed-content"><div class="bed-current"><b>当前进度</b> <span>${summary(G.save)}</span></div>
+  return `<div class="bed-content">
     <p class="dim">${note}</p><div class="bed-slots">${slots.map(n=>slotRow(n)).join('')}</div>
     <p class="bed-status" role="status"></p></div>`;
 }

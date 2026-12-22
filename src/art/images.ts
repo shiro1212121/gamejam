@@ -1,3 +1,4 @@
+import { weaponPath, weapons } from './weapons';
 import { assetUrl } from '../config';
 import { art } from './resolve';
 import { catalog, catalogKeys } from './refs';
@@ -23,6 +24,8 @@ export function sprite(k: ArtKey) {
 }
 export function warmArt() {
   for (const key of catalogKeys) sprite(key);
+  // 先备好不同武器的小立绘，换装时无需等待第一个动作再加载。
+  for(const kind of weapons)picture(weaponPath(kind));
 }
 export type Ctx = CanvasRenderingContext2D;
 export const ink='#22253e', paper='#fffbf1', jade='#236b53', red='#ab363f', gold='#e6b957';

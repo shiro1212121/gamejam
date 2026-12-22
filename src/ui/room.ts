@@ -1,9 +1,11 @@
+import { roomMission } from './story';
 import { assetUrl } from '../config';
 import { roomArt } from '../art/refs';
 import { G, temporaryProgress } from '../state';
 import { CONFIG_SOURCE } from '../data/load';
 import { soundEnabled } from '../presentation/audio';
-import { artImg, emblem, esc } from './shared';
+import { travelerImage, emblem, esc } from './shared';
+import type { Weapon } from '../art/weapons';
 
 const symbols = {
   travel:'<path d="M4 12h15m-6-6 6 6-6 6"/><path d="M20 3h2v18h-2"/>',
@@ -37,7 +39,7 @@ export function soundIcon(){
   return glyph(soundEnabled()?'sound':'muted');
 }
 
-export function roomContent(covered:boolean) {
+export function roomContent(covered:boolean,preview?:Weapon) {
   const sound=soundEnabled()?'关闭音效':'开启音效';
   const name=temporaryProgress()?'临时小筑':CONFIG_SOURCE==='draft'?'试玩小筑':'桃源小筑';
   return `<section class="home" aria-label="小剑仙的房间" ${covered?'inert':''}>
@@ -47,7 +49,7 @@ export function roomContent(covered:boolean) {
         <source media="(max-aspect-ratio:1/1)" srcset="${esc(assetUrl(roomArt.portrait))}">
         <img fetchpriority="high" draggable="false" src="${esc(assetUrl(roomArt.wide))}" alt="">
       </picture>
-      <div class="room-hero">${artImg('cast/girl','','小剑仙')}</div>
+      <div class="room-hero">${travelerImage('',preview,'小剑仙')}</div>
       ${(Object.keys(objects) as Place[]).map(hotspot).join('')}
     </div>
     <header class="home-bar">
@@ -56,5 +58,6 @@ export function roomContent(covered:boolean) {
       <button data-act="opening" aria-label="重看开场" title="重看开场">${glyph('opening')}</button>
       <button data-act="sound" aria-label="${sound}" title="${sound}">${soundIcon()}</button>
     </header>
+    ${roomMission()}
   </section>`;
 }

@@ -45,7 +45,7 @@ export function registerChestQualities(defs:ItemDef[],items:Record<string,ItemDe
   for(const index of lootLights.keys()){
     const level=index+1,name=qualityName(level);
     for(const base of defs){
-      if(base.exclusiveEventId)continue;
+      if(base.exclusiveEventId||base.kind==='quest')continue;
       const id=qualityId(base.id,level);
       const d:ItemDef={...base,id,baseId:base.id,name:name+'·'+base.name,lootLevel:level,
         upgradeTo:base.upgradeTo?qualityId(base.upgradeTo,level):undefined};

@@ -142,6 +142,16 @@ export function instantiateBoard(startRing: number): RunState {
   const everObserved = new Set(observedIds(map.id));
 
   const dealt=dealContents(map);
+  const story=map.mainStory;
+  if(story?.errandRivals&&!G.save.story.done.includes('soy')){
+    // 只在交酱油前按落点匹配同区对手。原卡的路线、出现率、奖励保持不变，不额外抽取随机数。
+    for(const id of story.paths.errand){
+      const card=dealt.get(id);
+      if(card?.kind!=='enemy')continue;
+      const change=story.errandRivals.find(x=>x.from===card.refId);
+      if(change)card.refId=change.to;
+    }
+  }
   const board: BoardTile[] = map.tiles.map((d, i) => ({
     id: i,
     defId: d.id,

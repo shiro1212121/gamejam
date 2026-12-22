@@ -2,7 +2,7 @@ import { activeMap, ENEMY_MAP, ITEM_MAP, RINGS } from './config';
 import { curTile, doorForLink, linkBlocked, linkVisible, tileKnown } from './board';
 import { prepareSignature, signatureRange } from './signature';
 import { unopened } from './loot';
-import { G, hasDoorCost } from './state';
+import { G, hasDoorCost, lockFor } from './state';
 import type { BoardTile } from './types';
 import type { Landmark } from './data/types';
 
@@ -54,7 +54,7 @@ export function returnStep(list=leads()) {
     const names=keys.map(k=>k.name).join('、');
     const lead=stop?`${opening?'先开门，':''}经${stop}`:'沿路返回';
     const steps=known?`共 ${path.length-1} 步到${dest}`:`可回${dest}`;
-    const convert=now.kind==='extract'&&keys.length&&keys.every(k=>k.kind==='material'&&
+    const convert=now.kind==='extract'&&keys.length&&keys.every(k=>!lockFor(k.id)&&k.kind==='material'&&
       !r.bag.some(i=>(ITEM_MAP[i.defId]?.baseId||i.defId)===k.id&&r.broughtUids.includes(i.uid)));
     const warning=convert?`撤离会将${names}折为材料。`:'';
     return {next,note:`${lead}，${steps}。${warning}`};

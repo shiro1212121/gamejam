@@ -17,6 +17,7 @@ export interface Pose {
   x: number; y: number; height: number;
   scene: 'map' | 'battle';
   /** 0 面朝原向，π 为背面镜像。翻转时绕脚底而非包围框中心。 */
+  breath?: number;
   yaw?: number; lift?: number; lean?: number; opacity?: number; path?: string;
 }
 
@@ -70,6 +71,7 @@ function weaponFrame(kind:Weapon, action:WeaponPose) {
   // 换装时一起请求待机和动作。直接采样原图，避免小屏下从中间画布缩放的锯齿。
   const idle=picture(weaponPath(kind)), sheet=picture(weaponPath(kind,true));
   if(!sheet)action='idle';
+  else if(!idle&&action==='idle')action='guard';
   const img=action==='idle'?idle:sheet;
   if(!img)return;
   return {img,cut:weaponCuts[kind][action],glyph:kind==='token'?inscription[action]:undefined};
@@ -85,6 +87,7 @@ export function drawActor(ctx: Ctx, p: Pose) {
   gameShadow(ctx,x,y,height*(key.startsWith('cast/t') ? .62 : .38),p.lift ? .17 : .25);
   ctx.translate(x,y-(p.lift||0));
   ctx.rotate(p.lean||0);
+  if(p.breath)ctx.scale(1+p.breath*.009,1+p.breath*.016);
   const frame=p.path&&castFrame(p.path,key);
   if(hero){
     const [l,t,r,b,foot,base]=hero.cut, scale=height/base;

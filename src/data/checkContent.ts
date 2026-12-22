@@ -1,4 +1,6 @@
+import { checkQuestItems, checkStory } from './story';
 import { validForgePair } from './forgeRule';
+import { checkKeyLocks } from './keyLocks';
 import { openRoads, shuffleGroups } from './routes';
 import { chestCap, chestTiers, defaultQuality, regionalItem } from './chestRules';
 import { lootLights } from '../art/lootLight';
@@ -11,6 +13,7 @@ const grade=(n:unknown)=>positive(n)&&Number(n)<=4;
 
 /** 配置校验的一部分，专门核对新内容之间的交叉引用。 */
 export function checkContent(c:GameConfig,err:Issue,warn:Issue) {
+  checkQuestItems(c,msg=>err('任务',msg));
   const items=new Map(c.items.map(d=>[d.id,d]));
   const styles=new Set((c.styles||[]).map(s=>s.id));
   const actions=new Map(c.events.map(e=>[e.id,e]));
@@ -167,6 +170,8 @@ export function checkContent(c:GameConfig,err:Issue,warn:Issue) {
         err(scope,'装备升阶缺少 '+level+' 阶修行用料');
     }
     if(m.rareAttackLimit!=null&&!positive(m.rareAttackLimit))err(scope,'稀有属性每级回合加伤上限需为正整数，留空不限制');
+    checkStory(c,m,msg=>err(scope,msg));
+    checkKeyLocks(c,m,msg=>err(scope,msg));
     const tiles=new Map(m.tiles.map(t=>[t.id,t]));
     const roads=openRoads(m),groups=shuffleGroups(m);
     const mobile=new Set(groups.flat());

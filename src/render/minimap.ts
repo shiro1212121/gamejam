@@ -1,3 +1,4 @@
+import { landmarksForStory, guidedStep } from '../storyGoal';
 import { unopened } from '../loot';
 import { G } from '../state';
 import { curTile, doorForLink, linkVisible, tileKnown } from '../board';
@@ -89,6 +90,17 @@ export function drawMini(ctx:Ctx,w:number,h:number,atlas?:MapFrame) {
   ctx.restore();
   if(atlas){
     for(const t of known){const {x,y}=at(t.id);mapTile(ctx,t,x,y,radius);}
+    for(const [id,mark] of landmarksForStory()){
+      if(id===r.cur)continue;
+      const {x,y}=at(id),size=Math.max(6,Math.min(14,radius*.87));
+      disk(ctx,x,y-size, size,'#a63530',paper,1.4);
+      if(size>=8)label(ctx,mark,x,y-size,size*1.45,paper);
+    }
+    const next=guidedStep();
+    if(next!=null&&next>=0){
+      const {x,y}=at(next);
+      disk(ctx,x+radius*.8,y-radius*.7,Math.max(3,radius*.4),'#ffd44d',ink,1.5);
+    }
     return;
   }
   for(const t of known) {

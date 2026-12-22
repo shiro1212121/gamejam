@@ -1,5 +1,6 @@
 import { lootLevel, lootLights } from '../art/lootLight';
 import { DICE_TYPE_LABEL, ITEM_MAP, STYLE_MAP, diceByIds } from '../config';
+import { lockFor } from '../state';
 import { gradeName } from '../progression';
 import { $, esc, itemIcon } from './shared';
 
@@ -69,7 +70,7 @@ export function showRewards(rows:Rewards){
     const summary=[...new Set(dice.map(k=>k.type))].map(type=>
       DICE_TYPE_LABEL[type]+'×'+dice.filter(k=>k.type===type).length).join(' ');
     const detail=left?(picked?'另有 '+left+' 件留在脚下':'行囊放不下 · 留在脚下'):
-      d.kind==='consumable'?'已服用':d.styleId?STYLE_MAP[d.styleId]?.name:
+      lockFor(id)?'已入钥匙库':d.kind==='consumable'?'已服用':d.styleId?STYLE_MAP[d.styleId]?.name:
       d.slot==='backpack'?'穿戴后扩容':d.slot?'':d.refine?'带回修行':d.afterUnlock?'可开门':'已放入行囊';
     const amount=picked||left;
     const info=[!left&&summary,gradeName(d.grade),detail].filter(Boolean).join(' · ');

@@ -1,3 +1,4 @@
+import { fieldMission } from './story';
 import { carriedHaul } from '../haul';
 import { BASE, ITEM_MAP, itemSize } from '../config';
 import { canRollMove, curTile, ringName, searchTarget } from '../board';
@@ -105,7 +106,9 @@ export function renderHUD(){
   });
   const line=loose?'打开行囊，穿戴带入的装备。':
     packedAtStart&&r.equipped.backpack&&t.kind==='start'?'':roadHint()||tip;
-  note.textContent=busy?'':line;
+  const tracked=fieldMission(busy,line);
+  if(tracked)hint.innerHTML='';
+  note.textContent=busy||tracked?'':line;
   note.classList.toggle('below',!!hint.innerHTML);
   $('region').textContent=ringName(r.ring);
   ($('btn-map') as HTMLButtonElement).disabled=busy;

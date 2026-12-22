@@ -1,3 +1,5 @@
+import { migrateKeys, oldMapReference } from './migrateKeys';
+import { migrateStoryMap } from './story';
 import defaults from './game.json';
 import { migrateExpedition } from './migrateExpedition';
 import { migrateMomentum } from './migrateMomentum';
@@ -258,7 +260,10 @@ function normalizeConfig(c: GameConfig): GameConfig {
       }
     }
   }
-  migrateExpedition(c,defaults as GameConfig);
+  const reference=oldMapReference(c,defaults as GameConfig);
+  migrateStoryMap(c,reference);
+  migrateExpedition(c,reference);
+  migrateKeys(c,defaults as GameConfig);
   migrateMomentum(c,defaults as GameConfig);
   return c;
 }

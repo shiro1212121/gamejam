@@ -1,3 +1,5 @@
+import { keyLocks } from './data/keyLocks';
+import { readStory } from './data/story';
 import { planBag } from './packing';
 import { BAG, BASE, INITIAL_STASH, EQUIP_SLOTS, ITEM_MAP, TECHNIQUE_MAP, UPGRADE_DEFS, itemSize } from './config';
 import type { DoorCost, EquipSlot, ItemDef, ItemInstance, RunState, SaveData, TechniqueDef } from './types';
@@ -19,7 +21,9 @@ export function defOf(inst: ItemInstance): ItemDef {
 
 function defaultSave(): SaveData {
   return {
-    version: 13,
+    version: 15,
+    keyring: {},
+    story: readStory(),
     exploredTiles: {},
     observedTiles: {},
     searchFinds: {},
@@ -79,13 +83,15 @@ function loadSave(): SaveData {
       id && e && Number.isSafeInteger(e.count) && e.count > 0 && Number.isSafeInteger(e.choice) && e.choice >= 0));
     const stock = Object.fromEntries(Object.entries(parsed.stock || {}).filter(([grade,n]) =>
       /^[1-4]$/.test(grade) && Number.isSafeInteger(n) && n >= 0));
-    return {
+    const save:SaveData={
       ...base,
+      keyring:Object.fromEntries(Object.entries(parsed.keyring||{}).filter(([,v])=>Array.isArray(v))
+        .map(([id,v])=>[id,[...new Set(v.filter(k=>typeof k==='string'&&k))]])),
       introSeen: parsed.introSeen ?? (parsed.quizDone===true || parsed.runs>0),
       materials: parsed.materials ?? base.materials,
       unlockedRing: parsed.unlockedRing ?? 0,
       runs: parsed.runs ?? 0, wins: parsed.wins ?? 0,
-      version: 13,
+      story: readStory(parsed.story),
       stock, encounters,
       // 旧存档只记得经过了哪里，不能据此推测已搜出哪些装备。
       searchFinds: Object.fromEntries(Object.entries(parsed.searchFinds || {})
@@ -152,6 +158,8 @@ function loadSave(): SaveData {
       stash: cleanItems(parsed.stash),
       vault: cleanItems(parsed.vault),
     };
+    restoreKeyring(save);
+    return save;
   } catch {
     return defaultSave();
   }
@@ -305,25 +313,32 @@ export function bagUsedCells(bag: ItemInstance[] = G.run.bag): number {
   return n;
 }
 
-/** 背包里是否还放得下这件物品（只判断，不修改） */
-export function canFitItem(defId: string): boolean {
-  const d = ITEM_MAP[defId];
-  if (!d) return false;
-  const { w, h } = itemSize(d);
-  if (!w || !h) return false;
-  const cols = bagCols(), rows = bagRows();
-  return !!findSpot(w, h, occupancy(G.run.bag, cols, rows), cols, rows);
+type BagPoint={x:number;y:number};
+
+/** 拖动预览和松手入包共用落点。包内移动只认指定位置，外部拾取允许自动收纳。 */
+export function bagSpot(defId:string,prefer?:BagPoint,movingUid?:string):BagPoint|null{
+  const d=ITEM_MAP[defId];
+  if(!d)return null;
+  const {w,h}=itemSize(d),cols=bagCols(),rows=bagRows();
+  if(!w||!h||w>cols||h>rows)return null;
+  const bag=G.run.bag;
+  const occ=occupancy(movingUid?bag.filter(i=>i.uid!==movingUid):bag,cols,rows);
+  if(prefer){
+    const {x,y}=prefer;
+    if(Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x+w<=cols&&y+h<=rows){
+      let empty=true;
+      for(let j=y;j<y+h&&empty;j++)for(let i=x;i<x+w;i++)if(occ[j][i]){empty=false;break;}
+      if(empty)return {x,y};
+    }
+  }
+  return movingUid?null:findSpot(w,h,occ,cols,rows);
 }
+export function canFitItem(defId:string){return !!bagSpot(defId);}
 
 /** 自动摆放：成功返回带 x/y 的实例，装不下返回 null */
 export function placeInBag(defId: string, uid?: string): ItemInstance | null {
-  const d = ITEM_MAP[defId];
-  if (!d) return null;
-  const { w, h } = itemSize(d);
-  if (!w || !h) return null;              // 消耗品不进背包
-  const cols = bagCols(), rows = bagRows();
-  const spot = findSpot(w, h, occupancy(G.run.bag, cols, rows), cols, rows);
-  if (!spot) return null;
+  const spot=bagSpot(defId);
+  if(!spot)return null;
   const inst: ItemInstance = { uid: uid || newUid(), defId, x: spot.x, y: spot.y };
   G.run.bag.push(inst);
   if (!uid) (G.run.unreadBag ??= []).push(inst.uid);
@@ -364,24 +379,20 @@ export function dropInstanceAtFeet(inst: ItemInstance): boolean {
   return true;
 }
 
-/** 尝试把物品放进背包（优先放在 prefer 指定的位置）；放不下返回 false */
-export function placeInstanceInBag(inst: ItemInstance, prefer?: { x: number; y: number }): boolean {
-  const d = defOf(inst);
-  if (!d) return false;
-  const { w, h } = itemSize(d);
-  if (!w || !h) return false;
-  const cols = bagCols(), rows = bagRows();
-  const occ = occupancy(G.run.bag, cols, rows);
-  let spot: { x: number; y: number } | null = null;
-  if (prefer && prefer.x >= 0 && prefer.y >= 0 && prefer.x + w <= cols && prefer.y + h <= rows) {
-    let ok = true;
-    for (let j = 0; j < h && ok; j++) for (let i = 0; i < w; i++) if (occ[prefer.y + j][prefer.x + i]) { ok = false; break; }
-    if (ok) spot = { x: prefer.x, y: prefer.y };
-  }
-  if (!spot) spot = findSpot(w, h, occ, cols, rows);
-  if (!spot) return false;
-  inst.x = spot.x; inst.y = spot.y;
+/** 优先使用玩家指的格子，放不下才自动找空位。 */
+export function placeInstanceInBag(inst:ItemInstance,prefer?:BagPoint){
+  const spot=bagSpot(inst.defId,prefer);
+  if(!spot)return false;
+  Object.assign(inst,spot);
   G.run.bag.push(inst);
+  return true;
+}
+
+/** 包内拖放必须精确命中空位。失败时连物品顺序也保持不变。 */
+export function reposition(uid:string,prefer:BagPoint){
+  const it=G.run.bag.find(i=>i.uid===uid);
+  if(!it||!bagSpot(it.defId,prefer,uid))return false;
+  it.x=prefer.x;it.y=prefer.y;
   return true;
 }
 
@@ -426,7 +437,7 @@ export function equipFromBag(uid: string, slot: EquipSlot): { ok: boolean; dropp
 }
 
 /** 卸下装备栏里的道具：放回背包（toGround = 直接丢在脚下）；放不下或背包变小超出边界也丢在原地 */
-export function unequipSlot(slot: EquipSlot, toGround = false): { ok: boolean; dropped: ItemInstance[] } {
+export function unequipSlot(slot: EquipSlot, toGround = false, prefer?: {x:number;y:number}): { ok: boolean; dropped: ItemInstance[] } {
   const inst = G.run.equipped[slot];
   if (!inst) return { ok: false, dropped: [] };
   G.run.equipped[slot] = null;
@@ -434,7 +445,7 @@ export function unequipSlot(slot: EquipSlot, toGround = false): { ok: boolean; d
   if (slot === 'backpack') dropped.push(...dropOverflowToFeet());
   if (toGround) {
     if (dropInstanceAtFeet(inst)) dropped.push(inst);
-  } else if (!placeInstanceInBag(inst) && dropInstanceAtFeet(inst)) dropped.push(inst);
+  } else if (!placeInstanceInBag(inst,prefer) && dropInstanceAtFeet(inst)) dropped.push(inst);
   return { ok: true, dropped };
 }
 
@@ -517,13 +528,41 @@ export function markDoorDiscovered(mapId: string, key: string): void {
   if (!list.includes(key)) { list.push(key); saveGame(); }
 }
 
-/** 背包里是否凑齐开门要消耗的材料 */
+/** 旧档已经开过的门也有记录。兼容曾被装进仓库、随身背包的钥匙实例。 */
+export function restoreKeyring(save:SaveData) {
+  const m=activeMap(),locks=keyLocks(m);
+  if(!locks.length)return;
+  const keys=new Set(save.keyring[m.id]||[]);
+  for(const lock of locks)if(save.openedDoors[m.id]?.includes(lock.door))keys.add(lock.id);
+  for(const slot of ['stash','vault'] as const)save[slot]=save[slot].filter(item=>{
+    const id=ITEM_MAP[item.defId]?.baseId||item.defId;
+    if(!locks.some(l=>l.id===id))return true;
+    keys.add(id);return false;
+  });
+  if(keys.size)save.keyring[m.id]=[...keys];
+}
+export const mapLocks=keyLocks(activeMap());
+export const lockFor=(id:string)=>mapLocks.find(l=>l.id===id);
+export function hasKey(id:string) {
+  const lock=lockFor(id),m=activeMap().id;
+  return !!lock&&(!!G.save.keyring[m]?.includes(id)||openedDoorKeys(m).includes(lock.door));
+}
+/** 只在对应精英的胜利结算时调用，立即保存，完全不占用行囊。 */
+export function receiveKey(id:string){
+  const {run:r,save:s}=G,lock=lockFor(id),t=r.board[r.cur];
+  if(!r.active||!lock||!t?.cleared||t.bypassed||t.defId!==lock.guard?.id||t.refId!==lock.guard?.refId||hasKey(id))return false;
+  (s.keyring[r.mapId]??=[]).push(id);
+  saveGame();
+  return true;
+}
+
 export function hasDoorCost(cost: DoorCost[]): boolean {
-  return cost.every(c => G.run.bag.filter(i => (defOf(i)?.baseId || i.defId) === c.id).length >= c.count);
+  return cost.every(c => lockFor(c.id)?c.count===1&&hasKey(c.id): G.run.bag.filter(i => (defOf(i)?.baseId || i.defId) === c.id).length >= c.count);
 }
 /** 真正扣掉材料；调用前必须先 hasDoorCost() */
 export function consumeDoorCost(cost: DoorCost[]): void {
   for (const c of cost) {
+    if(lockFor(c.id))continue;
     let n = c.count;
     for (let i = G.run.bag.length - 1; i >= 0 && n > 0; i--) {
       const item = G.run.bag[i];

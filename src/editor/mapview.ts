@@ -399,6 +399,9 @@ export function renderProps(): string {
   const chips = (t.links || []).map(id => `<span class="ed-chip" data-ed-act="unlink" data-id="${esc(id)}" title="点一下断开连线">${esc(id)} ✕</span>`).join('');
   const materialIds = state.config.items.filter(i => i.kind === 'material').map(i => i.id);
   const firstMaterial = materialIds[0] || '';
+  const guards=m.tiles.filter(x=>x.ring===t.ring&&x.kind==='enemy'&&state.config.enemies.some(e=>e.id===x.refId&&e.elite));
+  const guardLabels={'':'无 · 普通材料门',...Object.fromEntries(guards.map(g=>[g.id,
+    [g.label||g.id,state.config.enemies.find(e=>e.id===g.refId)?.name].join(' · ')]))};
   const doorRows = (t.doors || []).map((d, i) => `<div class="ed-door">
       <div class="ed-door-head"><b>门 ${i + 1} · ${DOOR_KIND_LABEL[d.kind] || d.kind}</b>
         <button class="ed-x" data-ed-act="del-door" data-i="${i}" title="删除这扇门">✕</button></div>
@@ -406,7 +409,9 @@ export function renderProps(): string {
       <label class="ed-f"><span>类型</span>${selectHtml(`tile.doors.${i}.kind`, d.kind, ['normal', 'secret'], 'text', DOOR_KIND_LABEL)}</label>
       ${d.kind === 'secret' ? `<label class="ed-f" title="本格道具全部搜完后，再逐次搜集累计进度，达标才发现这扇暗门；发现跨局保留，通行仍需材料"><span>靠搜集发现</span>${inputHtml(`tile.doors.${i}.discoverBySearch`, d.discoverBySearch, 'bool')}</label>` : ''}
       ${d.kind === 'secret' && d.discoverBySearch ? `<label class="ed-f" title="发现这扇暗门所需的搜集进度（道具搜完后逐次累计；缺省 8）"><span>发现所需进度</span>${inputHtml(`tile.doors.${i}.searchNeed`, d.searchNeed ?? 8, 'number', 'style="width:64px"')}</label>` : ''}
-      <div class="ed-hint" style="margin:4px 0">开启消耗（材料道具 × 数量）</div>
+      ${d.kind==='normal'||d.keyGuard?`<label class="ed-f" title="同区三步内可达的固定精英。配置一把对应钥匙，在精英的胜利奖池里设为必掉。">
+        <span>持钥精英</span>${selectHtml(`tile.doors.${i}.keyGuard`,d.keyGuard,['',...guards.map(g=>g.id)],'optional',guardLabels)}</label>`:''}
+      <div class="ed-hint" style="margin:4px 0">${d.keyGuard?'钥匙库 · 一门一钥，开门后保留':'开启消耗（材料道具 × 数量）'}</div>
       ${(d.cost || []).map((c, j) => `<div class="ed-loot-row">
         ${selectHtml(`tile.doors.${i}.cost.${j}.id`, c.id, materialIds)}
         ${inputHtml(`tile.doors.${i}.cost.${j}.count`, c.count, 'number', 'style="width:56px"')}

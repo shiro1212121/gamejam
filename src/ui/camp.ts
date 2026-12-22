@@ -1,13 +1,13 @@
 import { CONFIG_SOURCE, USE_BUNDLE } from '../data/load';
-import { progress, trails } from '../trails';
 import { wardrobe } from './wardrobe';
+import { weaponOf } from '../art/held';
 import { bedContent } from './bed';
 import { deskContent } from './desk';
 import { roomContent } from './room';
 import { bookingLine, focusContent } from './journal';
 import { gradeName, supplyName, stockSummary, trainedLimits, trainingLabel, upgradeQuote } from '../progression';
-import { BASE, ITEM_MAP, ITEMS, STYLES, STYLE_MAP, DICE_MAP, DICE_TYPE_LABEL, RINGS, TECHNIQUES, TECHNIQUE_MAP, UPGRADE_DEFS, activeMap, itemSize } from '../config';
-import { G, temporaryProgress, bagUsedCells, startingHp, departurePlan, rareShare, techniqueSlots, vaultSlots } from '../state';
+import { BASE, ITEM_MAP, ITEMS, STYLES, DICE_MAP, DICE_TYPE_LABEL, RINGS, TECHNIQUES, TECHNIQUE_MAP, UPGRADE_DEFS, activeMap } from '../config';
+import { G, temporaryProgress, bagUsedCells, startingHp, departurePlan, rareShare, techniqueSlots } from '../state';
 import { conditionLabel, effectLabel } from '../technique';
 import { artImg, bagMeter, emblem, esc, itemIcon, safeColor } from './shared';
 import type { ItemDef } from '../types';
@@ -53,30 +53,14 @@ export function techniquePanel(){
   }).join('')}</div>`;
 }
 type Departure=ReturnType<typeof departurePlan>;
-function packSummary(p:Departure,full=false) {
-  const {cols,rows,left,packed}=p;
+function packSummary({cols,rows,packed,left}:Departure) {
   if(!packed.length&&!left.length)return '';
-  const grid=full&&cols<=8&&rows<=8?`<div class="pack-grid" aria-hidden="true" style="--pc:${cols};--pr:${rows}">
-    ${packed.map(it=>{
-      const d=ITEM_MAP[it.defId],{w,h}=itemSize(d);
-      return `<i style="grid-area:${it.y+1} / ${it.x+1} / span ${h} / span ${w}" data-info="${esc(it.defId)}">${itemIcon(d)}</i>`;
-    }).join('')}</div>`:'';
-  const upgrade=upgradeQuote('bag');
-  const action=full?'practice':'gear';
-  const button=full?'去修行':'调整行装';
   const names=left.map(i=>ITEM_MAP[i.defId]?.name).join('、');
-  const first=left.find(i=>G.save.vault.findIndex(v=>i.uid===v.uid)>0);
-  return `<div class="pack-summary ${left.length?'short':''}">
-    ${grid}<div><b>本次带入 ${packed.length} 件　行囊 ${cols}×${rows}</b>${bagMeter(bagUsedCells(packed),cols*rows)}
-      ${left.length?`<strong>留在家中 · ${esc(names)}</strong>
-        ${full?`<small>按列表顺序装包。${first?`<button class="text-btn" data-act="pack-first" data-val="${esc(first.uid)}">优先带${esc(ITEM_MAP[first.defId]?.name)} ›</button>`:'请尝试调整行装。'}</small>`:''}`:full?'<small>进图后穿戴才生效。</small>':''}</div>
-    ${left.length&&(!full||upgrade?.lv<UPGRADE_DEFS.find(u=>u.key==='bag')?.max)?
-      `<button class="btn tiny" data-act="camp-tab" data-val="${action}">${button}</button>`:''}
+  return `<div class="pack-summary ${left.length?'short':''}"><div><b>本次带入 ${packed.length} 件</b>
+    ${bagMeter(bagUsedCells(packed),cols*rows)}
+    ${left.length?`<strong>留在家中 · ${esc(names)}</strong>`:''}</div>
+    ${left.length?'<button class="btn tiny" data-act="camp-tab" data-val="gear">调整行装</button>':''}
   </div>`;
-}
-
-function gearContent(plan:Departure) {
-  return packSummary(plan,true)+wardrobe(plan);
 }
 function upgrades() {
   const s=G.save;
@@ -102,51 +86,38 @@ function upgrades() {
          ${lv>=u.max?'':cost+' 材料'}${why?`<small>${why}</small>`:' · 提升'}</button></div>`;
     }).join('')}</div>`;
 }
-function travelRecord(){
-  const q=progress(chosen);
-  if(!q.n||!G.save.runs)return '';
-  const title=`<b>${esc(q.area)}足迹　${q.n} / ${q.total}</b>`;
-  const known=trails(chosen);
-  if(!known.length)return `<div class="footprint">${title}${q.complete?'<strong>已走遍</strong>':''}</div>`;
-  const info=known.length===1?`${known[0].from} → ${known[0].name}`:`还有 ${known.length} 处已见小径`;
-  return `<details class="footprint"><summary>${title}　${esc(info)}</summary>
-    ${known.map(k=>`<p><b>${esc(k.name)} · ${k.steps} 步</b><br>${esc(k.route.join(' → '))} → <b>${esc(k.name)}</b></p>`).join('')}
-    <small>只沿已走过的路算到下一处问号。步数按格计算，途中可能有战斗或补投。</small>
-  </details>`;
-}
 function prepare(plan:Departure){
-  const s=G.save,map=activeMap(),start=map.tiles.find(t=>t.id===(chosen?map.spawnByRing[String(chosen)]:map.startTileId));
+  const s=G.save;
   const rings=RINGS.map((r,i)=>{
     const locked=i>s.unlockedRing;
     return `<button class="ring-tab" data-act="ring" data-val="${i}" aria-pressed="${i===chosen}" ${locked?'disabled':''}>${locked?emblem('lock'):''}${esc(r.name)}</button>`;
   }).join('');
-  const note=start&&start.ring!==chosen?`实际从${esc(RINGS[start.ring]?.name)}出发`:s.unlockedRing<RINGS.length-1?'击败关主可解锁下一处落点':'';
-  return `<div class="row"><h3>气血 ${startingHp()}　灵力 ${BASE.manaMax}</h3>${note?`<small>${note}</small>`:''}</div><div class="ring-tabs">${rings}</div>
-    ${STYLES.length?`<button class="focus-line" data-act="camp-tab" data-val="styles">流派 · ${esc(STYLE_MAP[s.focus]?.name||'随缘')} <small>${s.focus?'定向搜集':'可选一支提高掉落机会'}</small> ›</button>`:''}
+  return `<div class="ring-tabs">${rings}</div>
     ${bookingLine()}
-    ${travelRecord()}
     ${packSummary(plan)}
     ${chosen>0&&!plan.packed.some(i=>ITEM_MAP[i.defId]?.slot==='weapon')?'<p class="caution">还没带武器。深处敌人更强，可先从储物箱把武器放进随身背包。</p>':''}
     <div class="prep-links">
-     <button data-act="camp-tab" data-val="gear">${artImg('props/bag')}随身背包 ${s.vault.length}/${vaultSlots()} <b>›</b></button>
+     <button data-act="camp-tab" data-val="pack">${artImg('props/bag')}随身背包 <b>›</b></button>
      <button data-act="camp-tab" data-val="build">${artImg('props/ring')}心法 ${s.techniques.length}/${techniqueSlots()} <b>›</b></button>
     </div>`;
 }
 const titles={
-  travel:'选择出发地点', styles:'流派', gear:'储物箱', practice:'稻草人 · 修行',
+  travel:'选择出发地点', styles:'流派', gear:'储物箱', pack:'随身背包', practice:'稻草人 · 修行',
   build:'装配心法', bed:'床 · 存读档', desk:'书桌', done:'书桌', journal:'书桌',
 };
 type CampPage=keyof typeof titles|'room';
 let current:CampPage='room';
+let packOrigin:CampPage='room';
+export function parentCampPage(){return current==='pack'?packOrigin:'room';}
 export function campPage(val:string){
+  if(val==='pack'&&current!=='pack')packOrigin=current==='travel'?'travel':'room';
   if(val==='room'||Object.hasOwn(titles,val))current=val as CampPage;
 }
 export function campSection(){return current;}
 
-function pageContent(page:Exclude<CampPage,'room'>,plan:Departure){
+function pageContent(page:Exclude<CampPage,'room'|'gear'|'pack'>,plan:Departure){
   switch(page){
     case 'travel': return prepare(plan);
-    case 'gear': return gearContent(plan);
     case 'bed': return bedContent();
     case 'desk': case 'done': case 'journal': return deskContent(page);
     case 'styles': return focusContent();
@@ -160,13 +131,18 @@ export function baseContent(){
   const s=G.save;
   if(chosen>s.unlockedRing || !RINGS[chosen])chosen=0;
   const plan=departurePlan();
-  const money=current==='gear'||current==='practice';
+  if(current==='gear'||current==='pack'){
+    const weapon=plan.packed.map(i=>ITEM_MAP[i.defId]).find(d=>d.slot==='weapon');
+    return roomContent(true,weaponOf(weapon))+wardrobe(plan,current==='pack',editionBar());
+  }
+  const money=current==='practice';
   const sibling=current==='build'?'practice':current==='practice'?'build':
-    current==='styles'||current==='gear'?'travel':null;
+    current==='styles'?'gear':null;
   const foot=current==='travel'?`<footer>
-      <small>出发 ${s.runs} 次 · 撤离 ${s.wins} 次</small>
       <button class="btn primary major" data-act="start" data-val="${chosen}">进入${esc(RINGS[chosen].name.split(' · ').pop())}<span>›</span></button>
-    </footer>`:sibling?`<footer><button class="text-btn" data-act="camp-tab" data-val="${sibling}">${titles[sibling]} ›</button></footer>`:'';
+    </footer>`:sibling?`<footer>
+      <button class="text-btn" data-act="camp-tab" data-val="${sibling}">${titles[sibling]} ›</button>
+    </footer>`:'';
   return roomContent(true)+`<div class="room-shade">
     <section id="camp" class="camp-panel ornament camp-${current}" role="dialog" aria-modal="true" aria-labelledby="camp-heading" tabindex="-1">
       <header class="camp-title">

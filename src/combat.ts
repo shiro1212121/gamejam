@@ -57,7 +57,7 @@ export function startCombat(tile: BoardTile): CombatState {
     enemyDice = enemyDiceOf([...gearDiceIds(g.gear), ...(g.diceIds || [])],Array(count).fill(extra));
   } else {
     const e = ENEMY_MAP[tile.refId || ''] || ENEMIES.find(x => !x.boss) || ENEMIES[0];
-    name = e.name; icon = e.icon;
+    name = (e.elite?'精英·':'')+e.name; icon = e.icon;
     hp = Math.round(e.hp * mul);
     retreatDamage = e.retreatDamage ?? 1;
     tier = e.tier;

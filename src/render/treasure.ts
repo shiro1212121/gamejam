@@ -3,6 +3,7 @@ import { lacquerChest } from '../art/chest';
 import { lootLights } from '../art/lootLight';
 import { picture, sprite, type Ctx } from '../art/images';
 import { gameShadow } from './actor';
+import { heldWeapon } from '../art/held';
 import { ease, gatherer, gatherPose, heldLight } from './gatherer';
 import { CX, CY, type Point, view } from './projection';
 
@@ -107,7 +108,7 @@ export function drawTreasure(c:Ctx,w:number,h:number,frame:TreasureFrame){
     c.save();
     // 箱内向下的部分一直遮到箱底，避免发尾从脚架间穿出。
     c.clip(shape('M-400 -450H400V-45H0V45H-400Z'));
-    gatherer(c,pose);
+    gatherer(c,pose,heldWeapon());
     c.restore();
   };
   lacquerChest(c,box,-5,189,open,actor);

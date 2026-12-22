@@ -1,5 +1,6 @@
 import { picture, type Ctx } from '../art/images';
 import { catalog } from '../art/refs';
+import type { Weapon } from '../art/weapons';
 import { brush, shape } from '../art/ink';
 
 const ink='#22253e',paper='#fffdf6',cream='#fff0dc',shade='#efd2ac',jade='#75aa9c',gold='#ffc76d';
@@ -73,7 +74,7 @@ function drawHead(c:Ctx,p:Pose){
   c.clip(shape(head));c.drawImage(g,0,0);c.restore();
 }
 
-function figure(c:Ctx,p:Pose,rimOnly:boolean){
+function figure(c:Ctx,p:Pose,rimOnly:boolean,weapon?:Weapon){
   const b=brush(c,ink,2.45),{at}=b;
   // 先描一遍整体白边，再画关节，接缝处不会出现白色裂缝。
   const path=rimOnly?(d:string)=>b.path(d,paper,paper,7.5):b.path;
@@ -130,8 +131,34 @@ function figure(c:Ctx,p:Pose,rimOnly:boolean){
     const nx=mix(mix(mix(-8,42,p.reach),-25,p.dig),-65,p.lift);
     const ny=mix(mix(mix(4,-26,p.reach),-111,p.dig),-17,p.lift);
     sleeve(-15,-44,nx,ny,false);
-    // 剑鞘与腰坠滞后半拍。
+    // 翻箱时收起武器，系在衣带上，随躯干轻摆。
     at(-16,-15,p.sway-.08,()=>{
+      if(weapon==='mirror'){
+        at(-8,11,.18,()=>{
+          path('M0 -18L13 -13L18 0L13 13L0 18L-13 13L-18 0L-13 -13Z',gold);
+          dot(0,0,14.4,'#264e5b',ink,1.5);
+          for(let i=0;i<8;i++)at(0,0,i*Math.PI/4,()=>line('M-2.6 -12H2.6',gold,1.65));
+          dot(0,0,9.5,cream,ink,1.25);
+          if(!rimOnly)path('M0 -9A9 9 0 0 1 0 9C-6 9 -6 0 0 0S6 -9 0 -9Z',ink,ink,.6);
+          dot(0,-4.6,1.4,ink);dot(0,4.6,1.4,cream);
+        });
+        return;
+      }
+      if(weapon==='talisman'){
+        path('M-6 -3L7 2L-11 36L-26 28Z','#f69659');
+        path('M-9 -4L8 -3L5 36L-13 35Z','#ffe499');
+        line('M-6 2L4 3M-8 7L5 8M-1 4L-3 18L3 16L-6 28M-8 13L1 25M-8 30L1 31','#a6272f',2.2);
+        return;
+      }
+      if(weapon==='token'){
+        at(-5,12,.23,()=>{
+          path('M-1 12L-4 25L4 25L1 12Z','#b23332',ink,1.7);
+          path('M0 -17L12 -9L10 11L0 16L-10 11L-12 -9Z',gold);
+          path('M0 -12L8 -6L6 8L0 11L-6 8L-8 -6Z','#b43830',ink,1.3);
+          line('M-5 -3L0 -8L5 -3M-1 -3L1 -2M-4 1H4L0 6','#ffedb5',1.9);
+        });
+        return;
+      }
       path('M-3 -3L1 1L-39 46Q-46 50 -45 41Z',ink);
       path('M-39 36L-34 40L-40 46Q-45 47 -44 41Z',gold,ink,1.5);
       path('M-5 5L6 -7L10 -3L0 9Z',gold,ink,2);
@@ -144,8 +171,8 @@ function figure(c:Ctx,p:Pose,rimOnly:boolean){
     });
   });
 }
-export function gatherer(c:Ctx,p:Pose){
+export function gatherer(c:Ctx,p:Pose,weapon?:Weapon){
   c.save();c.translate(p.x,p.y);
-  figure(c,p,true);figure(c,p,false);
+  figure(c,p,true,weapon);figure(c,p,false,weapon);
   c.restore();
 }

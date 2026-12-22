@@ -1,6 +1,5 @@
 .bed-content{container-type:inline-size}
-.bed-current,.bed-info,.bed-slot,.bed-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.25em .8em}
-.bed-current{color:var(--jade);margin-bottom:.25em}
+.bed-info,.bed-slot,.bed-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.25em .8em}
 .bed-slots{display:grid;gap:.86em;margin-block:1em}
 .bed-slot{background:#fcf0d6;border:1.5px solid var(--hair);border-radius:16px;padding:1em;gap:.8em;justify-content:space-between}
 .bed-slot[data-revision=empty]{border-style:dashed;background:#faf6eb}
@@ -16,5 +15,5 @@
   .bed-actions{flex-basis:100%;flex-wrap:nowrap}
   .bed-actions .btn{flex:1;padding-inline:.45em}
   .bed-slot{padding:.8em}
-  .bed-info,.bed-current{column-gap:.48em}
+  .bed-info{column-gap:.48em}
 }

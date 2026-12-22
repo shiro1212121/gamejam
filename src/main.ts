@@ -1,4 +1,5 @@
 import './style.css';
+import { storySignal, noticeLock, finishStory, setTable, takeLid, storyMap } from './story';
 import { forge } from './forge';
 import { carriedHaul } from './haul';
 import { collectionGains, rememberGear } from './collection';
@@ -8,7 +9,7 @@ import {
   BASE, BOARD, ITEM_MAP, RINGS, SLOT_LABEL, STYLE_MAP, TECHNIQUE_MAP, UPGRADE_DEFS, fleeCostOf,
 } from './config';
 import {
-  G, addLog, bagCols, bagRows, manaSaveChance, compactBag, consumeDoorCost, defOf,
+  G, hasKey, lockFor, receiveKey, reposition, addLog, bagCols, bagRows, manaSaveChance, compactBag, consumeDoorCost, defOf,
   departurePlan, floorKey, floorPlan, placeInstanceInBag,
   dropFromBag, equipFromBag, equippedSlotOf, hasDoorCost, makeItem, markDoorDiscovered, markDoorOpened,
   markExplored, placeInBag, saveGame, techniqueSlots, unequipSlot, vaultSlots,
@@ -94,11 +95,31 @@ function collectReadyLoot(t:BoardTile,drawn?:BoardLootItem[]) {
     }
   }
   t.loot = remaining;
-  if(hadChest&&!t.recovered&&!remaining.some(i=>i.rollKey)&&leads().some(x=>x.target===t)){
+  if(hadChest)checkRecovered(t);
+  return { got, restored, blocked, newLeft };
+}
+function checkRecovered(t:BoardTile){
+  if(!t.recovered&&!t.loot.some(i=>i.rollKey)&&leads().some(x=>x.target===t)){
     t.recovered=true;
     addLog(`在${t.label||'岔路尽头'}搜齐了箱中物品。记得撤离带回。`,'key');
   }
-  return { got, restored, blocked, newLeft };
+}
+
+/** 只接受当前格仍存在的同一条实物记录。先试放，成功后才从地上减一。 */
+function pickGround(entry:BoardLootItem,spot?:{x:number;y:number}){
+  if(!G.run.active||!UI.bagIsOpen()||!entry||isTraveling()||UI.isRolling())return;
+  const t=curTile(),index=t.loot.indexOf(entry),d=ITEM_MAP[entry.id];
+  if(index<0||!d||entry.count<1||lockFor(entry.id))return;
+  if(d.kind==='consumable')restoreMana(d.manaRestore||0);
+  else{
+    const inst=entry.uid?{uid:entry.uid,defId:entry.id}:makeItem(entry.id);
+    if(!placeInstanceInBag(inst,spot)){UI.toast('行囊放不下 · 先整理或腾出空间');return;}
+  }
+  if(--entry.count===0)t.loot.splice(index,1);
+  t.found.push(entry.id);
+  if(entry.rollKey)checkRecovered(t);
+  addLog('捡起了'+d.name+'。','good');
+  play('select');UI.refresh();UI.toast('捡起了'+d.name);
 }
 
 interface GrantResult {
@@ -119,6 +140,10 @@ function grantLoot(ids: string[]): GrantResult {
   for (const id of ids) {
     const d = ITEM_MAP[id];
     if (!d) continue;
+    if(lockFor(id)){
+      if(receiveKey(id))gained.push(id);
+      continue;
+    }
     if (d.kind === 'consumable') {
       restored += restoreMana(d.manaRestore || 0);
       pills += 1;
@@ -133,7 +158,7 @@ function grantLoot(ids: string[]): GrantResult {
 
 function showGrant(loot:GrantResult){
   if(loot.left.length)openReplaceBag(loot.left.length);
-  if(loot.gained.length)UI.showLootTips(loot.gained);
+  if(loot.gained.length)UI.showAfterStory(loot.gained);
 }
 
 /** 装不下时自动打开背包，提示替换 / 整理 */
@@ -226,6 +251,7 @@ function stepTo(id: number): void {
     // 门上配了提示就弹窗（文案由配置决定），没配就只给一条短提示。
     const b = blockedOptions().find(o => o.id === id);
     if (b?.door.message) {
+      noticeLock(b.door.key);
       UI.showDoorMessage(b.door);
       addLog(`被${b.door.kind === 'secret' ? '暗门' : '门'}挡住了去路。`, 'bad');
     } else {
@@ -272,6 +298,8 @@ function onEnter(): void {
   UI.refresh();
 
   if (t.cleared) {
+    storySignal('arrive');
+    UI.refresh();
     if (t.kind === 'extract') UI.toast('撤离点就在脚下');
     return;
   }
@@ -298,6 +326,7 @@ function onEnter(): void {
     default:
       break;
   }
+  storySignal('arrive');
   UI.refresh();
 }
 
@@ -349,6 +378,8 @@ function doFleeContinue(): void {
   t.bypassed = true;
   fleeCheck = null;
   UI.closeModal();
+  storySignal('pass');
+  storySignal('arrive');
   addLog('你顺着小路绕了过去。它还在那里，但不再拦你。', 'good');
   UI.refresh();
 }
@@ -402,6 +433,7 @@ function doSearch(): void {
           (session.used?' · 重骰 '+session.used+' 次':'');
         r.lastRoll={type:'search',dice:session.views,total:session.hits,quality:session.quality,
           rerolls:session.used,note,found:got};
+        storySignal('chest');
         openChest();
         addLog(note+(got.length?'，拿到 '+got.map(id=>ITEM_MAP[id].name).join('、'):'，行囊放不下，物品留在脚下')+'。',got.length?'good':'key');
         if(restored.length)addLog(`灵力恢复 ${restored.join('、')}（当前 ${r.mana}/${r.maxMana}）。`,'good');
@@ -438,8 +470,9 @@ function retryPickup(): void {
 function openDoor(key: string): void {
   if (!G.run.active || !canAct()) return;
   const d = doorByKey(key);
-  if (!d || d.opened) return;
+  if (!d || d.opened || d.discoverBySearch&&!d.discovered) return;
   if (d.hostId !== G.run.cur && d.toId !== G.run.cur) { UI.toast('要站在门的这一侧才能开'); return; }
+  noticeLock(d.key);
   const label = d.kind === 'secret' ? '暗门' : '门';
   if (!hasDoorCost(d.cost)) {
     addLog(`这扇${label}需要 ${doorCostLabel(d.cost)}，材料还不够。`, 'bad');
@@ -450,6 +483,7 @@ function openDoor(key: string): void {
   d.opened = true;
   play('gate');
   markDoorOpened(G.run.mapId, key);
+  storySignal('door');
   const other = G.run.board[d.hostId === G.run.cur ? d.toId : d.hostId];
   const where=locationLabel(other);
   addLog(`${d.cost.length?'用 '+doorCostLabel(d.cost)+' ':''}打开了${label}，前往${where}的路以后也能走。`, 'good');
@@ -479,6 +513,7 @@ function finishRun(outcome: 'success' | 'dead', cause?: DeathCause): void {
     lost = fresh.length;
     addLog(cause === 'starve' ? '灵力燃尽，你在桃源中倒下了。' : '你在桃源中倒下了。', 'bad');
   }
+  const storyLine=finishStory(outcome==='success');
   saveGame();
   r.active = false;
   r.pendingMp = 0;
@@ -488,7 +523,7 @@ function finishRun(outcome: 'success' | 'dead', cause?: DeathCause): void {
   fleeCheck = null;
   currentEvent = null;
   const recovered=r.board.filter(t=>t.recovered).map(t=>t.label||t.defId);
-  r.summary = { brought, lost, stock, recovered, collection, firstSteps:r.firstSteps, eventIds:[...new Set(r.eventIds||[])], summit:!!r.summit, materials: matGain, bossRing: bossUnlockThisRun,
+  r.summary = { storyLine, brought, lost, stock, recovered, collection, firstSteps:r.firstSteps, eventIds:[...new Set(r.eventIds||[])], summit:!!r.summit, materials: matGain, bossRing: bossUnlockThisRun,
     gainedIds:outcome==='success'?fresh:[],lostIds:outcome==='dead'?fresh:[],keptIds };
   UI.showResult(outcome,r.summary,cause);
   UI.refresh();
@@ -527,6 +562,7 @@ function resolveEventChoice(ev:EventDef,index:number,score?:number) {
     if(o.poolId)ids.push(...takePool(o.poolId));
   }
   rememberChoice(ev,index,score);
+  storySignal('event');
   UI.closeModal();
   const loot=grantLoot(ids);
   if(loot.gained.length)result.push(loot.gained.map(id=>ITEM_MAP[id].name).join('、'));
@@ -539,6 +575,7 @@ function resolveEventChoice(ev:EventDef,index:number,score?:number) {
   addLog(`《${ev.title}》${o.label}。${reply} ${result.join(' · ')} ${lead}`,success?'good':'bad');
   UI.toast([reply,score!==undefined?result[0]:'',lead].filter(Boolean).join(' · ')||result.join(' · ')||'什么也没发生。');
   if(r.hp<=0){finishRun('dead','event');return;}
+  storySignal('arrive');
   showGrant(loot);
   UI.refresh();
 }
@@ -564,6 +601,7 @@ const actions: UI.UIActions = {
     run.bag=plan.packed.map(({defId,x,y})=>({...makeItem(defId),x,y}));
     run.broughtUids = run.bag.map(i => i.uid);
     run.broughtIds = run.bag.map(i => i.defId);
+    storySignal('start');
     G.save.runs += 1;
     saveGame();
     focusPlayer();
@@ -597,7 +635,12 @@ const actions: UI.UIActions = {
     UI.toast(`${UPGRADE_DEFS.find(u=>u.key===key)?.name} · 已升到 ${G.save.upgrades[key]} 级`);
   },
 
-  onStashClick(uid,confirmed=false) {
+  onStoreAll(){
+    if(G.run.active||UI.campSection()!=='gear'||!G.save.vault.length)return;
+    G.save.stash.push(...G.save.vault.splice(0));
+    saveGame();UI.showBase();UI.toast('已全部存入仓库');
+  },
+  onStashClick(uid,confirmed=false,drag=false) {
     if(G.run.active)return;
     const idx = G.save.stash.findIndex(i => i.uid === uid);
     if (idx < 0) return;
@@ -610,6 +653,7 @@ const actions: UI.UIActions = {
       UI.toast(`${d.name} 已装入背包 · ${willPack?'下局带入':'目前装不下，将留在家中'}`);
     } else {
       const gain = d.kind === 'material' ? d.materialValue || 1 : Math.max(2, (d.power || 2) * 2);
+      if(drag){UI.toast('随身背包已满 · 先存回一件或点开替换');return;}
       if(!confirmed){UI.showRecycle(uid,d.name,gain);return;}
       G.save.materials += gain;
       G.save.stash.splice(idx, 1);
@@ -658,7 +702,7 @@ const actions: UI.UIActions = {
     UI.toast('已放回储物箱');
   },
 
-  onDropItem(uid, target) {
+  onDropItem(uid, target, spot) {
     if (!G.run.active) return;
     const eqSlot = equippedSlotOf(uid);
     if (eqSlot) {
@@ -674,7 +718,7 @@ const actions: UI.UIActions = {
       } else if (target === 'bag') {
         const inst = G.run.equipped[eqSlot];
         const name = inst ? defOf(inst).name : '装备';
-        const res = unequipSlot(eqSlot);
+        const res = unequipSlot(eqSlot,false,spot);
         if (res.ok) {
           addLog(`卸下 ${name}${res.dropped.length ? '（背包放不下，丢在了脚下）' : '，放回背包'}。`);
           if (eqSlot === 'backpack') UI.toast(`背包变为 ${bagCols()}×${bagRows()}`);
@@ -695,6 +739,10 @@ const actions: UI.UIActions = {
       UI.refresh();
       return;
     }
+    if(target==='bag'&&spot){
+      if(reposition(uid,spot))UI.refresh();else UI.toast('这处放不下');
+      return;
+    }
     if (typeof target === 'string' && target !== 'bag') {
       if (d.slot !== target) {
         UI.toast(`${d.name} 不能放进${SLOT_LABEL[target]}栏`);
@@ -704,6 +752,7 @@ const actions: UI.UIActions = {
       const res = equipFromBag(uid, target);
       if (!res.ok) return;
       play('select');
+      storySignal('wear',d);
       const after=combatDicePool().length;
       if (target === 'backpack') {
         addLog(`装备 ${d.name}，背包变为 ${bagCols()}×${bagRows()}${res.dropped.length ? `，${res.dropped.length} 件放不下的道具丢在了脚下` : ''}。`, 'good');
@@ -738,6 +787,7 @@ const actions: UI.UIActions = {
     else {
       if (list.length >= techniqueSlots()) { UI.toast(`心法容量已满（${techniqueSlots()}）· 到局外养成升级心法容量`); return; }
       list.push(id);
+      storySignal('art');
     }
     saveGame(); UI.showBase(); UI.refresh();
   },
@@ -797,7 +847,7 @@ const actions: UI.UIActions = {
       const door=G.run.doors.find(d=>!d.opened&&d.cost.some(c=>c.id===id));
       if(!door)continue;
       const destination=G.run.board[door.hostId];
-      const hint=destination.visited?`带着${ITEM_MAP[id].name}回${destination.label||'门前'}开门。`:
+      const hint=hasKey(id)?`${ITEM_MAP[id].name}已存入钥匙库 · ${destination.label}可开锁`:destination.visited?`带着${ITEM_MAP[id].name}回${destination.label||'门前'}开门。`:
         `拿到${ITEM_MAP[id].name}，路上留意锁着的门。`;
       addLog(hint,'key'); UI.toast(hint);
     }
@@ -822,6 +872,8 @@ const actions: UI.UIActions = {
       }
       G.run.maxRing = Math.max(G.run.maxRing, unlock);
     }
+    if(!s.isBoss)storySignal('pass');
+    storySignal('arrive');
     saveGame();
     showGrant(loot);
     UI.refresh();
@@ -842,6 +894,13 @@ const actions: UI.UIActions = {
     const {total,views}=rollResource(check.type,checkDice(check));
     UI.playDiceRoll({type:check.type,views,total,label:(check.type==='move'?'脚力':'眼力')+(check.loanDieId?' · 借骰一枚':''),
       onDone:()=>resolveEventChoice(ev,index,total)});
+  },
+
+  onStoryChoice(choice) {
+    if(!G.run.active||!storyMap()||combat||fleeCheck||currentEvent||UI.isRolling()||isTraveling())return false;
+    if(choice==='lid')return takeLid();
+    if(choice==='seat')return setTable();
+    return false;
   },
 
   onExtract() {
@@ -887,6 +946,7 @@ const actions: UI.UIActions = {
     UI.refresh();
   },
 
+  onPickGround:pickGround,
   onRetryPickup() { retryPickup(); },
 
   onFocus() { focusPlayer(); UI.refresh(); UI.toast('镜头回到角色'); },
@@ -911,7 +971,12 @@ function bindInput(): void {
     if (modalOpen()) {
       if(e.key==='Escape'){e.preventDefault(); UI.dismiss();}
       else if(UI.battlePlaying()&&[' ','Enter'].includes(e.key)){e.preventDefault();UI.skipBattle();}
-      else if(UI.bagIsOpen()&&['b','B','i','I'].includes(e.key)){e.preventDefault();UI.dismiss();}
+      else if(['b','B','i','I'].includes(e.key)&&!e.repeat){
+        if(UI.bagIsOpen()||!G.run.active&&['gear','pack'].includes(UI.campSection())){e.preventDefault();UI.dismiss();}
+        else if(!G.run.active&&['room','travel'].includes(UI.campSection())&&document.querySelector('#modal-root[data-page="base"]')){
+          e.preventDefault();UI.campPage('pack');UI.showBase(true);
+        }
+      }
       return;
     }
     if (!G.run.active) return;
@@ -939,7 +1004,7 @@ function bindInput(): void {
     }
     if (e.key === ' ' || e.key === 'Enter') {
       // Tab 聚焦操作区后交给原生按钮激活，避免把切换或搜集误当成投移动骰。
-      if (e.target instanceof HTMLElement && e.target.matches('#map-actions button:focus-visible,#btn-map:focus-visible')) return;
+      if (e.target instanceof HTMLElement && e.target.matches('#map-actions button:focus-visible,#btn-map:focus-visible,#mission:focus-visible')) return;
       e.preventDefault(); doMoveRoll(); return;
     }
     if (e.key === 'f' || e.key === 'F') { e.preventDefault(); doSearch(); return; }
@@ -971,6 +1036,7 @@ function bindInput(): void {
 
 // ---------------------------------------------------------------- 启动
 function boot(): void {
+  storySignal('ready');
   initRender();
   UI.initUI(actions);
   bindInput();

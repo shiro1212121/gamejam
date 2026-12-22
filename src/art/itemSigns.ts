@@ -1,5 +1,11 @@
 /** 小格图标只从随包字典取形状。配置存键名，不向界面插入配置里的绘图内容。 */
 const signs: Record<string,[title:string, paths:string]> = {
+  'item/home-lid': ['我家的锅盖', `
+    <ellipse fill="#346571" cx="32" cy="43" rx="28" ry="10"/>
+    <path fill="#ec9950" d="M6 41Q10 15 32 15T58 41Q34 55 6 41Z"/>
+    <path fill="#ffe19b" d="M5 38Q32 51 59 38L60 44Q32 60 4 44Z"/>
+    <path fill="#984132" d="M27 21V12Q20 5 32 5T37 12V21Q32 25 27 21Z"/>
+    <path stroke="#fff5d4" d="M15 33Q17 26 22 24" fill="none"/>`],
   'item/bell': ['半只铜铃', `
     <path fill="#ef5654" d="M31 19Q8 15 16 5q6-5 15 10Q43-3 48 7q3 9-17 12Z"/>
     <circle fill="#b75f2e" cx="30" cy="49" r="9"/>
