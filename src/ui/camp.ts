@@ -6,12 +6,12 @@ import { bedContent } from './bed';
 import { deskContent } from './desk';
 import { roomContent } from './room';
 import { bookingLine, focusContent } from './journal';
-import { cookingThreshold, supplyName, trainedLimits, trainingLabel, upgradeEffect, upgradeQuote } from '../progression';
-import { ITEM_MAP, ITEMS, STYLES, DICE_MAP, DICE_TYPE_LABEL, RINGS, TECHNIQUE_MAP, UPGRADE_DEFS, activeMap } from '../config';
+import { cookingThreshold, supplyName, trainingLabel, upgradeEffect, upgradeQuote, victoryRecovery } from '../progression';
+import { ITEM_MAP, ITEMS, DICE_MAP, DICE_TYPE_LABEL, RINGS, UPGRADE_DEFS, activeMap } from '../config';
 import { G, homeUnlocked, temporaryProgress, bagUsedCells, startingHp, startingMana, techniqueSlots } from '../state';
 import { stackCount } from '../stacks';
-import { conditionLabel, effectLabel } from '../technique';
-import { artImg, bagMeter, emblem, esc, itemIcon, safeColor } from './shared';
+import { techniquePanel } from './buildAdvice';
+import { artImg, bagMeter, emblem, esc, itemIcon } from './shared';
 import type { ItemDef } from '../types';
 
 let chosen=0;
@@ -34,26 +34,6 @@ function editionBar(){
   </div>`;
 }
 
-export function techniquePanel(){
-  const list=G.run.active?G.run.techniques:G.save.techniques;
-  const cap=techniqueSlots();
-  if(!cap)return '';
-  if(G.run.active&&!list.length)return '<div class="dim">回家可装配心法。</div>';
-  const arts=(G.run.active?list:G.save.unlockedTechniques).map(id=>TECHNIQUE_MAP[id]).filter(Boolean);
-  return `<div class="arts-list">${arts.map(t=>{
-    const use=list.includes(t.id);
-    const related=STYLES.find(s=>s.techniqueId===t.id);
-    const detail=conditionLabel(t.condition)+' → '+t.effects.map(effectLabel).join('，');
-    return `<button class="art-choice" data-act="technique" data-val="${esc(t.id)}" aria-pressed="${use}" ${G.run.active?'disabled':''} title="${esc(detail)}">
-      <b style="--dot:${safeColor(t.color)}">${esc(t.name)}<small>${use?'已装配':'可选'}</small></b>
-      <span>${esc(t.desc||detail)}</span>
-      ${t.combatRerolls?`<small>每场斗法多 ${t.combatRerolls} 次重投</small>`:''}
-      ${t.rerollShield?`<small>每次斗法重投，当轮加 ${t.rerollShield} 盾</small>`:''}
-      ${t.chestRerolls?`<small>装配后每趟多 ${t.chestRerolls} 次翻找</small>`:''}
-      ${related?.trainingSteps?`<small>${esc(related.name)} 1–4 件 · ${esc(related.unit)}上限 ${trainedLimits(related)}</small>`:''}
-    </button>`;
-  }).join('')}</div>`;
-}
 type Departure=ReturnType<typeof departurePlan>;
 function packSummary(plan:Departure) {
   const {cols,rows,packed,left}=plan;
@@ -81,7 +61,7 @@ function upgrades() {
   }).join('')}</div>
     <small class="dim">行囊里的材料需先存入储物箱。</small>`:'';
   return `<div class="practice-now"><b>气血 ${startingHp()}　灵力 ${startingMana()}${techniqueSlots()?`　心法槽 ${techniqueSlots()} 个`:''}</b>
-    <small>基础次数 · ${esc(trainingLabel())}　每趟翻找 ${s.upgrades.search} 次</small></div>
+    <small>胜后调息 +${victoryRecovery()} 气血　${esc(trainingLabel())}　每趟翻找 ${s.upgrades.search} 次</small></div>
     ${stock}
     <div class="upgrades">${paths.map(u=>{
       const {lv,cost,why,need}=upgradeQuote(u.key);
@@ -139,8 +119,7 @@ function pageContent(page:Exclude<CampPage,'room'|'gear'|'pack'>,plan:Departure)
     case 'desk': case 'done': case 'journal': return deskContent(page);
     case 'styles': return focusContent();
     case 'practice': return upgrades();
-    case 'build': return `<h3>已装配 ${G.save.techniques.length} / ${techniqueSlots()}</h3>
-      <p>符合条件时自动触发，出发后不可更换。</p>`+techniquePanel();
+    case 'build': return techniquePanel();
   }
 }
 export function baseContent(){

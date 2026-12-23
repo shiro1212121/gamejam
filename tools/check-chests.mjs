@@ -251,7 +251,7 @@ try {
 
   const priorSave={...G.save,version:15,materials:3,upgrades:{bag:1,rare:2,technique:1,vault:4}};
   const migrated=migrateTraining(priorSave);
-  assert.deepEqual(migrated.upgrades,{bag:1,health:2,rare:2,technique:1,search:0,mana:0,cooking:0});
+  assert.deepEqual(migrated.upgrades,{bag:1,health:2,recovery:0,rare:2,technique:1,search:0,mana:0,cooking:0});
   assert.equal(migrated.version,18);
   assert.deepEqual(migrated.worn,[]);
   assert.equal(migrated.materials,3+10+17+24+31);

@@ -1,0 +1,46 @@
+/* 单条教学和现有纸签共用配色。短屏时留出底部操作区，浏览器放大后允许面板内滚动。 */
+#field-guide{
+  position:fixed;inset:0;margin:auto;width:min(420px,calc(100vw - 24px));
+  max-width:none;max-height:calc(100dvh - 26px);padding:24px 26px 22px;
+  color:var(--ink);font-size:clamp(15px,1.08vw,17px);overflow:auto;overscroll-behavior:contain;
+  background-image:linear-gradient(125deg,#ffefcb66,transparent 52%);
+}
+#field-guide::backdrop{background:#18243c65}
+.guide-head,.guide-actions{display:flex;gap:12px;align-items:center}
+.guide-head small{display:block;font-size:.81em;color:var(--jade);font-weight:800;letter-spacing:.11em}
+.guide-head h2{font-size:1.55em;margin-top:3px;letter-spacing:.03em}
+.guide-icon{
+  width:3.5em;height:3.5em;flex:none;display:grid;place-items:center;background:#ffebbc;
+  border:2px solid var(--hair);border-radius:50%;box-shadow:inset 0 0 0 3px #fff7e3
+}
+.guide-icon>*{width:2.8em;height:2.8em;object-fit:contain;transform:rotate(-8deg)}
+#field-guide-text{margin:14px 0 17px}
+#field-guide-text b{color:var(--jade)}
+#field-guide-text p{line-height:1.6;overflow-wrap:anywhere}
+#field-guide-text .guide-note{
+  font-size:.92em;line-height:1.52;color:#694424;background:#faedcf;border-radius:12px;padding:9px 12px;margin-top:10px
+}
+.guide-actions{justify-content:space-between;flex-wrap:wrap;gap:6px}
+.guide-close,.guide-skip{background:transparent;border:none;color:var(--muted)}
+.guide-close{margin-left:auto;align-self:flex-start;font:500 26px/1 sans-serif;width:38px;height:38px;border-radius:50%}
+.guide-skip{font-size:.86em;padding:4px 0;min-height:40px;text-decoration:underline;text-underline-offset:4px}
+.guide-skip:hover,.guide-close:hover{color:var(--red)}
+#field-guide .guide-do{white-space:normal;min-height:44px;padding:.5em 1em}
+#field-guide .guide-do:focus-visible{outline-offset:4px}
+#field-guide .guide-do .hazard{color:#fff1b3!important}
+.guide-target{outline:4px solid #ffdb70!important;outline-offset:4px}
+@media(max-width:410px),(max-height:415px){
+  #field-guide{padding:18px 19px;font-size:14px}
+  .guide-head{gap:9px}.guide-head h2{font-size:1.4em}.guide-icon{width:3em;height:3em}
+  .guide-icon>*{width:2.45em;height:2.45em}
+  #field-guide-text{margin:10px 0 12px}
+  #field-guide-text .guide-note{margin-top:7px;padding:7px 10px}
+  #field-guide .guide-do{padding:.48em .85em}
+}
+@media(max-height:415px) and (min-width:520px){
+  #field-guide{width:min(540px,calc(100vw - 28px));padding:16px 22px}
+  #field-guide-text{margin:6px 0 8px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #field-guide[open]{animation:appear .16s ease-out both}
+}

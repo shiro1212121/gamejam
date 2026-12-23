@@ -64,6 +64,8 @@ export function checkContent(c:GameConfig,err:Issue,warn:Issue) {
     if(['combo','crit','avatar'].includes(s.id))tierDice(s.bonusDice,'attack');
     if(s.id==='avatar')tierDice(s.guardDice,'defense');
   }
+  const battlePool=(ids:string[])=>Array.isArray(ids)&&ids.length>0&&ids.every(id=>
+    c.diceDefs.some(d=>d.id===id&&(d.type==='attack'||d.type==='defense')));
   for(const e of c.enemies) {
     if(e.techniqueId){
       const scope='敌人心法 · '+e.id;
@@ -76,9 +78,11 @@ export function checkContent(c:GameConfig,err:Issue,warn:Issue) {
     const scope='敌人招式 · '+e.id;
     if(typeof a.name!=='string'||!a.name.trim())err(scope,'需要招式名称');
     if(!positive(a.at)||!positive(a.period))err(scope,'首次回合、招式间隔必须为正整数');
-    if(!Array.isArray(a.diceIds)||!a.diceIds.length||a.diceIds.some(id=>
-      !c.diceDefs.some(d=>d.id===id&&(d.type==='attack'||d.type==='defense'))))
-      err(scope,'替换骰池需要有效的攻击或防御骰');
+    if(!battlePool(a.diceIds))err(scope,'替换骰池需要有效的攻击或防御骰');
+    if(a.halfHp!=null){
+      if(!positive(a.halfHp.period))err(scope,'半血后的招式间隔必须为正整数');
+      if(!battlePool(a.halfHp.diceIds))err(scope,'半血伏身骰池需要有效的攻击或防御骰');
+    }
   }
   for(const d of dice) {
     if(d.id?.startsWith('@箱'))err('骰子','@箱 前缀保留给宝箱品质强化骰');
@@ -113,7 +117,7 @@ export function checkContent(c:GameConfig,err:Issue,warn:Issue) {
       err('修行',u.name+' 需逐级填写有效用料，同一级不能重复指定同阶材料');
     else if(c.maps.some(m=>m.useStock)&&u.needs.flat().some(n=>!c.items.some(d=>d.refine&&d.grade===n.grade)))
       err('修行',u.name+' 需要的同阶材料没有定义');
-    if((u.key==='health'||u.key==='mana')&&(!Array.isArray(u.gains)||u.gains.length!==u.max||!u.gains.every(positive)))
+    if((u.key==='health'||u.key==='mana'||u.key==='recovery')&&(!Array.isArray(u.gains)||u.gains.length!==u.max||!u.gains.every(positive)))
       err('修行',u.name+' 需逐级设置正整数增量');
   }
   for(const id of c.balance.initialStash||[])common(id,'初始装备');

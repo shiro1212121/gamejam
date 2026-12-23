@@ -1,4 +1,4 @@
-import { BAG, BASE, DICE_COLOR_MAP, ITEM_MAP, STYLES, STYLE_MAP, UPGRADE_DEFS, activeMap } from './config';
+import { BAG, BASE, DICE_COLOR_MAP, ITEM_MAP, STYLES, STYLE_MAP, UPGRADE_DEFS, activeMap, levelGain } from './config';
 import { G, activeTechniques, defOf, equippedInstances, startingHp, startingMana } from './state';
 import type { ItemDef, StyleDef, StyleRank } from './types';
 
@@ -59,10 +59,19 @@ export function trainingLabel(lv=G.save.upgrades.rare) {
   return '每场战斗重骰 '+combatRetries(lv)+' 次'+(lv>=3?' · 有攻击或暴击时总攻 +1':'');
 }
 
+export function victoryRecovery(level=G.save.upgrades.recovery??0){
+  return levelGain('recovery',level);
+}
+
+export function recoveryOnClaim(){
+  return Math.min(victoryRecovery(),Math.max(0,G.run.maxHp-G.run.hp));
+}
+
 export function upgradeEffect(key:UpgradeKey,lv:number) {
   switch(key){
     case 'bag': return '基础行囊 '+BAG.cols+' × '+(BAG.rows+lv);
     case 'health': return '出发气血 '+startingHp(lv);
+    case 'recovery': return '斗法获胜后恢复 '+victoryRecovery(lv)+' 点气血，不超过上限';
     case 'rare': return trainingLabel(lv);
     case 'technique': return (lv===1?'开启家园经卷架，':'')+'可装配 '+(BASE.techniqueSlots+lv)+' 门心法';
     case 'cooking': return '开启家园小灶，用修行材料制作食物';

@@ -1,0 +1,96 @@
+/** 行动预览只读，简播不改变战斗顺序。用内存档核对新增调息和旧档缺项。 */
+import assert from 'node:assert/strict';
+import {createServer} from 'vite';
+const server=await createServer({configFile:false,appType:'custom',logLevel:'error',
+  server:{middlewareMode:true,hmr:false,ws:false,watch:null},optimizeDeps:{noDiscovery:true}});
+const load=n=>server.ssrLoadModule('/src/'+n+'.ts');
+const memory=new Map();
+globalThis.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value)};
+try {
+  const {actionOutcomes,hpAfterRetreat}=await load('combatCosts');
+  const {G,migrateTraining}=await load('state');
+  const {bedContent}=await load('ui/bed');
+  const {SAVE_KEY}=await load('data/keys');
+  const {CONFIG_SOURCE,activeMap}=await load('data/load');
+  const prior=structuredClone(G.save);
+  assert.deepEqual(prior.guides,[]);
+  delete prior.guides;
+  assert.deepEqual(migrateTraining(prior).guides,[]);
+  assert.deepEqual(migrateTraining({...prior,guides:['gear','move','move','unknown']}).guides,['move','gear']);
+  assert.deepEqual(migrateTraining({...prior,guides:'bad'}).guides,[]);
+  prior.introSeen=true;
+  prior.upgrades.health=2;
+  delete prior.upgrades.recovery;
+  const key=SAVE_KEY+':manual:'+CONFIG_SOURCE+':'+activeMap().id+':1';
+  const raw=JSON.stringify({savedAt:1000,data:prior});
+  memory.set(key,raw);
+  assert.match(bedContent(),/data-slot="1" data-revision="1000"/);
+  assert.equal(memory.get(key),raw);
+  assert.deepEqual(migrateTraining(prior).upgrades,{...prior.upgrades,recovery:0});
+  prior.upgrades.recovery=2;
+  assert.equal(migrateTraining(prior).upgrades.recovery,2);
+  prior.upgrades.recovery=5;
+  memory.set(key,JSON.stringify({savedAt:1001,data:prior}));
+  assert.match(bedContent(),/data-slot="1" data-revision="invalid"/);
+  const {recoveryOnClaim}=await load('progression');
+  const {instantiateBoard}=await load('board');
+  const {startCombat,rollTurn,prepareCombatRoll}=await load('combat');
+  const {retreatInfo}=await load('ui/battleInfo');
+  const {battleSequence,stages}=await load('render/battle');
+  const {validateConfig}=await load('data/validate');
+  const {defaultConfig}=await load('data/load');
+  const invalid=defaultConfig();
+  invalid.balance.upgradeDefs.find(x=>x.key==='recovery').gains[1]=0;
+  assert.ok(validateConfig(invalid).some(i=>i.level==='error'&&i.msg.includes('调息')));
+  assert.deepEqual(actionOutcomes(3,0,25,1).outcomes,[{hp:0,mana:0,chance:75},{hp:2,mana:0,chance:25}]);
+  assert.equal(actionOutcomes(3,0,0).fatal,0);
+  assert.equal(actionOutcomes(2,0,0).fatal,100);
+  assert.equal(actionOutcomes(1,0,100,2).fatal,0);
+  assert.equal(actionOutcomes(1,0,145,2).outcomes.length,1);
+  assert.equal(hpAfterRetreat(1,2),1);
+  assert.deepEqual(actionOutcomes(3,1,0,1).outcomes,[{hp:2,mana:0,chance:100}]);
+  assert.deepEqual(actionOutcomes(8,4,0,1).outcomes,[{hp:7,mana:3,chance:100}]);
+  const run=instantiateBoard(0);
+  const lion=startCombat({kind:'gate',refId:'ty_foe_a19',ring:0});
+  run.hp=3;run.mana=0;
+  const snapshot=JSON.stringify([run,lion]);
+  const random=Math.random;
+  try {
+    Math.random=()=>{throw Error('预览消耗了随机数')};
+    const info=retreatInfo(lion);
+    assert.equal(info.fatal,100);
+    assert.match(info.confirm,/仍要撤退/);
+    assert.match(info.risk,/余 1 血/);
+    assert.equal(JSON.stringify([run,lion]),snapshot);
+  }finally{Math.random=random}
+  run.mana=1;
+  assert.equal(retreatInfo(lion).confirm,'');
+  delete G.save.upgrades.recovery;
+  assert.equal(recoveryOnClaim(),0);
+  for(let lv=0;lv<=4;lv++){
+    G.save.upgrades.recovery=lv;
+    assert.equal(recoveryOnClaim(),lv);
+  }
+  run.hp=run.maxHp;
+  assert.equal(recoveryOnClaim(),0);
+  assert.deepEqual(battleSequence(lion,'deal',true),[['ready',1080],['throw',1430]]);
+  const report=rollTurn(lion);
+  prepareCombatRoll(lion);
+  assert.equal(lion.turn,2);
+  assert.deepEqual(battleSequence(lion,'resolve',true),[...stages(report).slice(1),['throw',1430]]);
+  assert.deepEqual(battleSequence(lion,'reroll',true),[['reroll',1040]]);
+  const third={...lion,turn:3,report:{...report,turn:2,signature:'狮子拍门'}};
+  assert.deepEqual(battleSequence(third,'resolve',true),[...stages(report).slice(1),['throw',730]]);
+  assert.deepEqual(battleSequence(third,'reroll',true),[['reroll',560]]);
+  const fourth={...third,turn:4,report:{...report,turn:3}};
+  const original=structuredClone(fourth);
+  const fast=battleSequence(fourth,'resolve',true);
+  assert.equal(fast.find(x=>x[0]==='brace')[1],220);
+  assert.equal(fast.find(x=>x[0]==='release')[1],160);
+  assert.deepEqual(fast.map(x=>x[0]),battleSequence(fourth,'resolve',false).map(x=>x[0]));
+  assert.deepEqual(fourth,original);
+  assert.deepEqual(battleSequence({...fourth,warningTurn:4},'reroll',true),[['reroll',1040]]);
+  assert.deepEqual(battleSequence({...fourth,warningTurn:3},'resolve',true),[...stages(report).slice(1),['throw',730]]);
+  assert.deepEqual(battleSequence({...fourth,over:true,pending:undefined},'resolve',true),stages(report).slice(1));
+  console.log('调息、空灵行动分支、撤退确认、简播阶段与只读验证通过');
+} finally {await server.close()}

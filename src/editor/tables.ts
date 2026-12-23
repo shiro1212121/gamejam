@@ -38,6 +38,7 @@ function usage(key: string, id: string): string {
     n = [...state.config.items, ...state.config.enemies, ...state.config.ghosts]
       .reduce((s, x) => s + (x.diceIds || []).filter(d => d === id).length, 0)
       + state.config.enemies.reduce((s,e)=>s+(e.signature?.diceIds||[]).filter(d=>d===id).length,0)
+      + state.config.enemies.reduce((s,e)=>s+(e.signature?.halfHp?.diceIds||[]).filter(d=>d===id).length,0)
       + state.config.ghosts.filter(g=>g.powerDieId===id).length;
   else if (key === 'diceColors')
     n = allDice.reduce((s, d) => s + d.faces.filter(f => f.color === id).length, 0)
@@ -223,7 +224,11 @@ function cellHtml(def: any, row: any, path: string, rowIdx: number): string {
         <button class="ed-x" data-ed-act="toggle-signature" data-row="${rowIdx}" title="移除招式">✕</button>
         <div style="margin-block:5px">第 ${inputHtml(path+'.at',v.at,'number','style="width:48px"')} 回合起，
         每 ${inputHtml(path+'.period',v.period,'number','style="width:48px"')} 回合一次</div>
-        ${diceIdsCell(v.diceIds,path+'.diceIds')}</div>`;
+        ${diceIdsCell(v.diceIds,path+'.diceIds')}
+        <button class="ed-btn mini" data-ed-act="toggle-half-hp" data-row="${rowIdx}">${v.halfHp?'移除半血变招':'＋ 半血变招'}</button>
+        ${v.halfHp?`<div style="margin-block:5px">半血后先伏身一轮，再出招，每
+          ${inputHtml(path+'.halfHp.period',v.halfHp.period,'number','style="width:48px"')} 回合一次</div>
+          <label>伏身骰池</label>${diceIdsCell(v.halfHp.diceIds,path+'.halfHp.diceIds')}`:''}</div>`;
     case 'ref':
       if(def.key==='powerDieId'){
         const dice=state.config.diceDefs.filter(d=>d.type==='attack'||d.type==='defense');
@@ -424,6 +429,10 @@ export function handleTableClick(act: string, ds: DOMStringMap, key: string): bo
       const die=state.config.diceDefs.find(d=>d.type==='attack'&&d.id);
       row.signature={name:'出其不意',at:2,period:3,diceIds:row.diceIds?.length?[...row.diceIds]:die?[die.id]:[]};
     }
+  } else if (act === 'toggle-half-hp'&&key==='enemies') {
+    const row=rows[Number(ds.row)],a=row.signature;
+    if(a.halfHp)delete a.halfHp;
+    else a.halfHp={period:2,diceIds:[...(row.diceIds?.length?row.diceIds:a.diceIds)]};
   } else if (act === 'add-pool-entry') {
     const r = Number(ds.row);
     rows[r].entries.push({ itemId: itemOptions(state.config)[0] || '', count: 1, weight: 1 });

@@ -4,12 +4,12 @@ import { carriedHaul } from '../haul';
 import { stackCount, stackIds, stackKey, stackLimit } from '../stacks';
 import { foodRestore, materialReturn } from './loot';
 import { compareGear, departurePlan, vaultExchange } from '../equipment';
-import { gradeName, stockSummary, styleName, styleRanks } from '../progression';
+import { gradeName, stockSummary, styleName } from '../progression';
 import { diceByIds, DICE_TYPE_LABEL, EVENT_MAP, ITEM_MAP, STYLE_MAP, SLOT_LABEL, itemSize } from '../config';
-import { G, bagCells, bagCols, bagRows, bagSpot, bagUsedCells, floorPlan, defOf, equippedInstances, techniqueSlots } from '../state';
+import { G, bagCells, bagCols, bagRows, bagSpot, bagUsedCells, floorPlan, defOf, equippedInstances } from '../state';
 import { combatDicePool, curTile } from '../board';
-import { bagMeter, emblem, esc, itemIcon, itemSummary, rarityName, wornStyle } from './shared';
-import { techniquePanel } from './camp';
+import { bagMeter, emblem, esc, itemIcon, itemSummary, rarityName } from './shared';
+import { buildSummary, compareBuild } from './buildAdvice';
 import { faceStrips } from './dice';
 import type { BoardLootItem, EquipSlot, ItemDef, ItemInstance } from '../types';
 import type { UIActions } from '../ui';
@@ -37,25 +37,19 @@ function findItem(uid:string) {
   return G.run.active ? G.run.bag.find(i=>i.uid===uid)||equippedInstances().find(i=>i.uid===uid)
     : G.save.worn.find(i=>i.uid===uid)||G.save.stash.find(i=>i.uid===uid)||departurePlan().groups.find(g=>g.item.uid===uid)?.item;
 }
-function comparison(d:ItemDef) {
+function comparison(d:ItemDef,expanded:boolean) {
   if(!d.slot)return '';
-  const {from,styles,faces,battle}=compareGear(d);
+  const {from,faces,battle}=compareGear(d);
   const swap=from&&from.id!==d.id;
-  const rows=styles.map(({prior,next})=>{
-    const def=(prior||next).def;
-    const bonus=def.bonusDice&&prior&&next&&prior.grade!==next.grade?
-      ` · ${def.id==='avatar'?'神临':'追加'}骰${gradeName(prior.grade)}→${gradeName(next.grade)}`:'';
-    const a=prior?String(prior.limit):'无';
-    const b=next?String(next.limit):'停用';
-    return `<span class="${(prior?.limit||0)>(next?.limit||0)?'warn':'gain'}">${esc(def.name)} · ${esc(def.unit)}上限　${a===b?b:a+' → '+b}${bonus}</span>`;
-  });
+  const rows:string[]=[];
   if(battle.prior!==battle.next){
     rows.unshift(`<span class="${battle.next>battle.prior?'gain':'warn'}">战斗骰　${battle.prior} → ${battle.next} 枚</span>`);
   }else if(battle.replaced)rows.unshift(`<span>替换${battle.replaced} · 战斗骰仍为 ${battle.next} 枚</span>`);
   for(const row of faces)rows.push(`<span>${row.label}有效面　${row.prior} → ${row.next}</span>`);
-  if(from&&(from.qualityManaSave||0)!==(d.qualityManaSave||0))
-    rows.push(`<span>省灵力概率　${from.qualityManaSave||0}% → ${d.qualityManaSave||0}%</span>`);
+  if((from?.qualityManaSave||0)!==(d.qualityManaSave||0))
+    rows.push(`<span>该栏省灵概率　${from?.qualityManaSave||0}% → ${d.qualityManaSave||0}%</span>`);
   if(d.slot==='backpack'&&swap)rows.push(`<span>穿戴后　${from.bagCols}×${from.bagRows} → ${d.bagCols}×${d.bagRows}</span>`);
+  rows.push(...compareBuild(d,expanded));
   if(!rows.length&&!swap)return '';
   return `<div class="compare-lines"><small>穿戴对比${swap?' · 换下'+esc(from.name):from?' · 同款':' · 空栏'}</small>
     ${rows.join('')}</div>`;
@@ -97,7 +91,7 @@ function tooltipBody(d:ItemDef,inst?:ItemInstance,expanded=false) {
     ${d.chestRerolls?`<p><b>${G.run.active&&G.run.searchGearBonuses?.includes(stackKey(d.id))?'本趟已获得同款翻找次数。':`本趟首次穿戴同款，翻找 +${d.chestRerolls} 次。`}</b></p>`:''}
     ${d.qualityManaSave?`<p>行动有 <b>${d.qualityManaSave}%</b> 概率不耗灵力。</p>`:''}
     ${style?`<p><b>${esc(styleName(d))}</b>　${esc(style.desc)}</p>`:''}
-    ${comparison(d)}
+    ${comparison(d,expanded)}
     <small>${d.grade?gradeName(d.grade):rarityName(d)} · ${kind} · ${applied?'已穿戴':size}</small>
     ${d.exclusiveEventId?`<small class="exclusive">仅出自《${esc(EVENT_MAP[d.exclusiveEventId]?.title)}》</small>`:''}
     ${d.desc?`<small class="flavor">${esc(d.desc)}</small>`:''}
@@ -425,7 +419,7 @@ function floorPanel(){
 export function bagContent(){
   const r=G.run,solo=!curTile().loot.length;
   const pool=combatDicePool(),attack=pool.filter(d=>d.type==='attack').length;
-  const styles=styleRanks(),weapon=weaponNames[heldWeapon()];
+  const weapon=weaponNames[heldWeapon()];
   return `<div id="bag-modal" class="kit-screen kit-field ${solo?'kit-solo':'kit-pair'}" role="dialog" aria-modal="true" aria-labelledby="camp-heading" tabindex="-1">
     <section class="kit-panel pack-panel" data-drop="bag">
       ${inventoryTitle(false,solo)}
@@ -443,10 +437,7 @@ export function bagContent(){
           <button class="btn tiny" data-act="compact">整理行囊</button></div>
         ${carryGrid(r.bag,bagCols(),bagRows(),true)}
         ${haulCard()}
-        ${styles.length||techniqueSlots()?`<details class="kit-build"><summary>装备流派${techniqueSlots()?` · 心法 ${r.techniques.length} / ${techniqueSlots()}`:''}</summary>
-          ${styles.length?`<div class="worn-styles">${styles.map(a=>`<span>${wornStyle(a)}</span>`).join('')}</div>`:''}
-          ${techniquePanel()}
-        </details>`:''}
+        ${buildSummary(true)}
       </div>
     </section>${floorPanel()}
   </div>`;

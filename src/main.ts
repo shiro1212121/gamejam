@@ -1,4 +1,5 @@
 import './style.css';
+import { hpAfterRetreat } from './combatCosts';
 import { storySignal, noticeLock, finishStory, setTable, takeLid, storyMap } from './story';
 import { cookFood, eatFood, packFood } from './food';
 import { settleInventory, carriedHaul, storeCarry } from './haul';
@@ -23,7 +24,7 @@ import { ChestRoll, SearchRoll } from './chestRoll';
 import { chestTiers, qualityName } from './data/chestRules';
 import { openTileChest, takePool, victoryDrops } from './loot';
 import { leads,roadHint } from './landmarks';
-import { payUpgrade, stockSummary } from './progression';
+import { payUpgrade, recoveryOnClaim, stockSummary } from './progression';
 import { learnAfterVictory } from './discovery';
 import { startCombat, prepareCombatRoll, rerollCombat, rollTurn } from './combat';
 import { guardSummary } from './defense';
@@ -821,7 +822,7 @@ const actions: UI.UIActions = {
     if (!combat || combat.over || UI.battlePlaying()) return;
     const dmg = combat.retreatDamage;
     const hpBefore=G.run.hp;
-    G.run.hp = Math.max(1, G.run.hp - dmg);
+    G.run.hp = hpAfterRetreat(G.run.hp,dmg);
     const t = curTile();
     // 退回上一格，敌人留在原地：下次再往前走可以投移动骰绕开
     t.fled = true;
@@ -856,10 +857,10 @@ const actions: UI.UIActions = {
         `拿到${ITEM_MAP[id].name}，路上留意锁着的门。`;
       addLog(hint,'key'); UI.toast(hint);
     }
-    const recovered=Math.min(4,G.run.maxHp-G.run.hp);
-    G.run.hp += recovered; // 战斗胜利后缓一口气
+    const recovered=recoveryOnClaim();
+    G.run.hp += recovered;
     const guard=guardSummary(s.guardLog);
-    addLog(`击败 ${s.enemyName}${guard?'，'+guard:''}。获得 ${loot.gear} 件战利品${loot.left.length ? `（背包放不下，${loot.left.length} 件留在原地）` : ''}，回复 ${recovered} 点气血。`, 'good');
+    addLog(`击败 ${s.enemyName}${guard?'，'+guard:''}。获得 ${loot.gear} 件战利品${loot.left.length ? `（背包放不下，${loot.left.length} 件留在原地）` : ''}。${recovered?'调息恢复 '+recovered+' 点气血。':''}`, 'good');
     if (s.isGhost) addLog(`与${s.enemyName}的切磋获胜了。`, 'key');
     if (s.isBoss) {
       const last=RINGS.length-1;
@@ -962,6 +963,8 @@ const actions: UI.UIActions = {
 // ---------------------------------------------------------------- 输入
 function bindInput(): void {
   window.addEventListener('keydown', e => {
+    // 新手引导使用原生对话框。让回车、空格、Esc 仅操作当前引导。
+    if(document.getElementById('field-guide'))return;
     if(e.target instanceof HTMLInputElement && e.key!=='Escape')return;
     if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
     if(e.repeat&&[' ','Enter','f','b','F','B'].includes(e.key)){e.preventDefault();return;}

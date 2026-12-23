@@ -13,7 +13,7 @@ const load=name=>vite.ssrLoadModule('/src/'+name+'.ts');
 try {
   const {ITEM_MAP,MEALS,UPGRADE_DEFS,activeMap,EVENTS}=await load('config');
   const {G,startingHp,startingMana,techniqueSlots,placeInBag,makeItem,createEmptyRun,saveGame,watchSaveStatus}=await load('state');
-  const {payUpgrade,upgradeQuote,combatRetries,trainingBonus}=await load('progression');
+  const {payUpgrade,upgradeQuote,combatRetries,trainingBonus,victoryRecovery,recoveryOnClaim}=await load('progression');
   const {instantiateBoard}=await load('board');
   const {startCombat,previewCombatRoll}=await load('combat');
   const {qualityId}=await load('data/chestRules');
@@ -27,6 +27,7 @@ try {
   const s=G.save;
 
   assert.equal(s.version,18);
+  assert.equal(victoryRecovery(),0);
   assert.deepEqual([startingHp(),startingMana(),combatRetries(),techniqueSlots()],[20,20,2,0]);
   assert.ok(cookFood('meal_peach',1));
   const order={
@@ -36,17 +37,23 @@ try {
     technique:[[18,0,1],[30,0,0,3,1]],
     search:[[10,2],[18,0,2]],
     mana:[[6,1],[10,0,1],[14,0,0,1]],
+    // 练剑和心法已经用完两枚舍利，再验证调息四级可以独立付清。
+    recovery:[[8],[14,0,1],[22,0,0,1],[32,0,3,2]],
   };
   assert.deepEqual(UPGRADE_DEFS.map(u=>u.key).sort(),[...Object.keys(order),'cooking'].sort());
   assert.equal(payUpgrade('cooking'),false);
-  s.materials=244;
-  s.stock={1:7,2:9,3:9,4:2};
+  s.materials=320;
+  s.stock={1:7,2:13,3:12,4:2};
   assert.equal(payUpgrade('technique'),false);
   s.unlockedTechniques=['art_ward'];s.upgrades.technique=1;
   const balances=()=>[s.materials,...[1,2,3,4].map(g=>s.stock[g])];
   for(const [key,prices] of Object.entries(order)){
     for(const [i,price] of prices.entries()){
       const before=balances();
+      if(key==='recovery'&&i===3){
+        assert.deepEqual(before,[32,0,3,2,0]);
+        assert.deepEqual(upgradeQuote(key).payment,{2:3,3:2});
+      }
       const fail=()=>{
         const state=structuredClone(s);
         assert.equal(payUpgrade(key),false);
@@ -63,6 +70,7 @@ try {
       assert.equal(payUpgrade(key),true,key+' '+(i+1));
       assert.deepEqual(balances(),before.map((n,k)=>n-(price[k]||0)));
       if(key==='health')assert.equal(startingHp(),[23,26,30][i]);
+      if(key==='recovery')assert.equal(victoryRecovery(),i+1);
       if(key==='rare')assert.equal(combatRetries(),[3,4,4][i]);
       if(key==='mana')assert.equal(startingMana(),[23,26,29][i]);
     }
@@ -92,6 +100,11 @@ try {
   assert.ok(ITEM_MAP.ty_pearl.refine);
 
   const run=instantiateBoard(2);
+  for(const [damage,heal] of [[0,0],[1,1],[6,4]]){
+    run.hp=run.maxHp-damage;
+    assert.equal(recoveryOnClaim(),heal);
+  }
+  run.hp=run.maxHp;
   assert.deepEqual([run.hp,run.maxHp,run.mana,run.maxMana,run.searchRetries],[30,30,29,29,2]);
   for(const lv of [0,1,2,3]){
     s.upgrades.rare=lv;

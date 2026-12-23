@@ -52,9 +52,8 @@ function readSlot(n:number):Slot {
       const u=data.upgrades;
       if(!record(u)||![u.bag,u.vault,u.rare,u.technique,data.materials].every(count)||u.vault>4)
         return {revision:'invalid',label:'旧存档的修行进度异常'};
-      data=migrateTraining(data);
     }
-    if(data?.version===16||data?.version===17)data=migrateTraining(data);
+    if(data?.version>=15&&data.version<=18)data=migrateTraining(data);
     const date=new Date(savedAt);
     if(count(savedAt) && Number.isFinite(date.getTime()) && usable(data)){
       data.story=readStory(data.story);

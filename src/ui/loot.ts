@@ -50,6 +50,7 @@ function depart(){
     active=undefined;
     const next=waiting.shift();
     if(next)showRewards(next);
+    else $('loot-tips').dispatchEvent(new Event('loot-end'));
   };
   current.node.classList.add('departing');
   const motion=current.node.getAnimations()[0];

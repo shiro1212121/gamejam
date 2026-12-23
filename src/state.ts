@@ -4,7 +4,7 @@ import { planFloorPickups } from './packing';
 import { setStack, stackCount, stackIds, stackKey, stackLimit } from './stacks';
 import { BAG, BASE, INITIAL_STASH, EQUIP_SLOTS, ITEM_MAP, TECHNIQUE_MAP, UPGRADE_DEFS, itemSize, levelGain } from './config';
 import type { DoorCost, EquipSlot, ItemDef, ItemInstance, RunState, SaveData, TechniqueDef } from './types';
-import { STYLE_IDS } from './types';
+import { GUIDE_IDS, STYLE_IDS } from './types';
 import { SAVE_KEY } from './data/keys';
 import { CONFIG_SOURCE, activeMap } from './data/load';
 
@@ -34,7 +34,7 @@ function defaultSave(): SaveData {
     materials: 12,
     stock: {},
     encounters: {},
-    upgrades: { bag: 0, health: 0, rare: 0, technique: 0, search: 0, mana: 0, cooking: 0 },
+    upgrades: { bag: 0, health: 0, recovery: 0, rare: 0, technique: 0, search: 0, mana: 0, cooking: 0 },
     unlockedTechniques: [],
     techniques: [],
     stash: INITIAL_STASH.slice(BASE.vaultSlots).map(makeItem),
@@ -42,6 +42,7 @@ function defaultSave(): SaveData {
     worn: [],
     unlockedRing: 0,
     introSeen: false,
+    guides: [],
     runs: 0,
     wins: 0,
   };
@@ -81,13 +82,22 @@ function migrateEquipment(data:SaveData):SaveData {
   if(!Number.isSafeInteger(levels)||levels<0||levels>4)return data;
   const refund=levels*10+7*levels*(levels-1)/2;
   return {...data,version:17,worn:[],materials:(data.materials??12)+refund,upgrades:{
-    bag:old.bag,health:old.rare,rare:old.rare,technique:old.technique,search:0,mana:0,cooking:0,
+    bag:old.bag,health:old.rare,recovery:0,rare:old.rare,technique:old.technique,search:0,mana:0,cooking:0,
   }};
 }
 
 /** 已装配的旧心法按已领悟处理。旧版已支付的首槽按原价退还，扩槽与小灶保留。 */
 export function migrateTraining(previous:SaveData):SaveData {
-  const data=migrateEquipment(previous);
+  let data=migrateEquipment(previous);
+  // 自动存档和床边存档都可能早于新手引导。保留已读项，不推测玩家是否搜过箱子。
+  if(data?.upgrades){
+    const seen=data.guides;
+    data={...data,guides:GUIDE_IDS.filter(id=>Array.isArray(seen)&&seen.includes(id))};
+  }
+  // 调息沿用 v18 格式。手动档先做严格校验，须在校验前补全旧档缺失的这一项。
+  if(data?.upgrades && !Object.hasOwn(data.upgrades,'recovery')){
+    data={...data,upgrades:{...data.upgrades,recovery:0}};
+  }
   if(!data?.upgrades||data.version!==17||!Array.isArray(data.techniques))return data;
   const paid=previous.version>=16&&data.upgrades.technique>0;
   const unlockedTechniques=[...new Set(data.techniques)];
@@ -122,6 +132,7 @@ function loadSave(): SaveData {
       keyring:Object.fromEntries(Object.entries(parsed.keyring||{}).filter(([,v])=>Array.isArray(v))
         .map(([id,v])=>[id,[...new Set(v.filter(k=>typeof k==='string'&&k))]])),
       introSeen: parsed.introSeen ?? (parsed.quizDone===true || parsed.runs>0),
+      guides: parsed.guides??[],
       materials: parsed.materials ?? base.materials,
       unlockedRing: parsed.unlockedRing ?? 0,
       runs: parsed.runs ?? 0, wins: parsed.wins ?? 0,

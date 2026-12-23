@@ -1,4 +1,5 @@
 import { clashAt, clashDuration } from './clash';
+import { isWarningTurn, signatureTurn } from '../signature';
 import type { CombatState, TurnReport } from '../types';
 import { type Ctx, cover, jade, ink, paper, red } from '../art/images';
 import { art, portrait } from '../art/resolve';
@@ -11,6 +12,26 @@ import { disk, label, pill } from './primitives';
 
 export type Phase='ready'|'throw'|'reroll'|'choose'|'follow'|'brace'|'strike'|'venom'|'counter'|'release'|'settled';
 export interface Beat {phase:Phase; p:number; time:number}
+export type BattlePlay='deal'|'reroll'|'resolve';
+
+/** 结算播放的是上一手，随后开骰是新一手。分开判定，避免预警轮被一起加速。 */
+export function battleSequence(s:CombatState,play:BattlePlay,brief:boolean):[Phase,number][]{
+  const seq:[Phase,number][]=[];
+  if(play==='deal')seq.push(['ready',1080]);
+  if(play==='resolve'){
+    const r=s.report!;
+    const shorten=brief&&!s.over&&r.turn>1&&!r.signature&&!isWarningTurn(s,r.turn);
+    for(const [phase,ms] of stages(r)){
+      if(phase==='throw')continue;
+      seq.push([phase,shorten&&phase==='brace'?220:shorten&&phase==='release'?160:ms]);
+    }
+  }
+  if(s.pending){
+    const shorten=brief&&s.turn>1&&signatureTurn(s)!==s.turn&&!isWarningTurn(s);
+    seq.push(play==='reroll'?['reroll',shorten?560:1040]:['throw',shorten?730:1430]);
+  }
+  return seq;
+}
 export function stages(r:TurnReport):[Phase,number][]{
   const seq:[Phase,number][]=[['throw',1430]];
   const bonus=r.hero.filter(x=>x.bonus).length;

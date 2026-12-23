@@ -91,6 +91,20 @@
         ]
       },
       {
+        "key": "recovery",
+        "name": "调息",
+        "desc": "斗法获胜后，收拾战利品时恢复气血，不超过上限",
+        "max": 4,
+        "costs": [8, 14, 22, 32],
+        "gains": [1, 1, 1, 1],
+        "needs": [
+          [],
+          [{"grade": 2, "count": 1}],
+          [{"grade": 3, "count": 1}],
+          [{"grade": 2, "count": 3}, {"grade": 3, "count": 2}]
+        ]
+      },
+      {
         "key": "rare",
         "name": "练剑",
         "desc": "前两级每场多一次战斗重骰，末级攻击或暴击时总攻 +1",
@@ -3597,15 +3611,15 @@
       "boss": true,
       "diceIds": [
         "ty_art_storm_drum",
-        "ty_enemy_claw",
         "ty_art_storm_bash",
-        "ty_enemy_veil"
+        "ty_enemy_wall",
+        "ty_enemy_shell"
       ],
       "rewards": [],
       "signature": {
         "name": "补票双翅",
         "at": 2,
-        "period": 3,
+        "period": 2,
         "diceIds": [
           "ty_enemy_crash",
           "ty_enemy_drum",
@@ -3706,12 +3720,12 @@
         "ty_enemy_claw",
         "ty_enemy_wall",
         "ty_enemy_veil",
-        "ty_enemy_bash"
+        "ty_enemy_drum"
       ],
       "rewards": [],
       "signature": {
         "name": "猛虎下山",
-        "at": 2,
+        "at": 3,
         "period": 3,
         "diceIds": [
           "ty_enemy_crash",
@@ -3720,7 +3734,17 @@
           "ty_enemy_drum",
           "ty_enemy_claw",
           "ty_enemy_wall"
-        ]
+        ],
+        "halfHp": {
+          "period": 2,
+          "diceIds": [
+            "ty_art_star_drum",
+            "ty_enemy_claw",
+            "ty_enemy_wall",
+            "ty_enemy_veil",
+            "ty_enemy_bash"
+          ]
+        }
       },
       "retreatDamage": 2,
       "techniqueId": "art_avatar",
@@ -13991,7 +14015,7 @@
     {
       "id": "art_combo",
       "name": "雷公借一手",
-      "desc": "掷出两个金面时加 1 盾。",
+      "desc": "至少 2 个金面时加 1 盾。金色防御面也算。",
       "color": "#e9aa23",
       "condition": {
         "kind": "color",
@@ -14015,7 +14039,7 @@
     {
       "id": "art_crit",
       "name": "一锤定音",
-      "desc": "掷出暴击时伤害加 1。",
+      "desc": "本轮有暴击时加 1 攻，每轮一次。",
       "color": "#e9aa23",
       "condition": {
         "kind": "icon",
@@ -14039,7 +14063,7 @@
     {
       "id": "art_ward",
       "name": "锅盖护身经",
-      "desc": "掷出两个蓝面时加 2 盾，也能转伤。",
+      "desc": "至少 2 个蓝面时加 2 盾。心法盾合计最多 1 点参与叠盾转攻。",
       "color": "#3993eb",
       "condition": {
         "kind": "color",
@@ -14141,7 +14165,7 @@
       "id": "art_fortune",
       "name": "好事成双",
       "combatRerolls": 1,
-      "desc": "掷出两个星面时加 2 盾。",
+      "desc": "至少 2 个星图标时加 2 盾。每战多 1 次重投，每趟多 1 次翻找重投。",
       "color": "#af63ed",
       "condition": {
         "kind": "icon",
@@ -14167,7 +14191,7 @@
       "id": "art_avatar",
       "name": "神仙替班",
       "rerollShield": 2,
-      "desc": "出现星面时伤害加 1。",
+      "desc": "有星时加 1 攻。每批主动重投另加 2 盾，无星也生效。",
       "color": "#af63ed",
       "condition": {
         "kind": "icon",
@@ -16535,7 +16559,7 @@
       "id": "combo",
       "name": "连击",
       "colorId": "storm",
-      "desc": "每两个金色攻击面立刻追投一枚连击骰，追投也能继续凑对。",
+      "desc": "每 2 个金攻面追投 1 枚，追投也能凑对。2 件未追投时可留 1 面到下轮。3 件追投至少 2 枚得 1 盾。4 件第 2 轮补 1 枚一阶攻骰，基础骰达 4 枚后每 3 轮再补。",
       "unit": "追投",
       "threshold": 2,
       "caps": [
@@ -16558,7 +16582,7 @@
       "id": "crit",
       "name": "暴击",
       "colorId": "storm",
-      "desc": "每个暴击面立即追加暴击骰。每个暴伤图标都让本轮每个暴击多打 1 点。",
+      "desc": "每个暴击追投暴伤骰。暴击数乘暴伤数，额外最多 8 攻。2 件每轮首枚空追骰补 1 暴伤。3 件双暴得 2 盾。4 件连续 2 轮未暴击，下轮首个普通剑变暴击，基础骰达 4 枚只需等 1 轮。",
       "unit": "暴击骰",
       "threshold": 1,
       "caps": [
@@ -16581,7 +16605,7 @@
       "id": "ward",
       "name": "叠盾",
       "colorId": "cloud",
-      "desc": "本轮每起 1 盾就追加 1 点攻击。起盾照常抵挡来袭。",
+      "desc": "每 1 点可转护盾加 1 攻，不耗盾。心法盾合计最多转 1 点，重投盾与新增套装盾仅挡伤。仅穿一件无战斗骰的叠盾鞋饰时，每场只转一次。",
       "unit": "转伤",
       "threshold": 1,
       "caps": [
@@ -16598,7 +16622,7 @@
       "id": "counter",
       "name": "反击",
       "colorId": "cloud",
-      "desc": "真正接招才蓄劲，挡住的部分也算。下次攻击追加同量伤害，没出手时保留较高值。",
+      "desc": "接招蓄劲，全挡也算。下次攻击消耗，未用取高值。若本轮已叠盾转攻，新蓄劲最多补到合计 4 点。仅穿一件无战斗骰的反击鞋饰时，每场只蓄一次。",
       "unit": "蓄劲",
       "threshold": 1,
       "caps": [
@@ -16615,7 +16639,7 @@
       "id": "poison",
       "name": "蚀伤",
       "colorId": "haze",
-      "desc": "每个蚀面叠 1 层。出手后按当前层数扣除敌方气血，随后减 1 层。蚀伤穿盾。",
+      "desc": "每个蚀图标叠 1 层。出手后按当前层数扣除敌方气血，随后减 1 层。蚀伤穿盾。",
       "unit": "蚀层",
       "threshold": 1,
       "caps": [
@@ -16666,7 +16690,7 @@
       "id": "avatar",
       "name": "降神",
       "colorId": "tide",
-      "desc": "战斗中攒满 3 星，从下一回合起整池换成神明专用攻防骰。神临期间不再攒星。",
+      "desc": "攒满 3 星，下轮起换神骰，神临期间不攒星。3 件神临每轮为心法判定补 1 星，不计运势。4 件每 2 枚神骰加 1 攻 1 盾，每轮最多各 2。",
       "unit": "神临回合",
       "threshold": 3,
       "caps": [

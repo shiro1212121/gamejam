@@ -1,0 +1,65 @@
+/* 预估与操作共用下沿，实际骰区在 fitBoard 中按上、下界自适应。 */
+.roll-planning{
+  position:absolute;bottom:calc(100% + clamp(8px,1.5vh,19px));left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;justify-content:center;gap:8px;max-width:min(90vw,1100px);width:max-content;
+}
+.roll-planning .tries{position:static;transform:none;flex:none;font-size:clamp(12px,1.1vw,18px)}
+.roll-hint,.brief-toggle{
+  border:2px solid var(--ink);background:var(--paper);color:var(--ink);box-shadow:0 3px 0 #51332370;
+  border-radius:18px;padding:6px 14px;font:800 clamp(13px,1.12vw,18px)/1.35 var(--body,sans-serif);cursor:pointer;
+}
+.roll-hint{pointer-events:auto;min-width:0;display:block}
+.roll-hint>span,.roll-hint>small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roll-hint small{color:var(--jade);font-size:.92em}
+.roll-hint:hover,.brief-toggle:hover{background:#fff1bf}
+.roll-math{padding:.55em .8em;background:#f6e4bb;border-radius:10px;line-height:1.65;font-weight:800;margin:.5em 0}
+.roll-math span{display:block}
+.roll-math span+span,.battle-log p>strong{color:var(--jade)}
+.roll-badge{position:absolute;top:0;left:0;z-index:2;color:#fff6cf;background:#13564b;padding:2px 4px;font:bold 12px/1.1 sans-serif;border-radius:5px}
+.battle-tools{display:flex;gap:8px;align-items:center}
+.brief-toggle{font-size:clamp(12px,1.05vw,17px);padding:.52em .92em;white-space:nowrap}
+.brief-toggle[aria-pressed=true]{background:var(--jade);color:white}
+.battle>.retreat{display:flex;flex-direction:column;max-width:26vw;gap:3px;padding:6px 12px;border-radius:17px}
+.retreat span{display:flex;align-items:center;gap:5px}
+.retreat small{font:700 clamp(11px,1vw,15px)/1.25 var(--body,sans-serif);white-space:normal}
+#flee-warning{
+  max-width:min(420px,92vw);padding:20px;border:var(--line);border-radius:20px;
+  box-shadow:var(--rise);background:var(--paper);color:var(--ink);font-size:15px;line-height:1.55;
+}
+#flee-warning::backdrop{background:#26141dc2}
+#flee-warning h3{font:900 24px var(--display);margin:0;color:var(--red)}
+#flee-warning p:first-of-type{color:var(--red);font-weight:bold}
+#flee-warning form{display:flex;justify-content:space-between;gap:8px;margin-top:16px}
+#flee-warning .btn{font-size:15px;padding:.6em 1em;min-height:42px}
+#flee-warning button:focus-visible,.roll-hint:focus-visible,.brief-toggle:focus-visible{outline:3px solid #007669;outline-offset:3px}
+.battle[data-phase=choose] .enemy-move{max-width:78%}
+@media(max-width:960px){
+  .battle-tools{gap:4px;left:2%}
+  .brief-toggle{font-size:12px;padding:.46em .68em}
+}
+@media(max-width:800px) and (min-height:501px){
+  .battle>.retreat{font-size:14px;max-width:45vw;padding:5px 10px;min-height:43px;bottom:max(1.4%,env(safe-area-inset-bottom))}
+  .battle-log summary,.brief-toggle{font-size:11px;padding:.5em .56em}
+  .battle[data-phase=choose] .enemy-move{max-width:100%;font-size:11px;top:calc(100% + 4px)}
+  .roll-planning{max-width:95vw;gap:4px}
+  .roll-planning .tries{font-size:11px;padding:.35em .6em}
+  .roll-hint{font-size:12px;padding:5px 9px}
+}
+@media(max-width:540px) and (min-height:501px){
+  .roll-planning{flex-direction:column}
+  .roll-hint{max-width:94vw}
+  .roll-hint>span,.roll-hint>small{white-space:normal;overflow-wrap:anywhere}
+  .roll-hint>small{font-size:11px;line-height:1.35}
+  .roll-hint>span+small{margin-top:2px}
+  .battle[data-phase=choose] .duel-actions{bottom:max(9.4%,calc(76px + env(safe-area-inset-bottom)))}
+  .battle-tools{bottom:max(2%,env(safe-area-inset-bottom))}
+}
+@media(max-height:500px){
+  .roll-planning{bottom:calc(100% + 5px);gap:4px;max-width:75vw}
+  .roll-planning .tries,.roll-hint{font-size:11px;padding:3px 7px}
+  .battle-tools{flex-direction:column;align-items:flex-start;bottom:2%;left:1%}
+  .battle-log summary,.brief-toggle{font-size:11px;padding:4px 8px}
+  .battle>.retreat{max-width:23vw;font-size:12px;padding:5px}
+  .battle[data-phase=choose] .enemy-move{font-size:10px;padding:2px 6px;top:calc(100% + 3px)}
+  .battle-log section{max-height:65vh}
+}

@@ -4,7 +4,7 @@ import { taskKeys, type SceneId, type TaskId } from './data/story';
 import { missionDetails, showTaskNews, storySheet } from './ui/story';
 import { showLootTips, clearLootTips } from './ui/loot';
 import { initSound, play, toggleSound, soundEnabled } from './presentation/audio';
-import type { UpgradeKey } from './types';
+import { GUIDE_IDS, type UpgradeKey } from './types';
 import { EVENTS, EVENT_MAP } from './config';
 import { G, defOf, saveGame, watchSaveStatus } from './state';
 import { filterStore } from './ui/wardrobe';
@@ -18,10 +18,12 @@ import { initBag, inspect, showKeys, closeInspect, bagIsOpen, bagContent, cancel
 import { baseContent, campPage, campSection, parentCampPage, setSelectedRing } from './ui/camp';
 import { playOpening } from './ui/opening';
 import { renderHUD, renderDice, renderTileCard, toggleMapAction } from './ui/hud';
+import { moveGuide, searchGuide, gearGuide } from './ui/fieldGuide';
+import { curTile, searchTarget } from './board';
 import { isRolling } from './ui/dice';
 import { dismissLootTips } from './ui/loot';
 import { atlasPanel, bindAtlas } from './ui/atlas';
-import { battlePlaying, leaveBattle, presentBattle, skipBattle, type BattlePlay } from './ui/battle';
+import { battlePlaying, leaveBattle, presentBattle, skipBattle, toggleBrief, type BattlePlay } from './ui/battle';
 import { combatSelection, toggleCombatDie } from './ui/combatRoll';
 import { doorContent, eventContent, fleeContent, resultContent } from './ui/dialogs';
 import type { BoardLootItem, BoardDoor, CombatState, DeathCause, EquipSlot, EventDef, FleeCheckState, ResultReport } from './types';
@@ -79,6 +81,7 @@ let A: UIActions;
 let toastTimer=0;
 export function initUI(actions:UIActions) {
   A=actions;
+  $('loot-tips').addEventListener('loot-end',scheduleGuide);
   const retry=document.createElement('button');
   retry.id='retry-save';
   retry.type='button';
@@ -221,7 +224,26 @@ function onClick(e:MouseEvent) {
     case 'combat-die': toggleCombatDie(el); break;
     case 'combat-reroll': A.onCombatReroll(combatSelection()); break;
     case 'combat-roll': A.onCombatRoll(); break;
-    case 'combat-flee': A.onCombatFlee(); break;
+    case 'combat-brief': toggleBrief(el); break;
+    case 'combat-info': {
+      const details=document.querySelector<HTMLDetailsElement>('#battle .battle-log');
+      if(details){
+        details.open=!details.open;
+        if(details.open)details.querySelector('section').scrollTop=0;
+      }
+      break;
+    }
+    case 'combat-flee': {
+      const dialog=document.querySelector<HTMLDialogElement>('#flee-warning');
+      if(dialog)dialog.showModal();
+      else A.onCombatFlee();
+      break;
+    }
+    case 'combat-flee-confirm': {
+      const dialog=document.querySelector<HTMLDialogElement>('#flee-warning');
+      if(dialog?.open){dialog.close();A.onCombatFlee();}
+      break;
+    }
     case 'combat-close': A.onCombatClose(); break;
     case 'flee-roll': A.onFleeRoll(); break;
     case 'flee-fight': A.onFleeFight(); break;
@@ -231,6 +253,7 @@ function onClick(e:MouseEvent) {
     case 'search-roll': A.onSearchRoll(); break;
     case 'switch-action':
       toggleMapAction();
+      scheduleGuide();
       if(e.detail)el.blur();
       break;
     case 'pick-move': A.onPickMove(Number(val)); break;
@@ -283,7 +306,7 @@ export function dismiss(){
   if(!['bag','door','recycle','atlas','mission'].includes($('modal-root').dataset.page||''))return;
   closeModal();
   if(!G.run.active)showBase();
-  else {tryStory();showTaskNews();}
+  else {tryStory();showTaskNews();scheduleGuide();}
 }
 // 演出只在地图空闲或回到房间后进场。书桌重看不执行任何任务操作。
 type Reading={mode:'field'|'home'|'review';pages:SceneId[]};
@@ -322,6 +345,31 @@ function tryStory(){
   const pages=G.run.story.queue.splice(0);
   if(pages.length)openScenes(pages,'field');
   else if(laterLoot.length)showLootTips(laterLoot.splice(0));
+}
+// 同一次落脚会先刷新地图，再进入剧情、奇遇或战斗。等同步派发完成后再决定是否有空展示。
+function scheduleGuide(){
+  const r=G.run;
+  if(!r.active||G.save.guides.length===GUIDE_IDS.length)return;
+  queueMicrotask(()=>{
+    if(r!==G.run||!r.active||r.hp<=0||isRolling()||isTraveling()||document.querySelector('dialog[open]'))return;
+    const bag=bagIsOpen();
+    if(!bag&&$('modal-root').childElementCount)return;
+    const seen=G.save.guides;
+    // 只引导实际入包的装备，等获得纸签退场。背包已打开时也能从脚下捡到第一件。
+    if($('loot-tips').childElementCount)return;
+    const gear=!seen.includes('gear')&&r.bag.find(i=>!r.broughtUids.includes(i.uid)&&defOf(i)?.kind==='equipment');
+    if(gear){
+      gearGuide(gear,uid=>{if(!bagIsOpen())showBag();inspect(uid);},scheduleGuide);
+      return;
+    }
+    if(bag)return;
+    const target=searchTarget(curTile());
+    if(!seen.includes('search')&&target&&!$('btn-search').hidden){
+      searchGuide(target==='door',A.onSearchRoll);
+    }else if(!seen.includes('move')&&!r.pendingMp&&!$('btn-move').hidden){
+      moveGuide(A.onMoveRoll);
+    }
+  });
 }
 function openMission(){
   if(!G.run.active)return;
@@ -375,6 +423,7 @@ export function showBag(){
   content('bag',bagContent());
   if(opening)$('bag-modal').focus({preventScroll:true});
   renderPaperdoll();
+  scheduleGuide();
 }
 export function showDoorMessage(d:BoardDoor){panel('door',doorContent(d));}
 export function showEvent(ev:EventDef){play('story');panel('event',eventContent(ev),'event-sheet');}
@@ -423,4 +472,5 @@ export function refresh(): void {
   renderAll();
   tryStory();
   showTaskNews();
+  scheduleGuide();
 }

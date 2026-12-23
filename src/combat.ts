@@ -1,15 +1,18 @@
 import {
-  BARE_DICE, BASE, DICE_MAP, ENEMIES, ENEMY_MAP, FACE_LABEL, GHOST_MAP, ITEM_MAP, RINGS,
+  BARE_DICE, DICE_MAP, ENEMIES, ENEMY_MAP, FACE_LABEL, GHOST_MAP, ITEM_MAP, RINGS,
   diceByIds, fleeCostOf,
 } from './config';
 import { combatDicePool } from './board';
 import { G, activeTechniques, playerPower } from './state';
-import { foePool, prepareSignature, signatureTurn } from './signature';
-import { styleRanks, trainingBonus, combatRetries } from './progression';
-import { applyStyles, castHero, chargeCounter, enemyPips, icons, nextDice, tickPoison, type EffectCue } from './schools';
+import { advanceSignature, foePool, prepareSignature, signatureTurn } from './signature';
+import { styleRanks, trainingBonus, combatRetries, worn } from './progression';
+import {
+  addSource, applyStyles, castHero, chargeCounter, enemyPips, icons, isLimitedStyle, nextDice,
+  tickPoison, totalOf, type EffectCue,
+} from './schools';
 import { enemyPractice } from './discovery';
-import { resolveTechniques } from './technique';
-import type { BoardTile, CombatState, DiceDef, DiceFace, FaceResult, Impact, TurnReport } from './types';
+import { resolveTechniques, type TechniqueResult } from './technique';
+import type { BoardTile, CombatBreakdown, CombatRoll, CombatState, DiceDef, DiceFace, FaceResult, Impact, TurnReport } from './types';
 
 /** 敌人的骰子池：配置里的骰子库 id；缺省退回一枚徒手攻击骰 */
 function enemyDiceOf(ids?: string[], extra: DiceDef[] = []): DiceDef[] {
@@ -71,7 +74,7 @@ export function startCombat(tile: BoardTile): CombatState {
   // 把实际遭遇的敌人等级写回格子：撤退后的「绕开所需移动力」跟着这个敌人走
   tile.tier = tier;
 
-  const arts=activeTechniques();
+  const arts=activeTechniques(),gear=worn();
   const practice=enemyPractice(tile);
   const enemyTechnique=practice?.art;
   const state:CombatState={
@@ -82,8 +85,9 @@ export function startCombat(tile: BoardTile): CombatState {
     enemyHp: hp, enemyMaxHp: hp, retreatDamage,
     enemyDice, signature, enemyLastRoll: [], enemyShield: 0,
     playerShield: 0, energy: 0, turn: 1,
-    dice: combatDicePool(), lastRoll: [], lines: [],
-    styles: styleRanks(),
+    dice: combatDicePool(gear), lastRoll: [], lines: [],
+    styles: styleRanks(gear,arts),
+    limitedWard:isLimitedStyle('ward',gear),limitedCounter:isLimitedStyle('counter',gear),
     techniqueNames: arts.map(t=>t.name),
     rerollsLeft: arts.reduce((n,t)=>n+(t.combatRerolls||0),combatRetries()),
     over: false, victory: false,
@@ -141,29 +145,54 @@ function resolveImpact(raw:number,guard:number,hpBefore:number,acted=true): Impa
   return {raw,guard,absorbed,remaining:guard-absorbed,loss,hpBefore,hpAfter:hpBefore-loss,acted};
 }
 
-/** 预览用状态副本与已投出的面，不追骰、不消耗随机数，也不触碰玩家血量。 */
-function rollStats(s:CombatState,hero:FaceResult[],foe:FaceResult[],rerolls:number,foeRerolled:boolean,effects:EffectCue[]){
-  let weight=0,shieldIcons=0,heal=0,energyGain=0;
-  for(const {face} of hero)for(const icon of icons(face)){
+/** 选骰与实际出手共用。预览传战斗状态副本、不传骰子生成器，确定的升级仍参与计数。 */
+function rollStats(s:CombatState,pending:CombatRoll,throwBonus?:typeof throwDie){
+  const {rerolls,foeRerolled}=pending;
+  const effects:EffectCue[]=[];
+  const breakdown:CombatBreakdown={
+    attack:[],guard:[],converted:0,counterLimit:0,
+    comboChases:0,critChases:0,critUpgraded:false,techniqueStar:false,
+  };
+  const hero=castHero(s,pending.hero,throwBonus,effects,breakdown);
+  const foe=pending.foe.map(d=>({...d}));
+  let swords=0,crits=0,chase=0,shieldIcons=0,heal=0,energyGain=0;
+  for(const {face,bonus} of hero)for(const icon of icons(face)){
     switch(icon) {
-      case 'attack':weight++;break;
-      case 'crit':weight+=2;break;
+      case 'attack':if(bonus)chase++;else swords++;break;
+      case 'crit':crits++;break;
       case 'defense':shieldIcons++;break;
       case 'heal':heal++;break;
       case 'energy':energyGain++;break;
     }
   }
-  const training=trainingBonus(weight);
+  const training=trainingBonus(swords+chase+2*crits);
   const burst=s.energy+energyGain>=5?4:0;
+  addSource(breakdown.attack,'剑',swords);
+  addSource(breakdown.attack,'暴击',2*crits);
+  addSource(breakdown.attack,'追投',chase);
+  addSource(breakdown.attack,'练剑',training.atk);
+  addSource(breakdown.attack,'爆发',burst);
+  addSource(breakdown.guard,'骰面',shieldIcons);
   const arts=activeTechniques();
-  const tech=resolveTechniques(arts,hero);
-  const augmented=applyStyles(s,hero,foe,weight+training.atk+tech.damage+burst,shieldIcons+tech.shield,effects);
+  // 神临的额外星仅供心法读取，不进入实骰、运势、攒星或追投。
+  const forArt:{face:DiceFace}[]=breakdown.techniqueStar?[...hero,{face:{icon:'star'}}]:hero;
+  const tech:TechniqueResult={damage:0,shield:0,fired:[]};
+  for(const art of arts){
+    const one=resolveTechniques([art],forArt);
+    tech.damage+=one.damage;
+    tech.shield+=one.shield;
+    tech.fired.push(...one.fired);
+    addSource(breakdown.attack,art.name,one.damage);
+    addSource(breakdown.guard,art.name,one.shield);
+  }
+  applyStyles(s,hero,foe,breakdown,shieldIcons+Math.min(1,tech.shield),effects);
   // 按主动重投的批次发放，不能因多选、自动追投或重复预览而多领。
   let extraShield=0;
   for(const t of arts){
     const amount=rerolls*(t.rerollShield||0);
     if(amount){
       extraShield+=amount;
+      addSource(breakdown.guard,t.name+'·重投',amount);
       effects.push({name:t.name,detail:`重投 ${rerolls} 次 · 盾 +${amount}`});
     }
   }
@@ -186,15 +215,15 @@ function rollStats(s:CombatState,hero:FaceResult[],foe:FaceResult[],rerolls:numb
     const detail=[foeRerolled?'空面重投':'',shield?'护盾 +'+shield:'',fired?.fired[0]?.detail].filter(Boolean).join('、');
     if(detail)enemyTechnique={name:art.name,detail};
   }
-  return {power:augmented.power,incoming,enemyShield,enemyTechnique,playerShield:augmented.guard+extraShield,extraShield,
+  return {hero,foe,effects,breakdown,power:totalOf(breakdown.attack),incoming,enemyShield,enemyTechnique,
+    playerShield:totalOf(breakdown.guard),extraShield,poison:s.poison||0,
     tech,training,shieldIcons,heal,energyGain,burst};
 }
 
 export function previewCombatRoll(s:CombatState) {
   const roll=s.pending;
   if(!roll)return;
-  const foe=roll.foe.map(d=>({...d}));
-  return {...rollStats({...s},roll.hero,foe,roll.rerolls,roll.foeRerolled,[]),foe};
+  return rollStats({...s},roll);
 }
 
 export function rollTurn(s:CombatState):TurnReport|undefined {
@@ -203,13 +232,10 @@ export function rollTurn(s:CombatState):TurnReport|undefined {
   s.pending=undefined;
   const r=G.run;
   const before={hero:r.hp,foe:s.enemyHp,energy:s.energy};
-  const effects:EffectCue[]=[];
-  const hero=castHero(s,roll.hero,throwDie,effects);
-  const foe=roll.foe;
   const signature=signatureTurn(s)===s.turn ? s.signature.name : undefined;
   const stored=s.charge||0;
-  const {power,incoming,enemyShield,enemyTechnique,playerShield,extraShield,tech,training,shieldIcons,heal,energyGain,burst}
-    =rollStats(s,hero,foe,roll.rerolls,roll.foeRerolled,effects);
+  const {hero,foe,effects,breakdown,power,incoming,enemyShield,enemyTechnique,playerShield,
+    extraShield,tech,training,shieldIcons,heal,energyGain,burst}=rollStats(s,roll,throwDie);
   s.lastRoll=hero;
   s.enemyLastRoll=foe;
   s.playerShield=playerShield;
@@ -223,14 +249,14 @@ export function rollTurn(s:CombatState):TurnReport|undefined {
   const counter=resolveImpact(incoming,s.playerShield,r.hp,s.enemyHp>0);
   r.hp=counter.hpAfter;
   const spent=stored-(s.charge||0);
-  chargeCounter(s,counter,effects);
+  chargeCounter(s,counter,effects,breakdown.counterLimit);
   (s.guardLog ||= []).push({
     turn:s.turn,signature,hero:counter,foe:strike,
     icons:shieldIcons,technique:tech.shield+extraShield,
     venom:venom?.loss||0,spent,charge:s.charge||0,
   });
   s.report={
-    effects,venom,signature,enemyTechnique,rerolls:roll.rerolls,
+    effects,breakdown,venom,signature,enemyTechnique,rerolls:roll.rerolls,
     turn:s.turn,hero,foe,before,after:{hero:r.hp,foe:s.enemyHp,energy:s.energy},
     heal:restored,energyGain,burst,triggered:tech.fired.map(({name,detail})=>({name,detail})),strike,counter,
   };
@@ -242,6 +268,8 @@ export function rollTurn(s:CombatState):TurnReport|undefined {
   if(restored||energyGain||burst)s.lines.push(`回复 ${restored}，能量 +${energyGain}${burst?'，爆发 +'+burst:''}`);
   for(const {name,detail} of tech.fired)s.lines.push(`心法 · ${name}　${detail}`);
   for(const {name,detail,note} of effects)s.lines.push([name,detail,note].filter(Boolean).join(' · '));
+  const sources=(rows:CombatBreakdown['attack'])=>rows.map(r=>r.name+' '+r.value).join(' ＋ ')||'0';
+  s.lines.push(`我方攻 ${power}（${sources(breakdown.attack)}）　盾 ${playerShield}（${sources(breakdown.guard)}）`);
   s.lines.push(`我攻 ${power}　敌方${guardText(strike)}，失血 ${strike.loss}`);
   if(venom)s.lines.push(`另结蚀伤 ${venom.loss}，敌方余下 ${venom.hpAfter} 气血。`);
   if(counter.acted) {
@@ -250,6 +278,7 @@ export function rollTurn(s:CombatState):TurnReport|undefined {
   }else s.lines.push('敌方已倒下，未反击。');
   s.over=r.hp<=0||s.enemyHp<=0;
   s.victory=s.enemyHp<=0;
+  advanceSignature(s);
   if(!s.over)s.turn++;
   return s.report;
 }

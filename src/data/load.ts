@@ -3,6 +3,7 @@ import { migrateStoryMap } from './story';
 import defaults from './game.json';
 import { migrateExpedition } from './migrateExpedition';
 import { migrateMomentum } from './migrateMomentum';
+import { migrateDuelConfig } from './migrateDuel';
 import { chestCap, defaultQuality, defaultTier } from './chestRules';
 import { validateConfig } from './validate';
 import type { GameConfig } from './types';
@@ -257,6 +258,7 @@ function normalizeConfig(c: GameConfig): GameConfig {
   migrateExpedition(c,reference);
   migrateKeys(c,defaults as GameConfig);
   migrateMomentum(c,defaults as GameConfig);
+  migrateDuelConfig(c,defaults as GameConfig);
   migrateTrainingConfig(c);
   migrateDiscoveries(c);
   return c;
@@ -276,6 +278,10 @@ function migrateTrainingConfig(c:GameConfig) {
   if(!legacy){
     // 旧的逐级价格草稿只补新节点，保留已编辑的价格和需求。
     if(!old.some(u=>u.key==='cooking'))c.balance.upgradeDefs.unshift(copy(source.balance.upgradeDefs.find(u=>u.key==='cooking')!));
+    if(!old.some(u=>u.key==='recovery')){
+      const index=source.balance.upgradeDefs.findIndex(u=>u.key==='recovery');
+      c.balance.upgradeDefs.splice(index,0,copy(source.balance.upgradeDefs[index]));
+    }
     return;
   }
   c.balance.upgradeDefs=copy(source.balance.upgradeDefs);

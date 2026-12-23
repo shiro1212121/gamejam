@@ -29,7 +29,7 @@ export function startRibbon(){
 function faceLabel(d:FaceResult,i:number){
   const face=d.face;
   const mark=FACE_LABEL[face.icon||'blank']+(face.extra?'、'+FACE_LABEL[face.extra]:'');
-  return esc(`第 ${i+1} 颗，${d.diceName}，${mark}`);
+  return esc(`第 ${i+1} 颗，${d.diceName}，${mark}${d.upgraded?'（普通剑升级）':d.guaranteed?'（空面保底）':''}`);
 }
 
 export function combatSelection(){
@@ -73,7 +73,8 @@ function rankDice(set:FaceResult[],side:Side,phase:RollPhase|'exchange',s?:Comba
     const changed=!passive&&s?.pending?.changed.includes(i);
     const spin=phase==='throw'||phase==='reroll'&&changed||phase==='follow'&&die.bonus;
     const moving=spin?`<span class="flight" data-order="${order}">${cube(die.die.faces,die.index,order++,enemy)}</span>`:'';
-    const content=`${moving}<span class="landed">${markedFace(die,enemy)}</span>`;
+    const badge=die.upgraded?'升':die.guaranteed?'保':'';
+    const content=`${moving}<span class="landed">${markedFace(die,enemy)}${badge?'<i class="roll-badge">'+badge+'</i>':''}</span>`;
     const attr=`data-side="${side}" data-die="${i}" data-damage="${die.sealed?0:pips.damage}" data-guard="${die.sealed?0:pips.guard}"`;
     const label=faceLabel(die,i);
     if(!die.sealed&&pips.damage&&pips.guard){
@@ -116,7 +117,7 @@ export function combatRollPanel(s:CombatState,phase:RollPhase) {
     hero:{attack:pre?.power??s.report!.strike.raw,guard:pre?.playerShield??s.report!.counter.guard},
     foe:{attack:pre?.incoming??s.report!.counter.raw,guard:pre?.enemyShield??s.report!.strike.guard},
   };
-  return board(totals,rankDice(hand.hero,'hero',phase,s),rankDice(pre?.foe??hand.foe,'foe',phase,s),false);
+  return board(totals,rankDice(pre?.hero??hand.hero,'hero',phase,s),rankDice(pre?.foe??hand.foe,'foe',phase,s),false);
 }
 
 export function combatPrompt(s:CombatState,bonus:number){
@@ -141,8 +142,10 @@ export function fitBoard(host:HTMLElement) {
   const head=document.getElementById('duel-head')!.getBoundingClientRect().bottom;
   const extras=Array.from(document.querySelectorAll<HTMLElement>('#duel-head .enemy-move,#duel-head .shield-row'));
   const headBottom=Math.max(head,...extras.map(el=>el.getBoundingClientRect().bottom));
-  const top=portrait?headBottom+7:head+(tight?6:19);
-  const bottom=h*(tight?.754:portrait?(h<680?.525:.542):fighting?.56:.713);
+  const top=Math.max(headBottom+6,head+(tight?6:19));
+  const bar=document.querySelector<HTMLElement>('.roll-planning');
+  const bottom=Math.min(h*(tight?.754:portrait?(h<680?.525:.542):fighting?.56:.713),
+    bar?bar.getBoundingClientRect().top-12:h);
   const available=Math.max(78,bottom-top);
   const width=board.clientWidth;
   const seal=Math.round(Math.min(width*.1,h*(fighting?.064:.078),fighting?52:76));

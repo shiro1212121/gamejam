@@ -4,6 +4,7 @@ import { G, bagUsedCells } from '../state';
 import { stackCount } from '../stacks';
 import { artImg, bagMeter, emblem, esc } from './shared';
 import { inventoryTitle, carryGrid, stackCard, equipmentSlots, closeButton } from './inventory';
+import { buildSummary } from './buildAdvice';
 
 let filter=defaultFilter();
 export function filterStore(key:string,value='') {
@@ -52,6 +53,7 @@ export function wardrobe(plan:ReturnType<typeof departurePlan>,solo:boolean,edit
         <div class="kit-section"><h3>穿戴装备</h3>
           ${supplies&&!solo?'<button class="btn tiny primary" data-act="store-materials">存入材料</button>':''}</div>
         ${equipmentSlots(G.save.worn,false)}
+        ${buildSummary(false)}
         <div class="kit-section load-line">
           <h3>占用 ${used} / ${cols*rows} 格</h3>${bagMeter(used,cols*rows)}
           ${solo?'<button class="text-btn" data-act="camp-tab" data-val="gear">打开仓库 ›</button>':

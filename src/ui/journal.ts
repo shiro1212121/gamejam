@@ -39,7 +39,7 @@ export function focusContent(){
   const focus=G.save.focus;
   return `<div class="row"><h3>这一趟留意哪一支？</h3>
     <button class="btn tiny ${focus?'':'primary'}" data-act="style" data-val="">随缘搜集</button></div>
-    <p>只穿一件就能发动。留意后，普通装备更容易遇到这一支，定向奖励会选这支。出发前可以改。</p>
+    <p>穿 1 件开启流派，能否发动还要看骰面和战况。留意后更容易遇到这一支，定向奖励会选这支。出发前可以改。</p>
     ${wishlist(focus)}
     <div class="style-list">${STYLES.map(s=>{
       const color=DICE_COLOR_MAP[s.colorId];

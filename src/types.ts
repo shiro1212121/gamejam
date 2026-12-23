@@ -154,6 +154,8 @@ export interface SignatureDef {
   at: number;
   period: number;
   diceIds: string[];
+  /** 首次半血时先用一次预警骰池，再按新间隔出招。 */
+  halfHp?: {period:number; diceIds:string[]};
 }
 
 export interface EnemyDef {
@@ -335,7 +337,9 @@ export interface RingDef {
   bossName: string;
 }
 
-export type UpgradeKey = 'bag'|'health'|'rare'|'technique'|'search'|'mana'|'cooking';
+export type UpgradeKey = 'bag'|'health'|'rare'|'technique'|'search'|'mana'|'cooking'|'recovery';
+export const GUIDE_IDS = ['move','search','battle','gear'] as const;
+export type GuideId = typeof GUIDE_IDS[number];
 export interface SaveData {
   story: import('./data/story').StorySave;
   version: number;
@@ -370,6 +374,8 @@ export interface SaveData {
   worn: ItemInstance[];
   unlockedRing: number;
   introSeen: boolean;
+  /** 四项引导各自随档记录，未遇到的内容可在下一趟继续。 */
+  guides: GuideId[];
   runs: number;
   wins: number;
 }
@@ -447,6 +453,8 @@ export interface RunState {
 /** 投骰时记录真实索引。演出只读本回合报告，不依赖战报文字或下一回合状态。 */
 export interface FaceResult {
   bonus?: 'combo'|'crit';
+  upgraded?: boolean;
+  guaranteed?: boolean;
   sealed?: boolean;
   divine?: boolean;
   face: DiceFace;
@@ -465,7 +473,18 @@ export interface Impact {
   hpAfter: number;
   acted: boolean;
 }
+export interface CombatBreakdown {
+  attack: {name:string;value:number}[];
+  guard: {name:string;value:number}[];
+  converted: number;
+  counterLimit: number;
+  comboChases: number;
+  critChases: number;
+  critUpgraded: boolean;
+  techniqueStar: boolean;
+}
 export interface TurnReport {
+  breakdown?: CombatBreakdown;
   rerolls?: number;
   enemyTechnique?: {name:string;detail:string};
   signature?: string;
@@ -528,6 +547,13 @@ export interface CombatState {
   foeId: string;
   report?: TurnReport;
   styles?: StyleRank[];
+  warningTurn?: number;
+  limitedWard?: boolean;
+  wardUsed?: boolean;
+  limitedCounter?: boolean;
+  counterUsed?: boolean;
+  gold?: number;
+  prevMiss?: number;
   charge?: number;
   poison?: number;
   stars?: number;

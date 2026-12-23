@@ -21,7 +21,7 @@ const CMP = ['>=', '==', '<='];
 const OPS = ['+', '-', '*', '/'];
 const TERM_KINDS = ['const', 'icon', 'color'];
 const TECH_EFFECTS = ['damage', 'shield'];
-const UPGRADE_KEYS = ['bag','health','rare','technique','search','mana','cooking'];
+const UPGRADE_KEYS = ['bag','health','recovery','rare','technique','search','mana','cooking'];
 /** id 里这些字符会破坏编辑器绑定路径 / 连线键 / data 属性；中文是允许的 */
 const RISKY_ID = /[.\s|>"'<]/;
 /** 美术资源路径：public 下的 art/**.png|webp|jpg|jpeg|gif */
@@ -125,7 +125,7 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
     if (upgKeys.has(u.key)) err('数值', `升级项 key 重复：${u.key}`);
     upgKeys.add(u.key);
     if(u.key==='technique'&&(u.costs?.[0]!==0||u.needs?.[0]?.length!==0))err('修行','首门心法自动开槽，第一级不能收费');
-    if (u.max!==(u.key==='cooking'?1:u.key==='search'?2:3) || !Array.isArray(u.costs) || u.costs.length!==u.max ||
+    if (u.max!==(u.key==='cooking'?1:u.key==='search'?2:u.key==='recovery'?4:3) || !Array.isArray(u.costs) || u.costs.length!==u.max ||
         u.costs.some(n=>!Number.isSafeInteger(n)||n<0))err('数值',u.key+' 需要完整的逐级灵钱价格');
   }
   for(const key of UPGRADE_KEYS)if(!upgKeys.has(key))err('数值','缺少升级项 '+key);

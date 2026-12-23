@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>桃源 · 引导回归检查</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#f5f6f1;color:#25382e;font:15px/1.5 system-ui,sans-serif}
+    main{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:22px;max-width:1500px;margin:auto;padding:18px}
+    h1{font-size:22px;margin:0}p{margin:6px 0 14px}a{color:#115f54}
+    #status{display:block;margin:14px 0 6px}ol{padding:0;list-style:none;margin:0}
+    li{padding:5px 0;border-top:1px solid #d6ddd5;overflow-wrap:anywhere}
+    [data-result=pass]{color:#116541}[data-result=fail]{color:#a3230b;font-weight:600}
+    aside{position:sticky;top:15px;align-self:start}
+    #viewport{overflow:hidden;background:#e0e7de;margin:auto}
+    iframe{display:block;border:0;transform-origin:top left}
+    #size{margin-bottom:8px}nav{display:flex;gap:12px;flex-wrap:wrap}
+    @media(max-width:740px){main{display:flex;flex-direction:column;padding:12px}aside{position:static;width:100%}}
+  </style>
+</head>
+<body>
+  <main>
+    <section>
+      <h1>桃源 · 引导回归检查</h1>
+      <p>仅供 Vite 开发环境使用。游戏在独立内存存档中运行。点引导名称可停在对应画面。</p>
+      <nav><a href="./guide-check.html">重新检查</a><span id="links"></span></nav>
+      <strong id="status" role="status">等待开发环境</strong>
+      <ol id="results"></ol>
+    </section>
+    <aside><div id="size"></div><div id="viewport"></div></aside>
+  </main>
+  <script type="module" src="./guide-check.mjs"></script>
+</body>
+</html>

@@ -133,7 +133,7 @@ export interface UpgradeDefData {
   costs: number[];
   /** 每级用料独立列出，空数组表示只需灵钱。 */
   needs: {grade:number; count:number}[][];
-  /** 强身、养气每级的增量。 */
+  /** 强身、养气、调息每级的增量。 */
   gains?: number[];
 }
 
