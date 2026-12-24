@@ -25,8 +25,12 @@
         "name": "备餐",
         "desc": "交回酱油后，为剩余修行留足桃丝，有富余时向婶婶学做饭",
         "max": 1,
-        "costs": [0],
-        "needs": [[]]
+        "costs": [
+          0
+        ],
+        "needs": [
+          []
+        ]
       },
       {
         "key": "bag",
@@ -95,13 +99,42 @@
         "name": "调息",
         "desc": "斗法获胜后，收拾战利品时恢复气血，不超过上限",
         "max": 4,
-        "costs": [8, 14, 22, 32],
-        "gains": [1, 1, 1, 1],
+        "costs": [
+          8,
+          14,
+          22,
+          32
+        ],
+        "gains": [
+          1,
+          1,
+          1,
+          1
+        ],
         "needs": [
           [],
-          [{"grade": 2, "count": 1}],
-          [{"grade": 3, "count": 1}],
-          [{"grade": 2, "count": 3}, {"grade": 3, "count": 2}]
+          [
+            {
+              "grade": 2,
+              "count": 1
+            }
+          ],
+          [
+            {
+              "grade": 3,
+              "count": 1
+            }
+          ],
+          [
+            {
+              "grade": 2,
+              "count": 3
+            },
+            {
+              "grade": 3,
+              "count": 2
+            }
+          ]
         ]
       },
       {
@@ -141,8 +174,8 @@
       },
       {
         "key": "technique",
-        "name": "心法",
-        "desc": "首门心法赠送第一槽，后续修行提升装配上限",
+        "name": "器灵",
+        "desc": "获得金装后开槽，献祭金装可唤醒一颗永久器灵骰",
         "max": 3,
         "costs": [
           0,
@@ -172,7 +205,7 @@
       {
         "key": "search",
         "name": "翻找",
-        "desc": "每级每趟增加一次搜集重骰，整组重投，每次搜集限一次",
+        "desc": "每级每趟增加一次翻找。开箱可选骰，暗门和奇遇整组重投，每次限一次。",
         "max": 2,
         "costs": [
           10,
@@ -234,13 +267,14 @@
     "techniqueSlots": 0,
     "chestQualityByHits": [
       1,
-      1,
-      2,
       3,
-      4,
+      3,
       5,
-      6,
-      6
+      5,
+      5,
+      5,
+      5,
+      5
     ],
     "qualityManaSave": 2,
     "cookingSurplus": 1,
@@ -303,7 +337,7 @@
     "bare": {
       "attack": {
         "name": "徒手",
-        "color": "#8fa0ac",
+        "color": "#fff3dc",
         "type": "attack",
         "faces": [
           {
@@ -328,7 +362,7 @@
       },
       "defense": {
         "name": "格挡",
-        "color": "#8fa0ac",
+        "color": "#fff3dc",
         "type": "defense",
         "faces": [
           {
@@ -353,7 +387,7 @@
       },
       "move": {
         "name": "徒步",
-        "color": "#8fa0ac",
+        "color": "#fff3dc",
         "type": "move",
         "faces": [
           {
@@ -378,7 +412,7 @@
       },
       "search": {
         "name": "徒手",
-        "color": "#8fa0ac",
+        "color": "#fff3dc",
         "type": "search",
         "faces": [
           {
@@ -388,7 +422,7 @@
             "icon": "search"
           },
           {
-            "icon": "attack"
+            "icon": null
           },
           {
             "icon": null
@@ -858,6 +892,7 @@
       "power": 7,
       "diceIds": [
         "ty_combo_atk3",
+        "ty_combo_atk3",
         "ty_combo_atk3"
       ]
     },
@@ -874,6 +909,7 @@
       "desc": "名册点到最后一个，天宫就该熄灯了。",
       "power": 9,
       "diceIds": [
+        "ty_combo_atk4",
         "ty_combo_atk4",
         "ty_combo_atk4",
         "ty_combo_atk4"
@@ -908,6 +944,7 @@
       "desc": "赶场迟到半拍，全街坊都替你着急。",
       "power": 5,
       "diceIds": [
+        "ty_combo_def2",
         "ty_combo_def2"
       ]
     },
@@ -925,6 +962,7 @@
       "power": 7,
       "diceIds": [
         "ty_combo_def3",
+        "ty_combo_def3",
         "ty_combo_def3"
       ]
     },
@@ -941,6 +979,8 @@
       "desc": "一响起来，连天宫都要问一句谁在加班。",
       "power": 9,
       "diceIds": [
+        "ty_combo_def4",
+        "ty_combo_def4",
         "ty_combo_def4",
         "ty_combo_def4"
       ]
@@ -974,6 +1014,7 @@
       "desc": "两只脚都忙着，谁也别提回头的事。",
       "power": 4,
       "diceIds": [
+        "ty_stride2",
         "ty_stride2"
       ]
     },
@@ -990,6 +1031,8 @@
       "desc": "有本事你追上来，我这还空着三拍。",
       "power": 6,
       "diceIds": [
+        "ty_stride3",
+        "ty_stride3",
         "ty_stride3"
       ]
     },
@@ -1006,6 +1049,9 @@
       "desc": "一步九拍，剩下八拍是给观众鼓掌用的。",
       "power": 8,
       "diceIds": [
+        "ty_stride4",
+        "ty_stride4",
+        "ty_stride4",
         "ty_stride4"
       ]
     },
@@ -1038,6 +1084,7 @@
       "desc": "哨子一响，鸭子都比你先站好队。",
       "power": 4,
       "diceIds": [
+        "ty_seek2",
         "ty_seek2"
       ]
     },
@@ -1054,6 +1101,8 @@
       "desc": "真相只有一个，铃声却响了三遍。",
       "power": 6,
       "diceIds": [
+        "ty_seek3",
+        "ty_seek3",
         "ty_seek3"
       ]
     },
@@ -1070,6 +1119,9 @@
       "desc": "一炷香敲完，天宫集体下班。",
       "power": 8,
       "diceIds": [
+        "ty_seek4",
+        "ty_seek4",
+        "ty_seek4",
         "ty_seek4"
       ]
     },
@@ -1120,6 +1172,7 @@
       "power": 7,
       "diceIds": [
         "ty_crit_atk3",
+        "ty_crit_atk3",
         "ty_crit_atk3"
       ]
     },
@@ -1136,6 +1189,7 @@
       "desc": "敲天门之前，麻烦先报个名号。",
       "power": 9,
       "diceIds": [
+        "ty_crit_atk4",
         "ty_crit_atk4",
         "ty_crit_atk4",
         "ty_crit_atk4"
@@ -1170,6 +1224,7 @@
       "desc": "大人，这回连桌子都站起来了。",
       "power": 5,
       "diceIds": [
+        "ty_crit_def2",
         "ty_crit_def2"
       ]
     },
@@ -1187,6 +1242,7 @@
       "power": 7,
       "diceIds": [
         "ty_crit_def3",
+        "ty_crit_def3",
         "ty_crit_def3"
       ]
     },
@@ -1203,6 +1259,8 @@
       "desc": "他一开口，天宫的碗先抖了三抖。",
       "power": 9,
       "diceIds": [
+        "ty_crit_def4",
+        "ty_crit_def4",
         "ty_crit_def4",
         "ty_crit_def4"
       ]
@@ -1236,6 +1294,7 @@
       "desc": "一步一个坑，路人已经开始绕道。",
       "power": 4,
       "diceIds": [
+        "ty_stride2",
         "ty_stride2"
       ]
     },
@@ -1252,6 +1311,8 @@
       "desc": "你踩的不是地，是别人的出场音乐。",
       "power": 6,
       "diceIds": [
+        "ty_stride3",
+        "ty_stride3",
         "ty_stride3"
       ]
     },
@@ -1268,6 +1329,9 @@
       "desc": "落地那一声，比报幕还准。",
       "power": 8,
       "diceIds": [
+        "ty_stride4",
+        "ty_stride4",
+        "ty_stride4",
         "ty_stride4"
       ]
     },
@@ -1300,6 +1364,7 @@
       "desc": "午时一到，连核桃都主动交代了。",
       "power": 4,
       "diceIds": [
+        "ty_seek2",
         "ty_seek2"
       ]
     },
@@ -1316,6 +1381,8 @@
       "desc": "这么小一点，偏要挑最大的架打。",
       "power": 6,
       "diceIds": [
+        "ty_seek3",
+        "ty_seek3",
         "ty_seek3"
       ]
     },
@@ -1332,6 +1399,9 @@
       "desc": "天鼓一响，满天神佛都在找耳机。",
       "power": 8,
       "diceIds": [
+        "ty_seek4",
+        "ty_seek4",
+        "ty_seek4",
         "ty_seek4"
       ]
     },
@@ -1382,6 +1452,7 @@
       "power": 7,
       "diceIds": [
         "ty_ward_atk3",
+        "ty_ward_atk3",
         "ty_ward_atk3"
       ]
     },
@@ -1398,6 +1469,7 @@
       "desc": "这锅卤了三百年，主打一个进不来。",
       "power": 9,
       "diceIds": [
+        "ty_ward_atk4",
         "ty_ward_atk4",
         "ty_ward_atk4",
         "ty_ward_atk4"
@@ -1432,6 +1504,7 @@
       "desc": "下雨天穿它，雨都得排队。",
       "power": 5,
       "diceIds": [
+        "ty_ward_def2",
         "ty_ward_def2"
       ]
     },
@@ -1449,6 +1522,7 @@
       "power": 7,
       "diceIds": [
         "ty_ward_def3",
+        "ty_ward_def3",
         "ty_ward_def3"
       ]
     },
@@ -1465,6 +1539,8 @@
       "desc": "灶王披甲，今天这顿谁也别想掀桌。",
       "power": 9,
       "diceIds": [
+        "ty_ward_def4",
+        "ty_ward_def4",
         "ty_ward_def4",
         "ty_ward_def4"
       ]
@@ -1498,6 +1574,7 @@
       "desc": "鞋沿一高，连回头路都显得客气。",
       "power": 4,
       "diceIds": [
+        "ty_stride2",
         "ty_stride2"
       ]
     },
@@ -1514,6 +1591,8 @@
       "desc": "不是拦你，是这门槛跟你挺投缘。",
       "power": 6,
       "diceIds": [
+        "ty_stride3",
+        "ty_stride3",
         "ty_stride3"
       ]
     },
@@ -1530,6 +1609,9 @@
       "desc": "山门左右各一只，合起来才算放行。",
       "power": 8,
       "diceIds": [
+        "ty_stride4",
+        "ty_stride4",
+        "ty_stride4",
         "ty_stride4"
       ]
     },
@@ -1562,6 +1644,7 @@
       "desc": "茶盏不倒，外面的雨就先不急。",
       "power": 4,
       "diceIds": [
+        "ty_seek2",
         "ty_seek2"
       ]
     },
@@ -1578,6 +1661,8 @@
       "desc": "一片瓦当，撑起一整场太平。",
       "power": 6,
       "diceIds": [
+        "ty_seek3",
+        "ty_seek3",
         "ty_seek3"
       ]
     },
@@ -1594,6 +1679,9 @@
       "desc": "天穹倒扣过来，正好够一家人躲雨。",
       "power": 8,
       "diceIds": [
+        "ty_seek4",
+        "ty_seek4",
+        "ty_seek4",
         "ty_seek4"
       ]
     },
@@ -1644,6 +1732,7 @@
       "power": 7,
       "diceIds": [
         "ty_counter_atk3",
+        "ty_counter_atk3",
         "ty_counter_atk3"
       ]
     },
@@ -1660,6 +1749,7 @@
       "desc": "原封奉还，连包装纸都没动过。",
       "power": 9,
       "diceIds": [
+        "ty_counter_atk4",
         "ty_counter_atk4",
         "ty_counter_atk4",
         "ty_counter_atk4"
@@ -1694,6 +1784,7 @@
       "desc": "借你的力，走我的路，回头再谢。",
       "power": 5,
       "diceIds": [
+        "ty_counter_def2",
         "ty_counter_def2"
       ]
     },
@@ -1711,6 +1802,7 @@
       "power": 7,
       "diceIds": [
         "ty_counter_def3",
+        "ty_counter_def3",
         "ty_counter_def3"
       ]
     },
@@ -1727,6 +1819,8 @@
       "desc": "千钧压过来，它只回了一句：慢走。",
       "power": 9,
       "diceIds": [
+        "ty_counter_def4",
+        "ty_counter_def4",
         "ty_counter_def4",
         "ty_counter_def4"
       ]
@@ -1760,6 +1854,7 @@
       "desc": "说好走了，鞋尖却先拐了回来。",
       "power": 4,
       "diceIds": [
+        "ty_stride2",
         "ty_stride2"
       ]
     },
@@ -1776,6 +1871,8 @@
       "desc": "吃劲越深，回头那一脚越有话说。",
       "power": 6,
       "diceIds": [
+        "ty_stride3",
+        "ty_stride3",
         "ty_stride3"
       ]
     },
@@ -1792,6 +1889,9 @@
       "desc": "浪都退回去了，人还在往前。",
       "power": 8,
       "diceIds": [
+        "ty_stride4",
+        "ty_stride4",
+        "ty_stride4",
         "ty_stride4"
       ]
     },
@@ -1824,6 +1924,7 @@
       "desc": "信寄出去了，第二天自己敲的门。",
       "power": 4,
       "diceIds": [
+        "ty_seek2",
         "ty_seek2"
       ]
     },
@@ -1840,6 +1941,8 @@
       "desc": "绕一圈回来，正好落在你手心。",
       "power": 6,
       "diceIds": [
+        "ty_seek3",
+        "ty_seek3",
         "ty_seek3"
       ]
     },
@@ -1856,6 +1959,9 @@
       "desc": "你喊的那句，整座山替你还回来了。",
       "power": 8,
       "diceIds": [
+        "ty_seek4",
+        "ty_seek4",
+        "ty_seek4",
         "ty_seek4"
       ]
     },
@@ -1906,6 +2012,7 @@
       "power": 7,
       "diceIds": [
         "ty_poison_atk3",
+        "ty_poison_atk3",
         "ty_poison_atk3"
       ]
     },
@@ -1922,6 +2029,7 @@
       "desc": "祖传那锅卤，连神仙都只敢远远报名号。",
       "power": 9,
       "diceIds": [
+        "ty_poison_atk4",
         "ty_poison_atk4",
         "ty_poison_atk4",
         "ty_poison_atk4"
@@ -1956,6 +2064,7 @@
       "desc": "穿它赴宴，主人家会先开窗。",
       "power": 5,
       "diceIds": [
+        "ty_poison_def2",
         "ty_poison_def2"
       ]
     },
@@ -1973,6 +2082,7 @@
       "power": 7,
       "diceIds": [
         "ty_poison_def3",
+        "ty_poison_def3",
         "ty_poison_def3"
       ]
     },
@@ -1989,6 +2099,8 @@
       "desc": "席都散了，这朵云还赖在桌上。",
       "power": 9,
       "diceIds": [
+        "ty_poison_def4",
+        "ty_poison_def4",
         "ty_poison_def4",
         "ty_poison_def4"
       ]
@@ -2022,6 +2134,7 @@
       "desc": "走过一路，脚印自己会报位置。",
       "power": 4,
       "diceIds": [
+        "ty_stride2",
         "ty_stride2"
       ]
     },
@@ -2038,6 +2151,8 @@
       "desc": "走味走到这份上，算是一种坦白。",
       "power": 6,
       "diceIds": [
+        "ty_stride3",
+        "ty_stride3",
         "ty_stride3"
       ]
     },
@@ -2054,6 +2169,9 @@
       "desc": "十里之外，人家先知道你到了。",
       "power": 8,
       "diceIds": [
+        "ty_stride4",
+        "ty_stride4",
+        "ty_stride4",
         "ty_stride4"
       ]
     },
@@ -2086,6 +2204,7 @@
       "desc": "坛盖一密封，连消息都传不出去。",
       "power": 4,
       "diceIds": [
+        "ty_seek2",
         "ty_seek2"
       ]
     },
@@ -2102,6 +2221,8 @@
       "desc": "三伏天戴着，缘分自动绕道。",
       "power": 6,
       "diceIds": [
+        "ty_seek3",
+        "ty_seek3",
         "ty_seek3"
       ]
     },
@@ -2118,6 +2239,9 @@
       "desc": "没有梦想的咸鱼，至少还有这身味道。",
       "power": 8,
       "diceIds": [
+        "ty_seek4",
+        "ty_seek4",
+        "ty_seek4",
         "ty_seek4"
       ]
     },
@@ -2168,6 +2292,7 @@
       "power": 7,
       "diceIds": [
         "ty_seal_atk3",
+        "ty_seal_atk3",
         "ty_seal_atk3"
       ]
     },
@@ -2184,6 +2309,7 @@
       "desc": "御笔一批，整座天宫提前散会。",
       "power": 9,
       "diceIds": [
+        "ty_seal_atk4",
         "ty_seal_atk4",
         "ty_seal_atk4",
         "ty_seal_atk4"
@@ -2218,6 +2344,7 @@
       "desc": "谢客两个字，说得比谁都客气。",
       "power": 5,
       "diceIds": [
+        "ty_seal_def2",
         "ty_seal_def2"
       ]
     },
@@ -2235,6 +2362,7 @@
       "power": 7,
       "diceIds": [
         "ty_seal_def3",
+        "ty_seal_def3",
         "ty_seal_def3"
       ]
     },
@@ -2251,6 +2379,8 @@
       "desc": "万事明日，今日只管把灯关了。",
       "power": 9,
       "diceIds": [
+        "ty_seal_def4",
+        "ty_seal_def4",
         "ty_seal_def4",
         "ty_seal_def4"
       ]
@@ -2284,6 +2414,7 @@
       "desc": "慢走不送——这句是认真的。",
       "power": 4,
       "diceIds": [
+        "ty_stride2",
         "ty_stride2"
       ]
     },
@@ -2300,6 +2431,8 @@
       "desc": "禁行牌立着，鞋自己先停了。",
       "power": 6,
       "diceIds": [
+        "ty_stride3",
+        "ty_stride3",
         "ty_stride3"
       ]
     },
@@ -2316,6 +2449,9 @@
       "desc": "天阶只留一步，够你说完那句话。",
       "power": 8,
       "diceIds": [
+        "ty_stride4",
+        "ty_stride4",
+        "ty_stride4",
         "ty_stride4"
       ]
     },
@@ -2348,6 +2484,7 @@
       "desc": "锁眼很小，道理很大。",
       "power": 4,
       "diceIds": [
+        "ty_seek2",
         "ty_seek2"
       ]
     },
@@ -2364,6 +2501,8 @@
       "desc": "不动如山，山本人也没意见。",
       "power": 6,
       "diceIds": [
+        "ty_seek3",
+        "ty_seek3",
         "ty_seek3"
       ]
     },
@@ -2380,6 +2519,9 @@
       "desc": "告示贴上，连山都开始放假。",
       "power": 8,
       "diceIds": [
+        "ty_seek4",
+        "ty_seek4",
+        "ty_seek4",
         "ty_seek4"
       ]
     },
@@ -2430,6 +2572,7 @@
       "power": 7,
       "diceIds": [
         "ty_fortune_atk3",
+        "ty_fortune_atk3",
         "ty_fortune_atk3"
       ]
     },
@@ -2446,6 +2589,7 @@
       "desc": "四海的愿都投这儿了，队尾在云桥。",
       "power": 9,
       "diceIds": [
+        "ty_fortune_atk4",
         "ty_fortune_atk4",
         "ty_fortune_atk4",
         "ty_fortune_atk4"
@@ -2480,6 +2624,7 @@
       "desc": "围裙一系，好事自己找上门。",
       "power": 5,
       "diceIds": [
+        "ty_fortune_def2",
         "ty_fortune_def2"
       ]
     },
@@ -2497,6 +2642,7 @@
       "power": 7,
       "diceIds": [
         "ty_fortune_def3",
+        "ty_fortune_def3",
         "ty_fortune_def3"
       ]
     },
@@ -2513,6 +2659,8 @@
       "desc": "天上那位偏心，偏得挺明显。",
       "power": 9,
       "diceIds": [
+        "ty_fortune_def4",
+        "ty_fortune_def4",
         "ty_fortune_def4",
         "ty_fortune_def4"
       ]
@@ -2546,6 +2694,7 @@
       "desc": "顺水走到哪，哪就刚好开饭。",
       "power": 4,
       "diceIds": [
+        "ty_stride2",
         "ty_stride2"
       ]
     },
@@ -2562,6 +2711,8 @@
       "desc": "低头捡一枚，抬头又是一枚。",
       "power": 6,
       "diceIds": [
+        "ty_stride3",
+        "ty_stride3",
         "ty_stride3"
       ]
     },
@@ -2578,6 +2729,9 @@
       "desc": "青云不用爬，它自己铺到脚下了。",
       "power": 8,
       "diceIds": [
+        "ty_stride4",
+        "ty_stride4",
+        "ty_stride4",
         "ty_stride4"
       ]
     },
@@ -2610,6 +2764,7 @@
       "desc": "发簪一别，今天的签都不用摇了。",
       "power": 4,
       "diceIds": [
+        "ty_seek2",
         "ty_seek2"
       ]
     },
@@ -2626,6 +2781,8 @@
       "desc": "百发百中，剩下那次是故意的。",
       "power": 6,
       "diceIds": [
+        "ty_seek3",
+        "ty_seek3",
         "ty_seek3"
       ]
     },
@@ -2642,6 +2799,9 @@
       "desc": "借来一运，记得散场前还。",
       "power": 8,
       "diceIds": [
+        "ty_seek4",
+        "ty_seek4",
+        "ty_seek4",
         "ty_seek4"
       ]
     },
@@ -2692,6 +2852,7 @@
       "power": 7,
       "diceIds": [
         "ty_avatar_atk3",
+        "ty_avatar_atk3",
         "ty_avatar_atk3"
       ]
     },
@@ -2708,6 +2869,7 @@
       "desc": "请天代笔四个字，写完就收工。",
       "power": 9,
       "diceIds": [
+        "ty_avatar_atk4",
         "ty_avatar_atk4",
         "ty_avatar_atk4",
         "ty_avatar_atk4"
@@ -2742,6 +2904,7 @@
       "desc": "轮值表贴在后领，谁穿谁认。",
       "power": 5,
       "diceIds": [
+        "ty_avatar_def2",
         "ty_avatar_def2"
       ]
     },
@@ -2759,6 +2922,7 @@
       "power": 7,
       "diceIds": [
         "ty_avatar_def3",
+        "ty_avatar_def3",
         "ty_avatar_def3"
       ]
     },
@@ -2775,6 +2939,8 @@
       "desc": "今日我当值——麻烦把早饭也备一份。",
       "power": 9,
       "diceIds": [
+        "ty_avatar_def4",
+        "ty_avatar_def4",
         "ty_avatar_def4",
         "ty_avatar_def4"
       ]
@@ -2808,6 +2974,7 @@
       "desc": "登坛那几步，木屐比人还熟路。",
       "power": 4,
       "diceIds": [
+        "ty_stride2",
         "ty_stride2"
       ]
     },
@@ -2824,6 +2991,8 @@
       "desc": "星星让了让，给它留出落脚的地方。",
       "power": 6,
       "diceIds": [
+        "ty_stride3",
+        "ty_stride3",
         "ty_stride3"
       ]
     },
@@ -2840,6 +3009,9 @@
       "desc": "九霄一步，剩下的路都算顺路。",
       "power": 8,
       "diceIds": [
+        "ty_stride4",
+        "ty_stride4",
+        "ty_stride4",
         "ty_stride4"
       ]
     },
@@ -2872,6 +3044,7 @@
       "desc": "腰牌挂上，连门口的石狮都改口了。",
       "power": 4,
       "diceIds": [
+        "ty_seek2",
         "ty_seek2"
       ]
     },
@@ -2888,6 +3061,8 @@
       "desc": "假条批了，落款写着：明天还我。",
       "power": 6,
       "diceIds": [
+        "ty_seek3",
+        "ty_seek3",
         "ty_seek3"
       ]
     },
@@ -2904,6 +3079,9 @@
       "desc": "花名册合上，今天全员准时下工。",
       "power": 8,
       "diceIds": [
+        "ty_seek4",
+        "ty_seek4",
+        "ty_seek4",
         "ty_seek4"
       ]
     },
@@ -3055,7 +3233,9 @@
       "power": 9,
       "diceIds": [
         "ty_stride4",
-        "ty_seek2"
+        "ty_stride4",
+        "ty_stride4",
+        "ty_stride4"
       ],
       "exclusiveEventId": "ty_ev_fish3"
     },
@@ -3074,7 +3254,7 @@
       "diceIds": [
         "ty_seal_def3",
         "ty_seal_def3",
-        "ty_stride2"
+        "ty_seal_def3"
       ],
       "exclusiveEventId": "ty_ev_shadow3"
     },
@@ -3094,7 +3274,7 @@
         "ty_combo_atk4",
         "ty_combo_atk4",
         "ty_combo_atk4",
-        "ty_seek2"
+        "ty_combo_atk4"
       ],
       "exclusiveEventId": "ty_ev_bento3"
     },
@@ -3112,7 +3292,9 @@
       "power": 9,
       "diceIds": [
         "ty_seek4",
-        "ty_avatar_atk2"
+        "ty_seek4",
+        "ty_seek4",
+        "ty_seek4"
       ],
       "exclusiveEventId": "ty_ev_moon3"
     },
@@ -3130,7 +3312,7 @@
       "power": 6,
       "diceIds": [
         "ty_ward_atk2",
-        "ty_ward_def1"
+        "ty_ward_atk2"
       ],
       "exclusiveEventId": "ty_ev_pot"
     },
@@ -3148,7 +3330,7 @@
       "power": 6,
       "diceIds": [
         "ty_counter_def2",
-        "ty_counter_atk1"
+        "ty_counter_def2"
       ],
       "exclusiveEventId": "ty_ev_spring"
     },
@@ -3166,7 +3348,8 @@
       "power": 7,
       "diceIds": [
         "ty_seek3",
-        "ty_poison_atk2"
+        "ty_seek3",
+        "ty_seek3"
       ],
       "exclusiveEventId": "ty_ev_pickle"
     },
@@ -3184,7 +3367,9 @@
       "power": 9,
       "diceIds": [
         "ty_stride4",
-        "ty_crit_def2"
+        "ty_stride4",
+        "ty_stride4",
+        "ty_stride4"
       ],
       "exclusiveEventId": "ty_ev_bell"
     },
@@ -3200,9 +3385,7 @@
       "bagRows": 5,
       "rarity": "epic",
       "power": 5,
-      "diceIds": [
-        "ty_seek3"
-      ],
+      "diceIds": [],
       "exclusiveEventId": "ty_ev_net3",
       "chestRerolls": 1
     },
@@ -3218,9 +3401,7 @@
       "bagRows": 5,
       "rarity": "epic",
       "power": 5,
-      "diceIds": [
-        "基础防御骰Lv.1"
-      ],
+      "diceIds": [],
       "exclusiveEventId": "ty_ev_egg3"
     },
     {
@@ -3488,12 +3669,12 @@
       "id": "ty_foe_a7",
       "name": "当值小灯",
       "icon": "将",
-      "hp": 5,
+      "hp": 3,
       "tier": 1,
       "ring": 0,
       "diceIds": [
-        "ty_enemy_bash",
-        "ty_enemy_shell"
+        "ty_enemy_tap",
+        "ty_enemy_paper"
       ],
       "rewards": [],
       "retreatDamage": 1
@@ -3502,13 +3683,12 @@
       "id": "ty_foe_a17",
       "name": "不敲自响的木鱼",
       "icon": "将",
-      "hp": 8,
+      "hp": 5,
       "tier": 2,
       "ring": 0,
       "diceIds": [
-        "ty_enemy_tap",
-        "ty_enemy_shell",
-        "ty_enemy_bash"
+        "ty_enemy_bash",
+        "ty_enemy_claw"
       ],
       "rewards": [],
       "retreatDamage": 1
@@ -3517,14 +3697,13 @@
       "id": "ty_foe_a19",
       "name": "石狮门卫",
       "icon": "将",
-      "hp": 11,
+      "hp": 6,
       "tier": 4,
       "ring": 0,
       "boss": true,
       "diceIds": [
-        "ty_enemy_bash",
-        "ty_enemy_claw",
-        "ty_enemy_shell"
+        "ty_enemy_tap",
+        "ty_enemy_claw"
       ],
       "rewards": [],
       "signature": {
@@ -3533,9 +3712,8 @@
         "period": 3,
         "diceIds": [
           "ty_enemy_drum",
-          "ty_enemy_claw",
           "ty_enemy_bash",
-          "ty_enemy_shell"
+          "ty_enemy_tap"
         ]
       },
       "retreatDamage": 1
@@ -3780,7 +3958,7 @@
       "id": "ty_wild_bean",
       "name": "数错豆的鼠",
       "icon": "将",
-      "hp": 5,
+      "hp": 4,
       "tier": 1,
       "ring": 0,
       "diceIds": [
@@ -3794,13 +3972,12 @@
       "id": "ty_wild_drift",
       "name": "捞月灯",
       "icon": "将",
-      "hp": 7,
+      "hp": 4,
       "tier": 2,
       "ring": 0,
       "diceIds": [
         "ty_enemy_claw",
-        "ty_enemy_shell",
-        "ty_enemy_tap"
+        "ty_enemy_paper"
       ],
       "rewards": [],
       "retreatDamage": 1
@@ -3979,12 +4156,12 @@
       "id": "ty_guard_bell",
       "name": "摇铃灯使",
       "icon": "将",
-      "hp": 7,
+      "hp": 5,
       "tier": 1,
       "ring": 0,
       "diceIds": [
         "ty_enemy_bash",
-        "ty_enemy_shell"
+        "ty_enemy_paper"
       ],
       "rewards": [],
       "retreatDamage": 1,
@@ -3994,9 +4171,9 @@
         "at": 3,
         "period": 4,
         "diceIds": [
+          "ty_enemy_tap",
           "ty_enemy_bash",
-          "ty_enemy_bash",
-          "ty_enemy_shell"
+          "ty_enemy_paper"
         ]
       }
     },
@@ -9870,9 +10047,9 @@
           },
           {
             "id": "art",
-            "title": "现学现用",
-            "goal": "在家园的经卷架，装上一门战斗中领悟的心法。",
-            "record": "把对手的本事学到了手。",
+            "title": "请器灵出山",
+            "goal": "获得金装后，到练功桩开启器灵槽。在家园献祭一件金装，装上一颗器灵骰。",
+            "record": "唤醒了一颗器灵骰，换装备也能用。",
             "reward": {
               "materials": 2,
               "grade": 0,
@@ -13714,6 +13891,32 @@
       ]
     },
     {
+      "id": "ty_enemy_paper",
+      "name": "薄纸灯罩",
+      "color": "#b64d42",
+      "type": "defense",
+      "faces": [
+        {
+          "icon": "defense"
+        },
+        {
+          "icon": "attack"
+        },
+        {
+          "icon": "attack"
+        },
+        {
+          "icon": null
+        },
+        {
+          "icon": null
+        },
+        {
+          "icon": null
+        }
+      ]
+    },
+    {
       "id": "ty_art_cloud_shell",
       "name": "罡云·抱头",
       "color": "#b64d42",
@@ -14063,7 +14266,7 @@
     {
       "id": "art_ward",
       "name": "锅盖护身经",
-      "desc": "至少 2 个蓝面时加 2 盾。心法盾合计最多 1 点参与叠盾转攻。",
+      "desc": "至少 2 个蓝面时加 2 盾。",
       "color": "#3993eb",
       "condition": {
         "kind": "color",
@@ -16559,8 +16762,8 @@
       "id": "combo",
       "name": "连击",
       "colorId": "storm",
-      "desc": "每 2 个金攻面追投 1 枚，追投也能凑对。2 件未追投时可留 1 面到下轮。3 件追投至少 2 枚得 1 盾。4 件第 2 轮补 1 枚一阶攻骰，基础骰达 4 枚后每 3 轮再补。",
-      "unit": "追投",
+      "desc": "攻击骰凑够次数就追击，追击骰也能续上下一击。",
+      "unit": "追击",
       "threshold": 2,
       "caps": [
         1,
@@ -16582,8 +16785,8 @@
       "id": "crit",
       "name": "暴击",
       "colorId": "storm",
-      "desc": "每个暴击追投暴伤骰。暴击数乘暴伤数，额外最多 8 攻。2 件每轮首枚空追骰补 1 暴伤。3 件双暴得 2 盾。4 件连续 2 轮未暴击，下轮首个普通剑变暴击，基础骰达 4 枚只需等 1 轮。",
-      "unit": "暴击骰",
+      "desc": "暴击面打出重击，暴伤骰为这一轮的暴击加伤。",
+      "unit": "暴击",
       "threshold": 1,
       "caps": [
         1,
@@ -16603,10 +16806,10 @@
     },
     {
       "id": "ward",
-      "name": "叠盾",
+      "name": "叠甲",
       "colorId": "cloud",
-      "desc": "每 1 点可转护盾加 1 攻，不耗盾。心法盾合计最多转 1 点，重投盾与新增套装盾仅挡伤。仅穿一件无战斗骰的叠盾鞋饰时，每场只转一次。",
-      "unit": "转伤",
+      "desc": "堆起护盾，再以当前护盾打出盾牌猛击。",
+      "unit": "护盾",
       "threshold": 1,
       "caps": [
         2,
@@ -16622,8 +16825,8 @@
       "id": "counter",
       "name": "反击",
       "colorId": "cloud",
-      "desc": "接招蓄劲，全挡也算。下次攻击消耗，未用取高值。若本轮已叠盾转攻，新蓄劲最多补到合计 4 点。仅穿一件无战斗骰的反击鞋饰时，每场只蓄一次。",
-      "unit": "蓄劲",
+      "desc": "受伤或格挡后，下一轮投反击骰。",
+      "unit": "反击",
       "threshold": 1,
       "caps": [
         2,
@@ -16637,10 +16840,10 @@
     },
     {
       "id": "poison",
-      "name": "蚀伤",
+      "name": "灼烧",
       "colorId": "haze",
-      "desc": "每个蚀图标叠 1 层。出手后按当前层数扣除敌方气血，随后减 1 层。蚀伤穿盾。",
-      "unit": "蚀层",
+      "desc": "点燃敌骰。使用它时，按火层受伤并熄灭一层，护盾可以抵挡。",
+      "unit": "火",
       "threshold": 1,
       "caps": [
         3,
@@ -16654,10 +16857,10 @@
     },
     {
       "id": "seal",
-      "name": "控制",
+      "name": "封印",
       "colorId": "haze",
-      "desc": "每个封印图标让一枚敌骰失效，优先封高伤。封住全部攻击骰时，敌人本轮无法造成伤害。",
-      "unit": "封骰",
+      "desc": "本轮封住敌骰，让攻防失效。",
+      "unit": "封印",
       "threshold": 1,
       "caps": [
         1,
@@ -16673,8 +16876,8 @@
       "id": "fortune",
       "name": "运势",
       "colorId": "tide",
-      "desc": "本轮前几颗星逐颗加 1、2、3… 点攻击。每两颗再起 1 盾。",
-      "unit": "计星",
+      "desc": "星在战斗中累积，从下一轮开始提供攻防。",
+      "unit": "星",
       "threshold": 1,
       "caps": [
         2,
@@ -16690,8 +16893,8 @@
       "id": "avatar",
       "name": "降神",
       "colorId": "tide",
-      "desc": "攒满 3 星，下轮起换神骰，神临期间不攒星。3 件神临每轮为心法判定补 1 星，不计运势。4 件每 2 枚神骰加 1 攻 1 盾，每轮最多各 2。",
-      "unit": "神临回合",
+      "desc": "攒足星后化身神明，攻防骰都变为神符攻击。",
+      "unit": "星",
       "threshold": 3,
       "caps": [
         1,
@@ -16918,5 +17121,758 @@
         "ty_ev_coverShift"
       ]
     }
-  ]
+  ],
+  "duel": {
+    "rerollCap": 5,
+    "critHit": 3,
+    "avatarStars": 5,
+    "avatarNames": [
+      "土地公",
+      "哪吒",
+      "二郎神",
+      "齐天大圣"
+    ],
+    "colors": {
+      "white": "#fff3dc",
+      "blue": "#3689db",
+      "gold": "#ffba36",
+      "red": "#db3943"
+    },
+    "counts": {
+      "white": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "blue": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "gold": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "red": [
+        0,
+        0,
+        0,
+        5
+      ]
+    },
+    "resourceHits": {
+      "white": [
+        3,
+        3,
+        4,
+        4
+      ],
+      "blue": [
+        4,
+        4,
+        5,
+        5
+      ]
+    },
+    "effects": {
+      "combo": {
+        "need": [
+          0,
+          3,
+          2,
+          2
+        ],
+        "cap": [
+          0,
+          2,
+          3,
+          5
+        ],
+        "whenHit": [
+          0,
+          2,
+          2,
+          3
+        ],
+        "rerollEvery": [
+          0,
+          3,
+          4,
+          5
+        ],
+        "rerolls": [
+          0,
+          1,
+          1,
+          1
+        ],
+        "rounds": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "extra": [
+          0,
+          1,
+          1,
+          2
+        ]
+      },
+      "crit": {
+        "dice": [
+          0,
+          1,
+          1,
+          2
+        ],
+        "bonusCap": [
+          0,
+          2,
+          3,
+          4
+        ],
+        "lowHpPct": [
+          0,
+          20,
+          50,
+          50
+        ],
+        "rerollEvery": [
+          0,
+          4,
+          5,
+          6
+        ],
+        "rerolls": [
+          0,
+          1,
+          1,
+          1
+        ],
+        "flipPct": [
+          0,
+          12,
+          28,
+          30
+        ],
+        "uses": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "ward": {
+        "need": [
+          0,
+          2,
+          3,
+          5
+        ],
+        "carryPct": [
+          0,
+          6,
+          10,
+          16
+        ],
+        "carryCap": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "rerollEvery": [
+          0,
+          7,
+          9,
+          12
+        ],
+        "rerolls": [
+          0,
+          1,
+          1,
+          1
+        ],
+        "rounds": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "extra": [
+          0,
+          1,
+          1,
+          1
+        ]
+      },
+      "counter": {
+        "need": [
+          0,
+          2,
+          3,
+          4
+        ],
+        "dice": [
+          0,
+          1,
+          1,
+          1
+        ],
+        "cap": [
+          0,
+          2,
+          2,
+          3
+        ],
+        "shieldPct": [
+          0,
+          18,
+          18,
+          20
+        ],
+        "rerollEvery": [
+          0,
+          4,
+          5,
+          6
+        ],
+        "rerolls": [
+          0,
+          1,
+          1,
+          1
+        ],
+        "extra": [
+          0,
+          1,
+          1,
+          1
+        ],
+        "uses": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "poison": {
+        "ignitePct": [
+          0,
+          55,
+          70,
+          75
+        ],
+        "targets": [
+          0,
+          1,
+          2,
+          2
+        ],
+        "firePerShield": [
+          0,
+          2,
+          2,
+          2
+        ],
+        "shield": [
+          0,
+          1,
+          1,
+          1
+        ],
+        "rerollEvery": [
+          0,
+          6,
+          9,
+          12
+        ],
+        "rerolls": [
+          0,
+          1,
+          1,
+          1
+        ],
+        "startFire": [
+          0,
+          4,
+          6,
+          7
+        ]
+      },
+      "seal": {
+        "damage": [
+          0,
+          1,
+          1,
+          2
+        ],
+        "escalate": [
+          0,
+          5,
+          4,
+          4
+        ],
+        "damageCap": [
+          0,
+          2,
+          3,
+          4
+        ],
+        "need": [
+          0,
+          1,
+          1,
+          1
+        ],
+        "shield": [
+          0,
+          1,
+          1,
+          2
+        ],
+        "rerollEvery": [
+          0,
+          4,
+          5,
+          6
+        ],
+        "rerolls": [
+          0,
+          1,
+          1,
+          1
+        ],
+        "rounds": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "chancePct": [
+          0,
+          40,
+          50,
+          60
+        ],
+        "targets": [
+          0,
+          1,
+          1,
+          1
+        ]
+      },
+      "fortune": {
+        "attack": [
+          1,
+          3,
+          6,
+          10
+        ],
+        "shield": [
+          1,
+          2,
+          4,
+          6
+        ],
+        "rerolls": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "refundPct": [
+          10,
+          16,
+          25,
+          30
+        ],
+        "uses": [
+          1,
+          1,
+          2,
+          2
+        ]
+      },
+      "avatar": {
+        "exitShield": [
+          1,
+          5,
+          6,
+          8
+        ],
+        "rerolls": [
+          1,
+          1,
+          1,
+          2
+        ],
+        "startStars": [
+          4,
+          8,
+          16,
+          18
+        ]
+      }
+    },
+    "seal": {
+      "bossMax": 2,
+      "excessDamage": 1,
+      "excessCap": 2
+    },
+    "dummy": {
+      "taps": 10,
+      "intervalMs": 900,
+      "hp": 65,
+      "diceIds": [
+        "ty_enemy_drum",
+        "ty_enemy_drum",
+        "ty_enemy_claw",
+        "ty_enemy_bash",
+        "ty_enemy_crash",
+        "ty_enemy_wall",
+        "ty_enemy_wall",
+        "ty_enemy_crash",
+        "ty_enemy_claw"
+      ]
+    },
+    "faces": {
+      "combo": {
+        "attack": {
+          "white": [
+            "攻 攻 攻 攻 空 空",
+            "攻 攻 攻 攻 攻 空",
+            "攻 攻 攻 攻 攻攻 空",
+            "攻 攻 攻 攻攻 攻攻 空"
+          ],
+          "blue": [
+            "攻 攻 攻 攻 攻 空",
+            "攻 攻 攻 攻 攻攻 空",
+            "攻 攻 攻 攻攻 攻攻 空",
+            "攻 攻 攻攻 攻攻 攻攻 空"
+          ],
+          "red": "攻 攻 攻攻 攻攻 攻攻 攻攻"
+        },
+        "defense": {
+          "white": [
+            "盾 盾 盾 攻 空 空",
+            "盾 盾 盾 盾 攻 空",
+            "盾 盾 盾 盾 盾攻 空",
+            "盾 盾 盾 盾攻 盾攻 空"
+          ],
+          "blue": [
+            "盾 盾 盾 盾 攻 空",
+            "盾 盾 盾 盾 盾攻 空",
+            "盾 盾 盾 盾攻 盾攻 空",
+            "盾 盾 盾攻 盾攻 盾攻 空"
+          ],
+          "red": "盾 盾 盾攻 盾攻 盾攻 盾攻"
+        },
+        "chase": {
+          "white": [
+            "攻 攻 空 空 空 空",
+            "攻 攻 攻 空 空 空",
+            "攻 攻 攻攻 空 空 空",
+            "攻 攻攻 攻攻 空 空 空"
+          ],
+          "blue": [
+            "攻 攻 攻 空 空 空",
+            "攻 攻 攻攻 空 空 空",
+            "攻 攻攻 攻攻 空 空 空",
+            "攻攻 攻攻 攻攻 空 空 空"
+          ],
+          "red": "攻攻 攻攻 攻攻 攻攻 空 空"
+        }
+      },
+      "crit": {
+        "attack": {
+          "white": [
+            "攻 攻 暴 空 空 空",
+            "攻 攻 攻 暴 空 空",
+            "攻 攻 攻 攻 暴 空",
+            "攻 攻 攻 攻 暴暴 空"
+          ],
+          "blue": [
+            "攻 攻 攻 暴 空 空",
+            "攻 攻 攻 攻 暴 空",
+            "攻 攻 攻 攻 暴暴 空",
+            "攻 攻 攻 攻 暴暴 空"
+          ],
+          "red": "攻 攻 攻 攻 暴暴 暴"
+        },
+        "defense": {
+          "white": [
+            "盾 盾 暴 空 空 空",
+            "盾 盾 盾 暴 空 空",
+            "盾 盾 盾 盾 暴 空",
+            "盾 盾 盾 盾 暴暴 空"
+          ],
+          "blue": [
+            "盾 盾 盾 暴 空 空",
+            "盾 盾 盾 盾 暴 空",
+            "盾 盾 盾 盾 暴暴 空",
+            "盾 盾 盾 盾 暴暴 空"
+          ],
+          "red": "盾 盾 盾 盾 暴暴 暴"
+        },
+        "damage": {
+          "white": [
+            "1 1 0 0 0 0",
+            "1 1 0 0 0 0",
+            "1 1 1 0 0 0",
+            "2 1 1 0 0 0"
+          ],
+          "blue": [
+            "1 1 1 0 0 0",
+            "1 1 1 0 0 0",
+            "2 1 1 0 0 0",
+            "2 2 1 0 0 0"
+          ],
+          "red": "2 2 2 1 0 0"
+        }
+      },
+      "ward": {
+        "attack": {
+          "white": [
+            "攻 攻 攻 盾 空 空",
+            "攻 攻 攻 攻 盾 空",
+            "攻 攻 攻 攻 攻盾 空",
+            "攻 攻 攻 攻盾 攻盾 空"
+          ],
+          "blue": [
+            "攻 攻 攻 攻 盾 空",
+            "攻 攻 攻 攻 攻盾 空",
+            "攻 攻 攻 攻盾 攻盾 空",
+            "攻 攻 攻盾 攻盾 攻盾 空"
+          ],
+          "red": "攻 攻 攻盾 攻盾 攻盾 攻盾"
+        },
+        "defense": {
+          "white": [
+            "盾 盾 盾 盾 空 空",
+            "盾 盾 盾 盾 盾 空",
+            "盾 盾 盾 盾 盾盾 空",
+            "盾 盾 盾 盾盾 盾盾 空"
+          ],
+          "blue": [
+            "盾 盾 盾 盾 盾 空",
+            "盾 盾 盾 盾 盾盾 空",
+            "盾 盾 盾 盾盾 盾盾 空",
+            "盾 盾 盾盾 盾盾 盾盾 空"
+          ],
+          "red": "盾 盾 盾盾 盾盾 盾盾 盾盾"
+        }
+      },
+      "counter": {
+        "attack": {
+          "white": [
+            "攻 攻 攻 盾 空 空",
+            "攻 攻 攻 攻 盾 空",
+            "攻 攻 攻 攻 攻盾 空",
+            "攻 攻 攻 攻盾 攻盾 空"
+          ],
+          "blue": [
+            "攻 攻 攻 攻 盾 空",
+            "攻 攻 攻 攻 攻盾 空",
+            "攻 攻 攻 攻盾 攻盾 空",
+            "攻 攻 攻盾 攻盾 攻盾 空"
+          ],
+          "red": "攻 攻 攻盾 攻盾 攻盾 攻盾"
+        },
+        "defense": {
+          "white": [
+            "盾 盾 盾 盾 空 空",
+            "盾 盾 盾 盾 盾 空",
+            "盾 盾 盾 盾 盾盾 空",
+            "盾 盾 盾 盾盾 盾盾 空"
+          ],
+          "blue": [
+            "盾 盾 盾 盾 盾 空",
+            "盾 盾 盾 盾 盾盾 空",
+            "盾 盾 盾 盾盾 盾盾 空",
+            "盾 盾 盾盾 盾盾 盾盾 空"
+          ],
+          "red": "盾 盾 盾盾 盾盾 盾盾 盾盾"
+        },
+        "riposte": {
+          "white": [
+            "攻攻 攻攻 空 空 空 空",
+            "攻攻 攻攻 攻攻 空 空 空",
+            "攻攻 攻攻 攻攻 攻攻 攻攻 空",
+            "攻攻攻 攻攻 攻攻 攻攻 攻攻 攻攻"
+          ],
+          "blue": [
+            "攻攻 攻攻 攻攻 空 空 空",
+            "攻攻 攻攻 攻攻 攻攻 攻攻 空",
+            "攻攻攻 攻攻 攻攻 攻攻 攻攻 攻攻",
+            "攻攻攻 攻攻攻 攻攻 攻攻 攻攻 攻攻"
+          ],
+          "red": "攻攻攻 攻攻攻 攻攻攻 攻攻 攻攻 攻攻"
+        }
+      },
+      "poison": {
+        "attack": {
+          "white": [
+            "攻 攻 攻 火 空 空",
+            "攻 攻 攻 攻 火 空",
+            "攻 攻 攻 攻 攻火 空",
+            "攻 攻 攻 攻火 攻火 空"
+          ],
+          "blue": [
+            "攻 攻 攻 攻 火 空",
+            "攻 攻 攻 攻 攻火 空",
+            "攻 攻 攻 攻火 攻火 空",
+            "攻 攻 攻火 攻火 攻火 空"
+          ],
+          "red": "攻 攻 攻火 攻火 攻火 攻火"
+        },
+        "defense": {
+          "white": [
+            "盾 盾 盾 火 空 空",
+            "盾 盾 盾 盾 火 空",
+            "盾 盾 盾 盾 盾火 空",
+            "盾 盾 盾 盾火 盾火 空"
+          ],
+          "blue": [
+            "盾 盾 盾 盾 火 空",
+            "盾 盾 盾 盾 盾火 空",
+            "盾 盾 盾 盾火 盾火 空",
+            "盾 盾 盾火 盾火 盾火 空"
+          ],
+          "red": "盾 盾 盾火 盾火 盾火 盾火"
+        }
+      },
+      "seal": {
+        "attack": {
+          "white": [
+            "攻 攻 攻 封 空 空",
+            "攻 攻 攻 攻 封 空",
+            "攻 攻 攻 攻 攻封 空",
+            "攻 攻 攻 攻封 攻封 空"
+          ],
+          "blue": [
+            "攻 攻 攻 攻 封 空",
+            "攻 攻 攻 攻 攻封 空",
+            "攻 攻 攻 攻封 攻封 空",
+            "攻 攻 攻封 攻封 攻封 空"
+          ],
+          "red": "攻 攻 攻封 攻封 攻封 攻封"
+        },
+        "defense": {
+          "white": [
+            "盾 盾 盾 封 空 空",
+            "盾 盾 盾 盾 封 空",
+            "盾 盾 盾 盾 盾封 空",
+            "盾 盾 盾 盾封 盾封 空"
+          ],
+          "blue": [
+            "盾 盾 盾 盾 封 空",
+            "盾 盾 盾 盾 盾封 空",
+            "盾 盾 盾 盾封 盾封 空",
+            "盾 盾 盾封 盾封 盾封 空"
+          ],
+          "red": "盾 盾 盾封 盾封 盾封 盾封"
+        }
+      },
+      "fortune": {
+        "attack": {
+          "white": [
+            "攻 攻 星 空 空 空",
+            "攻 攻 攻 星 空 空",
+            "攻 攻 攻 攻 星 空",
+            "攻 攻 攻 攻 星星 空"
+          ],
+          "blue": [
+            "攻 攻 攻 星 空 空",
+            "攻 攻 攻 攻 星 空",
+            "攻 攻 攻 攻 星星 空",
+            "攻 攻 攻 攻星 星星 空"
+          ],
+          "red": "攻 攻 攻 攻星 星星 星"
+        },
+        "defense": {
+          "white": [
+            "盾 盾 星 空 空 空",
+            "盾 盾 盾 星 空 空",
+            "盾 盾 盾 盾 星 空",
+            "盾 盾 盾 盾 星星 空"
+          ],
+          "blue": [
+            "盾 盾 盾 星 空 空",
+            "盾 盾 盾 盾 星 空",
+            "盾 盾 盾 盾 星星 空",
+            "盾 盾 盾 盾星 星星 空"
+          ],
+          "red": "盾 盾 盾 盾星 星星 星"
+        }
+      },
+      "avatar": {
+        "attack": {
+          "white": [
+            "攻 攻 星 空 空 空",
+            "攻 攻 攻 星 空 空",
+            "攻 攻 攻 攻 星 空",
+            "攻 攻 攻 攻 星星 空"
+          ],
+          "blue": [
+            "攻 攻 攻 星 空 空",
+            "攻 攻 攻 攻 星 空",
+            "攻 攻 攻 攻 星星 空",
+            "攻 攻 攻 攻星 星星 空"
+          ],
+          "red": "攻 攻 攻 攻星 星星 星"
+        },
+        "defense": {
+          "white": [
+            "盾 盾 星 空 空 空",
+            "盾 盾 盾 星 空 空",
+            "盾 盾 盾 盾 星 空",
+            "盾 盾 盾 盾 星星 空"
+          ],
+          "blue": [
+            "盾 盾 盾 星 空 空",
+            "盾 盾 盾 盾 星 空",
+            "盾 盾 盾 盾 星星 空",
+            "盾 盾 盾 盾星 星星 空"
+          ],
+          "red": "盾 盾 盾 盾星 星星 星"
+        },
+        "divineAttack": {
+          "white": [
+            "神符*2 神符*2 神符 神符 神符 神符",
+            "神符*2 神符*2 神符*2 神符 神符 神符",
+            "神符*2 神符*2 神符*2 神符*2 神符 神符",
+            "神符*2 神符*2 神符*2 神符*2 神符*2 神符"
+          ],
+          "blue": [
+            "神符*2 神符*2 神符*2 神符 神符 神符",
+            "神符*2 神符*2 神符*2 神符*2 神符 神符",
+            "神符*2 神符*2 神符*2 神符*2 神符*2 神符",
+            "神符*2 神符*2 神符*2 神符*2 神符*2 神符*2"
+          ],
+          "red": "神符*4 神符*2 神符*2 神符*2 神符*2 神符*2"
+        },
+        "divineDefense": {
+          "white": [
+            "神符*2 神符*2 神符 神符 神符 神符",
+            "神符*2 神符*2 神符*2 神符 神符 神符",
+            "神符*2 神符*2 神符*2 神符*2 神符 神符",
+            "神符*2 神符*2 神符*2 神符*2 神符*2 神符"
+          ],
+          "blue": [
+            "神符*2 神符*2 神符*2 神符 神符 神符",
+            "神符*2 神符*2 神符*2 神符*2 神符 神符",
+            "神符*2 神符*2 神符*2 神符*2 神符*2 神符",
+            "神符*2 神符*2 神符*2 神符*2 神符*2 神符*2"
+          ],
+          "red": "神符*4 神符*2 神符*2 神符*2 神符*2 神符*2"
+        }
+      }
+    }
+  }
 }

@@ -1,5 +1,6 @@
 import { readStory, validStory } from '../data/story';
-import { EQUIP_SLOTS, ITEM_MAP, TECHNIQUE_MAP, UPGRADE_DEFS } from '../config';
+import { EQUIP_SLOTS, ITEM_MAP, UPGRADE_DEFS } from '../config';
+import { spiritDie } from '../spirits';
 import { SAVE_KEY } from '../data/keys';
 import { activeMap, CONFIG_SOURCE } from '../data/load';
 import { createEmptyRun, G, migrateTraining, restoreKeyring, saveGame, techniqueSlots, temporaryProgress } from '../state';
@@ -12,15 +13,16 @@ const key = (n:number) => `${SAVE_KEY}:manual:${CONFIG_SOURCE}:${activeMap().id}
 const count = (v:number) => Number.isSafeInteger(v) && v>=0;
 const record = (v:unknown) => !!v && typeof v==='object' && !Array.isArray(v);
 
-// 手动读档会替换自动档。缺失的装备或心法不能像旧版迁移那样直接过滤。
+// 手动读档会替换自动档。缺失的装备或器灵不能像旧版迁移那样直接过滤。
 function usable(s:SaveData) {
   if(!s || s.version!==G.save.version || !validStory(s.story) || s.introSeen!==true ||
+    (s.dummyDefeated!=null&&typeof s.dummyDefeated!=='boolean')||(s.spiritSeen!=null&&typeof s.spiritSeen!=='boolean')||
     ![s.runs,s.wins,s.materials,s.unlockedRing].every(count) || s.wins>s.runs ||
     !record(s.upgrades) || UPGRADE_DEFS.some(u=>!count(s.upgrades[u.key])||s.upgrades[u.key]>u.max) ||
     !record(s.stock) || !Object.entries(s.stock).every(([grade,n])=>/^[1-4]$/.test(grade)&&count(n)) ||
     (s.focus!==undefined && !STYLE_IDS.includes(s.focus)) ||
     (s.revisit!==undefined && typeof s.revisit!=='string')) return false;
-  if(!Array.isArray(s.unlockedTechniques)||!s.unlockedTechniques.every(id=>typeof id==='string'&&Object.hasOwn(TECHNIQUE_MAP,id))||
+  if(!Array.isArray(s.unlockedTechniques)||!s.unlockedTechniques.every(id=>typeof id==='string'&&!!spiritDie(id))||
     new Set(s.unlockedTechniques).size!==s.unlockedTechniques.length||(s.unlockedTechniques.length>0&&s.upgrades.technique<1)||
     !Array.isArray(s.techniques)||new Set(s.techniques).size!==s.techniques.length||s.techniques.length>techniqueSlots(s)||
     !s.techniques.every(id=>s.unlockedTechniques.includes(id))||
@@ -53,7 +55,7 @@ function readSlot(n:number):Slot {
       if(!record(u)||![u.bag,u.vault,u.rare,u.technique,data.materials].every(count)||u.vault>4)
         return {revision:'invalid',label:'旧存档的修行进度异常'};
     }
-    if(data?.version>=15&&data.version<=18)data=migrateTraining(data);
+    if(data?.version>=15&&data.version<=19)data=migrateTraining(data);
     const date=new Date(savedAt);
     if(count(savedAt) && Number.isFinite(date.getTime()) && usable(data)){
       data.story=readStory(data.story);

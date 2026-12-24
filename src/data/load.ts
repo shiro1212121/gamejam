@@ -192,8 +192,48 @@ function normalizeConfig(c: GameConfig): GameConfig {
     }
   }
   // 旧道具进度退役，暗门仍使用自己的 searchNeed。只补齐草稿没有的规则。
+  const searchUpgrade=any.balance.upgradeDefs?.find(d=>d.key==='search');
+  if(searchUpgrade?.desc==='每级每趟增加一次搜集重骰，整组重投，每次搜集限一次')searchUpgrade.desc=defaults.balance.upgradeDefs.find(d=>d.key==='search').desc;
   const oldSearch=any.balance.chestQualityByHits===undefined;
   if(oldSearch)any.balance.chestQualityByHits=[...defaultQuality];
+  // 缺少整套新版规则时，升级旧草稿；已有新表保持原样，交给校验器报告输入错误。
+  if(!any.duel){
+    any.duel=structuredClone(defaults.duel);
+    // 原版桃溪按一颗攻击骰设计。只有沿用原装气血和骰池的敌人才跟随换档。
+    const stock=defaults as GameConfig;
+    if(c.maps.some(m=>m.id==='taoyuan')){
+      if(!c.diceDefs.some(d=>d.id==='ty_enemy_paper')){
+        const at=c.diceDefs.findIndex(d=>d.id.startsWith('ty_art_'));
+        c.diceDefs.splice(at<0?c.diceDefs.length:at,0,structuredClone(stock.diceDefs.find(d=>d.id==='ty_enemy_paper')));
+      }
+      const prior:Record<string,[number,string,string?]>={
+        ty_foe_a7:[5,'bash shell'],ty_wild_bean:[5,'tap bash'],ty_foe_a17:[8,'tap shell bash'],
+        ty_wild_drift:[7,'claw shell tap'],ty_guard_bell:[7,'bash shell','bash bash shell'],
+        ty_foe_a19:[11,'bash claw shell','drum claw bash shell']
+      };
+      const ids=(keys:string)=>keys.split(' ').map(x=>'ty_enemy_'+x).join(',');
+      for(const e of c.enemies){
+        const p=prior[e.id],ref=stock.enemies.find(x=>x.id===e.id);
+        if(!p||!ref||e.hp!==p[0]||e.diceIds?.join(',')!==ids(p[1])||
+            (p[2]&&e.signature?.diceIds?.join(',')!==ids(p[2])))continue;
+        e.hp=ref.hp;e.diceIds=[...ref.diceIds];
+        if(p[2])e.signature.diceIds=[...ref.signature.diceIds];
+      }
+    }
+    any.balance.chestQualityByHits=[...defaults.balance.chestQualityByHits];
+    for(const s of c.styles){
+      const next=defaults.styles.find(x=>x.id===s.id);
+      if(next)Object.assign(s,{name:next.name,desc:next.desc,unit:next.unit});
+    }
+    for(const it of c.items)if(it.styleId||it.slot==='backpack'){
+      const ref=defaults.items.find(d=>d.id===it.id);
+      if(ref)it.diceIds=[...(ref.diceIds||[])];
+    }
+    for(const d of Object.values(c.dice.bare)){
+      d.color=c.duel.colors.white;
+      if(d.type==='search')d.faces=d.faces.map(f=>f.icon==='search'?f:{icon:null});
+    }
+  }
   for(const it of any.items||[])delete it.searchNeed;
   for(const [index,ring] of (any.rings||[]).entries())ring.chestGradeMax??=chestCap(ring,index);
   if(oldSearch)migrateTaoyuanChests(c);
@@ -261,6 +301,18 @@ function normalizeConfig(c: GameConfig): GameConfig {
   migrateDuelConfig(c,defaults as GameConfig);
   migrateTrainingConfig(c);
   migrateDiscoveries(c);
+  const art=c.maps.find(m=>m.id==='taoyuan')?.mainStory?.tasks?.find(t=>t.id==='art');
+  if(art?.goal==='在家园的经卷架，装上一门战斗中领悟的心法。'){
+    const ref=defaults.maps.find(m=>m.id==='taoyuan').mainStory.tasks.find(t=>t.id==='art');
+    art.goal=ref.goal;
+    if(art.title==='现学现用')art.title=ref.title;
+    if(art.record==='把对手的本事学到了手。')art.record=ref.record;
+  }
+  const path=c.balance.upgradeDefs.find(u=>u.key==='technique');
+  if(path&&path.name==='心法'){
+    path.name='器灵';
+    path.desc=defaults.balance.upgradeDefs.find(u=>u.key==='technique').desc;
+  }
   return c;
 }
 

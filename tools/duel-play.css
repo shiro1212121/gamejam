@@ -1,0 +1,56 @@
+*{box-sizing:border-box}
+:root{--ink:#27253e;--jade:#115f54;--red:#a6372b;--paper:#fffaf0;--line:#d6b784;--display:"STKaiti","KaiTi","Kaiti SC",serif}
+body{margin:0;background-color:#f8ecd1;background-image:radial-gradient(#dfbe854d .8px,transparent 1px);background-size:8px 8px;color:var(--ink);font:15px/1.45 "Microsoft YaHei",system-ui,sans-serif}
+header,.brand,nav,.flags,.flags label,#head{display:flex;align-items:center}
+header,#head,.flags{justify-content:space-between}
+header{background:#134943;color:#fff6d3;border-bottom:4px solid #eba74b;padding:10px 2.1vw;min-height:76px}
+.brand{gap:15px}h1{font:900 35px/1 var(--display);letter-spacing:.055em;margin:0}
+.seal{background:#bb402f;display:block;transform:rotate(-5deg);font:800 15px/1.09 var(--display);border-radius:5px;border:1px solid #efca85;padding:5px}
+.safe{font-size:13px;border:1px solid #d5ebca70;border-radius:20px;color:#d5ebca;padding:3px 10px}
+nav{gap:22px}a{color:#fff3cb;font-weight:700;text-decoration:none}a:hover{text-decoration:underline}
+main{display:grid;grid-template-columns:clamp(304px,25vw,365px) minmax(0,1fr);gap:18px;max-width:2090px;margin:auto;padding:17px 1.6vw 20px}
+form,section{background:var(--paper);border:1px solid #cba368;box-shadow:0 3px #99683d4d;border-radius:18px;min-width:0;overflow:hidden;align-self:start}
+fieldset{border:0;padding:13px 17px 14px;margin:0;min-width:0}
+legend{padding:0;float:left;width:100%}
+#schools{clear:both}
+h2,label,legend{display:block;font:900 19px/1.2 var(--display);margin:0 0 7px}
+h2,.pair{margin-top:14px}
+p{margin:0}#desc,.hint{font-size:13px;color:#775339}
+#desc{margin:10px 0 13px;padding:8px 10px;background:#f9edcd;border-radius:8px;min-height:54px}
+select,button{font:inherit;font-weight:700;color:var(--ink);border:1px solid var(--line);border-radius:10px;background:#fff3d5;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #4382bf;outline-offset:2px}
+button:disabled,select:disabled{opacity:.46;cursor:default}
+select{width:100%;padding:7px 6px;max-width:100%;background:#fff9eb;min-height:38px}
+.group,.pair{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.group.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+.pair{grid-template-columns:1fr 1fr;gap:10px}
+#equipment.fixed{grid-template-columns:1fr}
+.flags #full-wrap[hidden]{display:none}
+.group button{min-height:38px;padding:4px 0;white-space:nowrap}
+button[aria-pressed=true]{border-color:var(--jade);color:white;background:var(--jade);box-shadow:inset 0 0 0 2px #ffffff24}
+#quality [aria-pressed=true]{color:#fff;background:var(--tone);border-color:var(--ink)}
+#quality [data-key=gold][aria-pressed=true],#quality [data-key=white][aria-pressed=true]{color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+button:not(:disabled):hover{filter:brightness(.95);border-color:var(--ink)}
+.flags{margin:14px 0 12px;gap:5px;flex-wrap:wrap}
+.flags label{cursor:pointer;margin:0;font:700 13px/1.4 system-ui,sans-serif;color:var(--jade);gap:5px}
+input{margin:0;accent-color:var(--jade);width:16px;height:16px}
+#go{width:100%;border:2px solid var(--ink);font:800 21px var(--display);padding:9px;background:#ffd16a;border-radius:40px;box-shadow:0 3px #80352c,inset 0 2px #fff4c8}
+button[aria-pressed=true]:disabled{opacity:.86}
+.hint{margin-top:12px;font-size:12px}
+#arena{position:sticky;top:10px}
+#head{flex-wrap:wrap;gap:5px 12px;padding:11px 15px;background:#ffefcb;border-bottom:1px solid var(--line)}
+#current{font:900 19px/1.25 var(--display);color:var(--red)}
+#detail{font-size:13px;color:#57402f;font-weight:700}
+#viewport{height:max(506px,calc(100dvh - 164px));background:#e4d8bd}
+iframe{display:block;width:100%;height:100%;border:0}
+#notice:empty{display:none}#notice{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--paper);padding:9px 15px;border:1px solid var(--line);border-radius:14px;width:max-content;max-width:92%;box-shadow:0 3px 12px #27193344}
+#notice.error{color:var(--red)}
+@media(max-width:880px){
+  main{grid-template-columns:1fr;padding:12px;gap:12px}#arena{position:relative;top:0}#viewport{height:clamp(510px,82dvh,840px)}
+  #schools{grid-template-columns:repeat(8,1fr)}#desc{min-height:0}.hint{text-align:center}
+}
+@media(max-width:600px){
+  header{padding:8px 13px;min-height:61px}h1{font-size:26px}.brand{gap:9px}.seal{font-size:12px}.safe{display:none}
+  nav{gap:12px;font-size:13px}main{padding:10px}fieldset{padding:12px}#schools{grid-template-columns:repeat(4,1fr)}
+  #head{padding:9px 12px}#current{font-size:17px}.group{gap:5px}
+}

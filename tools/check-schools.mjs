@@ -13,199 +13,257 @@ try {
   Math.random=random;
   const {G,makeItem}=await load('state');
   const {instantiateBoard}=await load('board');
-  const {ITEM_MAP,STYLES}=await load('config');
-  const {isLimitedStyle,comboExtraTurn,critWait}=await load('schools');
+  const {DUEL,STYLES,ITEM_MAP}=await load('config');
+  const {qualityId}=await load('data/chestRules');
+  const {parseFace}=await load('data/gearDice');
   const {startCombat,prepareCombatRoll,rerollCombat,previewCombatRoll,rollTurn}=await load('combat');
-  const run=instantiateBoard(0);
-  const slots=['weapon','armor','shoes','trinket'];
-  const same=(style,n=4)=>Array(n).fill(style);
-  function start(gear,arts=[],grade=1) {
-    run.equipped={};
-    gear.forEach((x,i)=>{
-      if(x)run.equipped[slots[i]]=makeItem('ty_'+x+'_'+slots[i]+grade);
+  const {trait,countIcons,totalOf,grantRerolls,crownReward}=await load('schools');
+  const {receive}=await load('duelResolution');
+  const {stages,battleSequence}=await load('render/battle');
+  const {gearText}=await load('gearText');
+  const run=instantiateBoard(0),slots=['weapon','armor','shoes','trinket'];
+  G.save.upgrades.rare=0;
+  const equip=(style,slot,g=4,q=1)=>makeItem(qualityId(`ty_${style}_${slot}${g}`,q));
+  function start(style,grade=4,level=1,pieces=slots,enemy='ty_foe_a19'){
+    run.hp=run.maxHp=99;
+    run.equipped=Object.fromEntries(pieces.map(slot=>[slot,equip(style,slot,grade,level)]));
+    const c=startCombat({ring:0,refId:enemy,kind:'gate'});
+    c.enemyHp=c.enemyMaxHp=500;
+    c.signature=undefined;
+    return c;
+  }
+  function fixed(c,hero=[],foe=[]){
+    const results=(faces,pool)=>faces.map((x,k)=>{
+      const die=pool[k%pool.length];
+      return {face:parseFace(x),diceName:die.name,index:k%6,die};
     });
-    run.hp=run.maxHp=26;
-    run.techniques=G.save.unlockedTechniques=arts;
-    G.save.upgrades.technique=arts.length;
-    return startCombat({refId:'ty_foe_a19',ring:0,kind:'gate'});
+    c.pending={hero:results(hero,c.dice),foe:results(foe,c.enemyDice),rerolls:0,changed:[]};
+    c.targets=foe.map((_,i)=>i);
+    c.sparks=hero.map((_,i)=>i%Math.max(1,foe.length));
+    c.ignite=false;
+    c.opening={};
   }
-  const blank={icon:null},sword={icon:'attack'},shield={icon:'defense'},crit={icon:'crit'};
-  const gold={...sword,color:'storm'},blue={...shield,color:'cloud'};
-  function faces(s,hero,damage=0) {
-    prepareCombatRoll(s);
-    s.pending.hero=hero.map((face,i)=>({...s.pending.hero[i],face}));
-    s.pending.foe=Array.from({length:damage},()=>({face:sword}));
-  }
-  function totals(parts,attack,guard) {
-    const sum=rows=>rows.reduce((n,r)=>n+r.value,0);
-    assert.equal(sum(parts.attack),attack);
-    assert.equal(sum(parts.guard),guard);
-  }
-  function preview(s) {
-    const before=structuredClone(s),hp=run.hp;
-    Math.random=()=>assert.fail('预览不应投骰');
-    try {
-      const pre=previewCombatRoll(s);
-      assert.deepEqual(previewCombatRoll(s),pre);
-      assert.deepEqual(s,before);
-      assert.equal(run.hp,hp);
-      totals(pre.breakdown,pre.power,pre.playerShield);
-      return pre;
-    } finally {Math.random=random;}
-  }
-  function play(s,roll) {
-    const pre=preview(s);
-    if(roll!==undefined)Math.random=()=>roll;
-    try {
-      const r=rollTurn(s);
-      totals(r.breakdown,r.strike.raw,r.counter.guard);
-      if(!pre.breakdown.comboChases&&!pre.breakdown.critChases){
-        assert.deepEqual(r.breakdown,pre.breakdown);
-        assert.equal(r.strike.raw,pre.power);
-        assert.equal(r.counter.guard,pre.playerShield);
+  const confirm=(c,t=0)=>{
+    Math.random=()=>t;
+    try{return rollTurn(c)}finally{Math.random=random}
+  };
+  const preview=c=>{
+    const before=structuredClone(c);
+    Math.random=()=>assert.fail('预览不应产生新的随机结果');
+    try{
+      const p=previewCombatRoll(c);
+      assert.deepEqual(previewCombatRoll(c),p);
+      assert.deepEqual(c,before);
+      return p;
+    }finally{Math.random=random}
+  };
+
+  // 一阶即使是金装也只有额外实骰。两支令牌包含独立装备技能。
+  for(const {id} of STYLES){
+    for(const q of [1,3,5]){
+      const s=start(id,1,q);
+      for(const d of Object.values(s.gear))assert.equal(!!gearText(d),['fortune','avatar'].includes(id),d.name);
+      assert.equal(s.dice.length,q===5?4:2);
+      if(!['fortune','avatar'].includes(id)){
+        assert.ok(Object.values(DUEL.effects[id]).every(a=>a[0]===0));
+        assert.equal(s.pending.hero.length,s.dice.length);
       }
-      return r;
-    } finally {Math.random=random;}
-  }
-
-  const mixed=start([null,null,'ward','counter'],['art_avatar','art_counter']);
-  assert.ok(mixed.limitedWard&&mixed.limitedCounter);
-  assert.equal(isLimitedStyle('ward',[ITEM_MAP.ty_ward_weapon1]),false);
-  assert.equal(isLimitedStyle('counter',[ITEM_MAP.ty_counter_shoes1,ITEM_MAP.ty_counter_trinket1]),false);
-  assert.equal(isLimitedStyle('ward',[{...ITEM_MAP.ty_ward_shoes1,diceIds:['ty_ward_def1']}]),false);
-  assert.ok(rerollCombat(mixed,[0,1]));
-  faces(mixed,[blank,blank]);
-  assert.equal(play(mixed).counter.guard,2);
-  assert.ok(!mixed.wardUsed&&!mixed.counterUsed);
-  faces(mixed,[blank,shield],1);
-  assert.equal(preview(mixed).breakdown.converted,1);
-  assert.equal(play(mixed).counter.loss,0);
-  assert.ok(mixed.wardUsed&&mixed.counterUsed);
-  assert.equal(mixed.charge,1);
-  faces(mixed,[blank,shield],3);
-  assert.equal(play(mixed).strike.raw,0);
-  assert.equal(mixed.charge,1);
-  faces(mixed,[sword,blank],2);
-  assert.equal(play(mixed).strike.raw,2);
-  assert.equal(mixed.charge,0);
-
-  const duo=start(['counter','ward','ward','counter'],['art_ward','art_counter']);
-  faces(duo,[blue,blue],5);
-  const block=play(duo);
-  assert.deepEqual([block.counter.guard,block.strike.raw,block.breakdown.counterLimit,duo.charge],[5,3,1,1]);
-  faces(duo,[blank,blank],6);
-  play(duo);
-  assert.equal(duo.charge,6);
-  faces(duo,[blank,blank],1);
-  play(duo);
-  assert.equal(duo.charge,6);
-  const noRoom=start(['ward','ward',null,'counter']);
-  faces(noRoom,[{icon:'defense',extra:'defense'},{icon:'defense',extra:'defense'}],5);
-  assert.equal(play(noRoom).breakdown.counterLimit,0);
-  assert.ok(!noRoom.counterUsed);
-  faces(noRoom,[sword,blank],2);
-  play(noRoom);
-  assert.ok(noRoom.counterUsed);
-  const kill=start([null,null,null,'counter']);
-  kill.enemyHp=1;
-  faces(kill,[sword,blank],2);
-  assert.equal(play(kill).counter.acted,false);
-  assert.ok(!kill.counterUsed);
-  const fatal=start([null,null,null,'counter']);
-  run.hp=1;
-  faces(fatal,[blank,blank],1);
-  play(fatal);
-  assert.ok(fatal.over&&!fatal.counterUsed);
-  console.log('散件次数、转攻盾来源、双系蓄劲上限与保留通过');
-
-  const pair=start(same('combo',2),['art_combo']);
-  faces(pair,[gold,blank]);
-  play(pair);
-  assert.equal(pair.gold,1);
-  faces(pair,[gold,blank]);
-  const pre=preview(pair);
-  assert.deepEqual([pre.power,pre.breakdown.comboChases,pre.tech.shield],[1,1,0]);
-  assert.equal(play(pair,.999).strike.raw,1);
-  assert.equal(pair.gold,0);
-  faces(pair,[gold,blank]);play(pair);
-  faces(pair,[blank,blank]);play(pair);
-  assert.equal(pair.gold,0);
-  assert.ok(comboExtraTurn(2,2)&&!comboExtraTurn(5,3)&&comboExtraTurn(5,4)&&comboExtraTurn(8,4));
-  const combo=start(same('combo'));
-  faces(combo,[blank,blank]);play(combo);
-  prepareCombatRoll(combo);
-  assert.equal(combo.pending.hero.length,combo.dice.length+1);
-  assert.ok(rerollCombat(combo,[2]));
-  faces(combo,[gold,{...gold,extra:'attack'},gold]);
-  assert.equal(preview(combo).breakdown.comboChases,1);
-  const chain=play(combo,0);
-  assert.deepEqual([chain.breakdown.comboChases,chain.counter.guard],[2,1]);
-  console.log('留金有效期、金攻面配对、补骰可重投及连击盾通过');
-
-  assert.equal(critWait(3),2);
-  assert.equal(critWait(4),1);
-  const pity=start(same('crit'),['art_crit']);
-  for(let i=0;i<3;i++){
-    faces(pity,[blank,blank]);
-    play(pity);
-  }
-  const compound=Object.freeze({icon:'defense',extra:'attack',color:'storm'});
-  faces(pity,[crit,compound]);
-  const ready=preview(pity);
-  assert.ok(ready.breakdown.critUpgraded);
-  assert.deepEqual([ready.hero[1].face.icon,ready.hero[1].face.extra],['defense','crit']);
-  assert.deepEqual([ready.power,ready.playerShield,ready.breakdown.critChases],[5,3,2]);
-  const hit=play(pity,.999);
-  assert.equal(pity.prevMiss,0);
-  assert.equal(hit.strike.raw,7);
-  assert.equal(hit.hero.filter(d=>d.guaranteed).length,1);
-  assert.equal(hit.hero[2].face.color,'storm');
-  assert.equal(hit.hero[2].die.faces[hit.hero[2].index].icon,null);
-  const cap=start(same('crit'),[],3);
-  faces(cap,[crit,crit,crit,crit]);
-  assert.equal(play(cap,0).strike.raw,16);
-  const setShield=start(['crit','crit','crit','ward']);
-  faces(setShield,[crit,crit]);
-  const guarded=play(setShield,.999);
-  assert.deepEqual([guarded.counter.guard,guarded.breakdown.converted],[2,0]);
-  assert.ok(!setShield.wardUsed);
-  console.log('普攻升级、追骰保底、原面保护、暴击盾及暴伤封顶通过');
-
-  const avatar=start(same('avatar'),['art_avatar','art_fortune'],3);
-  faces(avatar,[{icon:'star',extra:'star'},{icon:'star'},blank,blank]);
-  play(avatar);
-  const turns=avatar.divineTurns;
-  assert.ok(turns>0);
-  faces(avatar,[sword,blank,blank,blank]);
-  const divine=play(avatar);
-  assert.deepEqual(divine.triggered.map(x=>x.name),['神仙替班']);
-  assert.deepEqual([divine.strike.raw,divine.counter.guard,avatar.stars,avatar.divineTurns],[4,2,0,turns-1]);
-  const star=start(['avatar','avatar','avatar','fortune'],['art_avatar','art_fortune']);
-  star.divineTurns=1;
-  star.pending=undefined;
-  faces(star,[sword,blank]);
-  const onlyArt=play(star);
-  assert.deepEqual([onlyArt.strike.raw,onlyArt.counter.guard],[2,0]);
-  console.log('神临额外星仅供心法、分档攻盾与持续轮数通过');
-
-  const poison=start(['poison']);
-  faces(poison,[{icon:'poison',extra:'poison'},blank]);
-  assert.equal(preview(poison).poison,2);
-  assert.equal(play(poison).venom.loss,2);
-  faces(poison,[sword,blank]);
-  assert.equal(preview(poison).poison,1);
-  assert.equal(play(poison).venom.loss,1);
-  assert.equal(poison.lines.filter(l=>l.startsWith('我方攻 ')).length,2);
-
-  for(const {id} of STYLES)for(const grade of [1,2,3,4]){
-    const s=start(same(id),['art_'+id],grade);
-    for(let i=0;!s.over&&i<8;i++){
-      prepareCombatRoll(s);
-      play(s);
     }
   }
-  console.log('八系四阶实骰、无随机预览、攻盾明细与结算合计通过');
-}finally{
-  Math.random=original;
-  await server.close();
-}
+  // 有双攻的骰子仍只计一次，追击骰命中继续计入，六颗攻最多加五击。
+  const combo=start('combo');
+  fixed(combo,['攻攻','盾攻','攻','攻','攻','攻'],['盾盾','攻']);
+  assert.equal(preview(combo).breakdown.comboChases,3);
+  const chain=confirm(combo);
+  assert.equal(chain.breakdown.comboChases,5);
+  assert.equal(chain.hits.filter(h=>h.kind==='combo').length,5);
+  assert.equal(stages(chain).filter(([k,t])=>k==='strike'&&t===255).length,5);
+  assert.equal(chain.hits[0].impact.raw,7);
+  assert.equal(chain.hits[0].impact.absorbed,2);
+  assert.equal(combo.hitDice,trait(combo.gear.armor,'whenHit'));
+  prepareCombatRoll(combo);
+  assert.equal(combo.pending.hero.length,combo.dice.length+combo.hitDice+trait(combo.gear.shoes,'extra'));
+  const mixed=start('combo',3,3,['weapon']);
+  fixed(mixed,['攻攻','空']);
+  assert.equal(confirm(mixed).breakdown.comboChases,0);
+  // 一轮只按武器加投一组暴伤，防止双暴和必暴骰相乘失控。
+  const crit=start('crit');
+  fixed(crit,['暴暴','暴暴','暴','暴'],['盾']);
+  const strike=confirm(crit);
+  assert.equal(strike.hero.filter(x=>x.bonus==='crit').length,2);
+  assert.equal(strike.strike.raw,6*DUEL.critHit+trait(crit.gear.weapon,'bonusCap'));
+  assert.equal(strike.hits[0].kind,'crit');
+  run.hp=1;
+  prepareCombatRoll(crit);
+  assert.equal(crit.pending.hero.filter(x=>x.die.special==='forcedCrit').length,1);
+  const fake=start('crit',4,3);
+  Math.random=()=>0;
+  fake.pending=undefined;fake.shoeUses=0;
+  prepareCombatRoll(fake);Math.random=random;
+  assert.equal(fake.pending.hero.filter(v=>v.upgraded).length,1);
+  assert.equal(fake.shoeUses,1);
+
+  const ward=start('ward',2);
+  fixed(ward,['盾盾','攻盾'],['盾盾','攻']);
+  const bash=confirm(ward);
+  assert.equal(bash.breakdown.converted,3);
+  assert.equal(bash.strike.raw,4);
+  assert.equal(bash.strike.loss,2);
+  assert.equal(bash.counter.absorbed,1);
+  assert.equal(ward.carry,1);
+  fixed(ward,['盾盾'],['攻攻']);
+  assert.equal(preview(ward).breakdown.converted,0);
+  assert.equal(confirm(ward).counter.guard,3);
+  const back=start('counter',4,3);
+  fixed(back,Array(8).fill('盾盾'),Array(5).fill('攻攻攻'));
+  assert.equal(confirm(back).counter.loss,0);
+  assert.equal(back.counterDice,trait(back.gear.weapon,'cap'));
+  Math.random=()=>0;prepareCombatRoll(back);Math.random=random;
+  const riposte=rollTurn(back);
+  assert.equal(riposte.hits.filter(x=>x.kind==='counter').length,trait(back.gear.weapon,'cap'));
+  fixed(back,[],[]);
+  assert.ok(confirm(back).counter.guard>0);
+  assert.equal(back.counterDice,0);
+  console.log('一阶门槛、逐次追击、暴伤上限、转盾与反击通过');
+
+  const fire=start('poison',2);
+  fire.fires=[2,1];
+  fixed(fire,['火'],['盾盾','空']);
+  const lit=preview(fire);
+  assert.equal(lit.fire.burn,3);
+  assert.deepEqual(lit.fire.fires,[2,1]);
+  assert.equal(lit.strike.absorbed,2);
+  assert.equal(lit.strike.loss,1);
+  assert.equal(lit.playerShield,2);
+  confirm(fire);
+  for(let k=0;k<6;k++){
+    fixed(fire,[],['空','空']);confirm(fire);
+    assert.deepEqual(fire.fires,[2,1]);
+  }
+  fixed(fire,['封'],['攻盾','攻盾']);
+  const frozen=confirm(fire);
+  assert.equal(frozen.hits[0].kind,'poison');
+  assert.equal(frozen.strike.loss,0);
+  assert.deepEqual(fire.fires,[2,0]);
+  fixed(fire,[],['攻盾','空']);
+  const again=confirm(fire);
+  assert.ok(!again.foe[0].sealed);
+  assert.equal(again.strike.raw,2);
+  assert.equal(again.strike.loss,1);
+  assert.deepEqual(fire.fires,[1,0]);
+  const seal=start('seal');
+  fixed(seal,Array(4).fill('封'),['攻盾','盾盾','攻攻','攻攻']);
+  const lock=confirm(seal);
+  assert.equal(lock.foe.filter(d=>d.sealed).length,DUEL.seal.bossMax);
+  assert.equal(lock.counter.raw,4);
+  assert.equal(lock.strike.guard,0);
+  assert.equal(lock.strike.raw,2*trait(seal.gear.weapon,'damage')+DUEL.seal.excessCap);
+  fixed(seal,[],['攻']);
+  assert.equal(confirm(seal).counter.guard,trait(seal.gear.armor,'shield'));
+  assert.equal(seal.returnGuard,0);
+  console.log('火层跨轮、复合面一次触发、灼烧抵盾、封印仅本轮及关主上限通过');
+
+  const fortune=start('fortune');
+  fixed(fortune,['星星','攻星','盾星']);
+  assert.equal(confirm(fortune).strike.raw,1);
+  assert.equal(fortune.stars,4);
+  for(let k=0;k<3;k++){
+    fixed(fortune);
+    const p=preview(fortune);
+    assert.equal(p.power,4);assert.equal(p.playerShield,4);
+    confirm(fortune);
+    assert.equal(fortune.stars,4);
+  }
+  assert.equal(start('fortune').stars,0);
+  const god=start('avatar',1);
+  assert.equal(god.divine,undefined);
+  fixed(god,['星']);
+  confirm(god);
+  assert.equal(god.stars,DUEL.avatarStars);
+  prepareCombatRoll(god);
+  assert.ok(god.divine);
+  assert.ok(god.pending.hero.every(d=>d.face.icon==='divine'));
+  assert.ok(battleSequence(god,'resolve',false).some(p=>p[0]==='invoke'));
+  assert.ok(god.pending.hero.some(d=>d.die.special==='divineDefense'));
+  const power=countIcons(god.pending.hero,'divine');
+  assert.ok(power>=2);
+  god.pending.foe=[];god.targets=[];
+  assert.equal(confirm(god).strike.raw,power);
+  god.stars=2;
+  fixed(god,['盾盾'],['攻攻攻','攻攻攻','攻']);
+  const exit=confirm(god);
+  assert.deepEqual([exit.counter.absorbed,exit.counter.starsLost,exit.counter.spared,exit.counter.loss],[2,2,3,0]);
+  assert.equal(exit.exited,DUEL.avatarNames[0]);
+  assert.equal(god.stars,0);assert.ok(!god.divine);
+  prepareCombatRoll(god);
+  assert.ok(god.pending.hero.every(d=>!d.divine));
+  fixed(god,[],['攻攻攻']);
+  assert.equal(confirm(god).counter.loss,3-trait(god.gear.armor,'exitShield'));
+  assert.equal(god.carry,0);
+  assert.equal(receive(5,5,2,true,3,true).starsLost,undefined);
+  assert.equal(receive(9,0,5,false,3,true).loss,0);
+  assert.equal(receive(2,0,5,true,3,true).starsLost,2);
+  for(let rank=1;rank<=4;rank++){
+    const d=start('avatar',rank,3);
+    if(rank>1)assert.equal(d.opening.divine,DUEL.avatarNames[rank-1]);
+  }
+  console.log('星跨轮不消耗、战后清空、两种神符攻击、护盾先挡与退神免溢出通过');
+
+  G.save.upgrades.rare=3;
+  const enhanced=start('avatar',4,5);
+  const pips=countIcons(enhanced.pending.hero,'divine');
+  const hit=confirm(enhanced);
+  assert.equal(hit.strike.raw,pips+1);
+  assert.deepEqual(hit.hits.map(h=>h.kind),['divine']);
+  const force=start('crit',1,3);
+  fixed(force,['暴']);
+  const critical=confirm(force);
+  assert.equal(critical.strike.raw,DUEL.critHit+1);
+  assert.deepEqual(critical.hits.map(h=>h.kind),['crit']);
+  G.save.upgrades.rare=0;
+  const reroll=start('combo',3,3);
+  assert.equal(reroll.rerollsLeft,2);
+  const copy=structuredClone(reroll.pending);
+  for(const wrong of [[],[0,0],[-1],[1.1],[0,100]])assert.equal(rerollCombat(reroll,wrong),false);
+  assert.deepEqual(reroll.pending,copy);
+  assert.equal(reroll.rerollsLeft,2);
+  assert.equal(rerollCombat(reroll,[0,2]),true);
+  assert.deepEqual(reroll.pending.foe,copy.foe);
+  assert.deepEqual(reroll.pending.hero[1],copy.hero[1]);
+  fixed(reroll,[],[]);confirm(reroll);prepareCombatRoll(reroll);
+  assert.equal(reroll.rerollsLeft,1);
+  let gained=grantRerolls(reroll,300);
+  assert.equal(reroll.rerollsLeft,5);
+  for(let i=0;i<10;i++){
+    assert.ok(rerollCombat(reroll,[0]));
+    gained+=grantRerolls(reroll,1);
+  }
+  assert.ok(gained>5&&reroll.rerollsLeft===5);
+  assert.equal(start('combo').rerollsLeft,2);
+  assert.equal(crownReward(reroll,[],0,0),0);
+
+  let cases=0;
+  for(const {id} of STYLES)for(let g=1;g<=4;g++)for(const q of (g===4?[1,3,5,6]:[1,3,5])){
+    const c=start(id,g,q,q===6?slots.slice(0,2):slots);
+    for(let i=0;i<8&&!c.over;i++){
+      prepareCombatRoll(c);
+      const p=preview(c);
+      if(i%2===0&&c.rerollsLeft)assert.ok(rerollCombat(c,[0,c.pending.hero.length-1]));
+      const decision=preview(c);
+      const report=rollTurn(c);
+      assert.equal(report.strike.raw,totalOf(report.breakdown.attack));
+      assert.equal(report.counter.guard,totalOf(report.breakdown.guard));
+      assert.equal(report.counter.guard,decision.playerShield);
+      assert.equal(report.strike.guard,decision.enemyShield);
+      assert.equal(report.counter.raw,decision.incoming);
+      assert.equal(report.strike.raw,report.hits.reduce((t,h)=>t+h.impact.raw,0));
+      assert.equal(report.strike.loss,report.hits.reduce((t,h)=>t+h.impact.loss,0));
+      assert.equal(report.strike.absorbed,report.hits.reduce((t,h)=>t+h.impact.absorbed,0));
+      assert.ok(report.strike.raw>=decision.power);
+      assert.ok(p.fire.burn>=0&&c.rerollsLeft<=DUEL.rerollCap);
+      assert.equal(stages(report).filter(x=>x[0]==='strike').length,report.hits.length);
+      cases++;
+    }
+  }
+  console.log('选骰重投、持有上限与累计获取、白蓝金赤四阶预览和实战核对',cases,'回合通过');
+}finally{Math.random=original;await server.close()}

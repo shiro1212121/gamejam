@@ -6,12 +6,12 @@ import { bedContent } from './bed';
 import { deskContent } from './desk';
 import { roomContent } from './room';
 import { bookingLine, focusContent } from './journal';
-import { cookingThreshold, supplyName, trainingLabel, upgradeEffect, upgradeQuote, victoryRecovery } from '../progression';
-import { ITEM_MAP, ITEMS, DICE_MAP, DICE_TYPE_LABEL, RINGS, UPGRADE_DEFS, activeMap } from '../config';
-import { G, homeUnlocked, temporaryProgress, bagUsedCells, startingHp, startingMana, techniqueSlots } from '../state';
+import { practiceContent } from './practice';
+import { ITEM_MAP, DICE_MAP, DICE_TYPE_LABEL, RINGS, activeMap } from '../config';
+import { G, homeUnlocked, temporaryProgress, bagUsedCells, startingHp, startingMana } from '../state';
 import { stackCount } from '../stacks';
 import { techniquePanel } from './buildAdvice';
-import { artImg, bagMeter, emblem, esc, itemIcon } from './shared';
+import { artImg, bagMeter, emblem, esc } from './shared';
 import type { ItemDef } from '../types';
 
 let chosen=0;
@@ -47,41 +47,6 @@ function packSummary(plan:Departure) {
     ${left.length?'<button class="btn tiny" data-act="camp-tab" data-val="gear">调整行装</button>':''}
   </div>`;
 }
-function upgrades() {
-  const s=G.save;
-  const facility=(key:string)=>key==='cooking'||key==='technique';
-  const {held,reserve,surplus}=cookingThreshold();
-  const paths=UPGRADE_DEFS.filter(u=>u.key!=='technique'||homeUnlocked('build')).sort((a,b)=>Number(facility(b.key))-Number(facility(a.key)));
-  const sources=['桃溪','云桥、石狮','灵台、仙鹤、白虎','仙鹤、白虎'];
-  const stock=activeMap().useStock ? `<div class="supplies">${sources.map((place,i)=>{
-    const grade=i+1;
-    const kinds=ITEMS.filter(d=>d.grade===grade&&d.refine);
-    return `<div title="${esc(kinds.map(it=>it.name).join('、'))}"><b>${itemIcon(kinds[0])}<span>${esc(supplyName(grade))} ×${s.stock[grade]||0}</span></b>
-      <small>${place}</small></div>`;
-  }).join('')}</div>
-    <small class="dim">行囊里的材料需先存入储物箱。</small>`:'';
-  return `<div class="practice-now"><b>气血 ${startingHp()}　灵力 ${startingMana()}${techniqueSlots()?`　心法槽 ${techniqueSlots()} 个`:''}</b>
-    <small>胜后调息 +${victoryRecovery()} 气血　${esc(trainingLabel())}　每趟翻找 ${s.upgrades.search} 次</small></div>
-    ${stock}
-    <div class="upgrades">${paths.map(u=>{
-      const {lv,cost,why,need}=upgradeQuote(u.key);
-      const full=lv>=u.max;
-      const price=(name:string,n:number,total:number)=>
-        `<span class="${total<n?'warn':''}">${esc(name)} ${total}/${n}</span>`;
-      const unlock=!lv&&facility(u.key);
-      const action=unlock?'解锁'+u.name:'提升至 '+(lv+1)+' 级';
-      const showReserve=unlock&&u.key==='cooking'&&activeMap().useStock;
-      const bill=full?'':!cost&&!need.length?(showReserve?'':'不耗灵钱和材料'):[price('灵钱',cost,s.materials),...need.map(({grade,count})=>
-        price(supplyName(grade),count,s.stock[grade]||0))].join('　');
-      return `<div class="upgrade"><div><b>${esc(u.name)}</b>${u.max>1?`<small> ${lv} / ${u.max}</small>`:''}
-        <p>${unlock||u.max===1?'':full?'当前 · ':'下级 · '}${esc(upgradeEffect(u.key,Math.min(lv+1,u.max)))}</p>
-        ${showReserve?`<p class="bill">桃丝 ${held} 份 · 修行还需 ${reserve} 份 · 多出 ${surplus} 份可开灶</p>`:''}
-        ${bill?`<p class="bill" aria-label="持有数与所需数量">${bill}</p>`:''}
-        </div>
-        <button class="btn tiny ${why?'':'primary'}" data-act="upgrade" data-val="${esc(u.key)}" aria-label="${esc(u.name)} · ${esc(why||action)}" ${why?'disabled':''}>
-         ${full?u.max===1?'已解锁':'已满级':why?`<small>${why.split('、').map(esc).join('<br>')}</small>`:esc(action)}</button></div>`;
-    }).join('')}</div>`;
-}
 function prepare(plan:Departure){
   const s=G.save;
   const rings=RINGS.map((r,i)=>{
@@ -98,7 +63,7 @@ function prepare(plan:Departure){
 }
 const titles={
   travel:'选择出发地点', styles:'流派', gear:'储物箱', pack:'随身背包', practice:'稻草人 · 修行',
-  build:'装配心法', meals:'食物 · 制作与携带', bed:'床 · 存读档', desk:'书桌', done:'书桌', journal:'书桌',
+  build:'器灵', meals:'食物 · 制作与携带', bed:'床 · 存读档', desk:'书桌', done:'书桌', journal:'书桌',
 };
 type CampPage=keyof typeof titles|'room';
 let current:CampPage='room';
@@ -111,26 +76,25 @@ export function campPage(val:string){
 }
 export function campSection(){return current;}
 
-function pageContent(page:Exclude<CampPage,'room'|'gear'|'pack'>,plan:Departure){
+function pageContent(page:Exclude<CampPage,'room'|'gear'|'pack'|'practice'>,plan:Departure){
   switch(page){
     case 'travel': return prepare(plan);
     case 'meals': return mealPanel(plan,bagUsedCells(plan.packed));
     case 'bed': return bedContent();
     case 'desk': case 'done': case 'journal': return deskContent(page);
     case 'styles': return focusContent();
-    case 'practice': return upgrades();
     case 'build': return techniquePanel();
   }
 }
 export function baseContent(){
   if(current==='room')return roomContent(false);
+  if(current==='practice')return practiceContent(editionBar());
   const s=G.save;
   if(chosen>s.unlockedRing || !RINGS[chosen])chosen=0;
   const plan=departurePlan();
   if(current==='gear'||current==='pack'){
     return roomContent(true)+wardrobe(plan,current==='pack',editionBar());
   }
-  const money=current==='practice';
   const sibling=current==='build'?'practice':current==='styles'?'gear':null;
   const foot=current==='travel'?`<footer>
       <button class="btn primary major" data-act="start" data-val="${chosen}">进入${esc(RINGS[chosen].name.split(' · ').pop())}<span>›</span></button>
@@ -144,7 +108,6 @@ export function baseContent(){
     <section id="camp" class="camp-panel ornament camp-${current}" role="dialog" aria-modal="true" aria-labelledby="camp-heading" tabindex="-1">
       <header class="camp-title">
         <h1 id="camp-heading">${titles[current]}</h1>
-        ${money?`<div class="currency">${emblem('coin')}灵钱 <b>${s.materials}</b></div>`:''}
         <button data-act="camp-tab" data-val="${parentCampPage()}" class="room-close" aria-label="返回" title="返回 · Esc">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19M5 19 19 5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="3"/></svg>
         </button>

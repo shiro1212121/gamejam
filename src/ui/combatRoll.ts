@@ -28,8 +28,8 @@ export function startRibbon(){
 
 function faceLabel(d:FaceResult,i:number){
   const face=d.face;
-  const mark=FACE_LABEL[face.icon||'blank']+(face.extra?'、'+FACE_LABEL[face.extra]:'');
-  return esc(`第 ${i+1} 颗，${d.diceName}，${mark}${d.upgraded?'（普通剑升级）':d.guaranteed?'（空面保底）':''}`);
+  const mark=FACE_LABEL[face.icon||'blank']+(face.extra?'、'+FACE_LABEL[face.extra]:'')+(face.value>1?' ×'+face.value:'');
+  return esc(`第 ${i+1} 颗，${d.diceName}，${mark}${d.upgraded?'（转为暴击）':d.guaranteed?'（空面保底）':''}`);
 }
 
 export function combatSelection(){
@@ -67,13 +67,13 @@ function rankDice(set:FaceResult[],side:Side,phase:RollPhase|'exchange',s?:Comba
   const linked:string[]=[];
   let order=0;
   set.forEach((die,i)=>{
-    const pips=enemyPips(die);
+    const pips=enemyPips(die,!enemy);
     const lane:Lane=pips.damage?'attack':pips.guard?'guard':'other';
-    if(phase==='exchange'&&lane==='other')return;
+    if(phase==='exchange'&&lane==='other'&&!die.fire&&!die.sealed&&die.face.icon!=='poison'&&die.face.icon!=='star'&&die.face.icon!=='seal')return;
     const changed=!passive&&s?.pending?.changed.includes(i);
     const spin=phase==='throw'||phase==='reroll'&&changed||phase==='follow'&&die.bonus;
-    const moving=spin?`<span class="flight" data-order="${order}">${cube(die.die.faces,die.index,order++,enemy)}</span>`:'';
-    const badge=die.upgraded?'升':die.guaranteed?'保':'';
+    const moving=spin?`<span class="flight" data-order="${order}">${cube(die.die.faces,die.index,order++,enemy,die.die.color)}</span>`:'';
+    const badge=die.upgraded?'暴':die.guaranteed?'保':'';
     const content=`${moving}<span class="landed">${markedFace(die,enemy)}${badge?'<i class="roll-badge">'+badge+'</i>':''}</span>`;
     const attr=`data-side="${side}" data-die="${i}" data-damage="${die.sealed?0:pips.damage}" data-guard="${die.sealed?0:pips.guard}"`;
     const label=faceLabel(die,i);
@@ -144,7 +144,7 @@ export function fitBoard(host:HTMLElement) {
   const headBottom=Math.max(head,...extras.map(el=>el.getBoundingClientRect().bottom));
   const top=Math.max(headBottom+6,head+(tight?6:19));
   const bar=document.querySelector<HTMLElement>('.roll-planning');
-  const bottom=Math.min(h*(tight?.754:portrait?(h<680?.525:.542):fighting?.56:.713),
+  const bottom=Math.min(h*(tight?.754:portrait?(h<760?.49:.51):fighting?.56:.713),
     bar?bar.getBoundingClientRect().top-12:h);
   const available=Math.max(78,bottom-top);
   const width=board.clientWidth;
@@ -265,20 +265,56 @@ export function dealMotion(host:HTMLElement,from:Map<string,Position>,phase:Roll
   };
 }
 
+/** 命中轨迹始终从当前手牌的真实位置开始。翻面、窄屏换行后重新量取。 */
+function spreadFire(host:HTMLElement,s:CombatState){
+  const r=s.report;
+  if(!r)return;
+  const cell=(side:string,i:number)=>host.querySelector<HTMLElement>(`.${side} [data-die="${i}"]`);
+  const origins=r.hero.flatMap((d,i)=>[d.face.icon,d.face.extra].filter(icon=>icon==='poison').map(()=>cell('hero',i)));
+  for(const [i,d] of r.foe.entries()){
+    if(!d.ignited)continue;
+    const end=cell('foe',i)?.getBoundingClientRect();
+    if(!end)continue;
+    for(let n=0;n<d.ignited;n++){
+      const source=origins.shift()||host.querySelector<HTMLElement>('.hero [data-die]');
+      const start=source?.getBoundingClientRect();
+      if(!start)continue;
+      const mote=document.createElement('i');
+      mote.className='fire-flight';
+      mote.innerHTML=flatFace('poison');
+      const parent=host.getBoundingClientRect();
+      mote.style.left=start.left+start.width/2-parent.left+'px';
+      mote.style.top=start.top+start.height/2-parent.top+'px';
+      host.append(mote);
+      const dx=end.left+end.width/2-start.left-start.width/2,dy=end.top+end.height/2-start.top-start.height/2;
+      const flight=mote.animate([
+        {transform:'translate(0,0) scale(.62)',opacity:0},
+        {opacity:1,offset:.15},
+        {transform:`translate(${dx*.5}px,${dy*.5-32-n*12}px) scale(1.25)`,opacity:1,offset:.52},
+        {transform:`translate(${dx}px,${dy}px) scale(.72)`,opacity:0}
+      ],{duration:410,delay:Math.min(120,i*21+n*24),easing:'ease-in-out'});
+      flight.onfinish=()=>mote.remove();
+    }
+  }
+}
+
 export function exchangeMotion(host:HTMLElement){
-  const rows=Array.from(host.querySelectorAll<HTMLElement>('.duel-half'),el=>{
+  let spread=false;
+  // 星、火、封等独立骰没有攻守合计栏，只播放标记和飞行轨迹。
+  const rows=Array.from(host.querySelectorAll<HTMLElement>('.attack .duel-half,.guard .duel-half'),el=>{
     const hero=el.dataset.team==='hero';
     const key=el.closest('.attack')?(hero?'heroPower':'foePower'):(hero?'heroGuard':'foeGuard');
     const count=el.querySelector<HTMLElement>('.lane-count')!;
     return {count,key,dice:el.querySelector<HTMLElement>('.duel-dice')!};
   });
   return (s:CombatState,b:Beat)=>{
+    if(!spread&&b.phase==='brace'){spreadFire(host,s);spread=true;}
     const frame=visibleFrame(s,b);
     if(!frame)return;
     for(const {count,key,dice} of rows){
       const left=frame[key as keyof typeof frame];
       showCount(count,left);
-      // 数字逐击扣减。整侧用尽后淡化原骰，避免把心法等额外攻守摊到某颗骰子上。
+      // 数字逐击扣减。整侧用尽后淡化原骰，避免把装备的额外攻守摊到某颗骰子上。
       dice.classList.toggle('spent',!left&&Number(count.dataset.total)>0);
     }
   };

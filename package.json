@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node tools/check-chests.mjs && node tools/check-stacks.mjs && node tools/check-progression.mjs && node tools/check-home.mjs && node tools/check-techniques.mjs && node tools/check-schools.mjs && node tools/check-build-advice.mjs && node tools/check-signatures.mjs && node tools/check-battle-flow.mjs",
     "simulate:home": "node tools/simulate-home.mjs",
-    "simulate:duels": "node tools/simulate-duels.mjs"
+    "simulate:duels": "node tools/simulate-duels.mjs",
+    "simulate:schools": "node tools/balance-schools.mjs"
   },
   "devDependencies": {
     "typescript": "^5.6.3",

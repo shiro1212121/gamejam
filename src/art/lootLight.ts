@@ -6,7 +6,7 @@ export const lootLights=[
   {name:'绿',light:'#5eff97',rim:'#0baf64'},
   {name:'蓝',light:'#53c5ff',rim:'#196aff'},
   {name:'紫',light:'#d693ff',rim:'#9233fa'},
-  {name:'橙',light:'#ffb034',rim:'#fa640e'},
+  {name:'金',light:'#ffd85d',rim:'#e5940a'},
   {name:'红',light:'#ff5356',rim:'#d41237'},
 ] as const;
 

@@ -21,31 +21,26 @@ try{
   const cases=STYLES.flatMap((style,i)=>(elite?[false]:[false,true]).map(mixed=>({style,second:mixed?STYLES[(i+3)%STYLES.length]:style})));
   const fights=perStyle*cases.length;
   const pct=n=>(100*n/fights).toFixed(1)+'%';
-  const prior={ty_foe_a19:13,ty_foe_b21:23,ty_foe_c22:36};
-  const cloud=['art_counter','art_combo','art_crit','art_ward'];
-  const inner=['art_poison','art_avatar','art_fortune','art_seal'];
-  function measure(def,mode,{active=true,hp=def.hp,better=false,training,injury=6}={}) {
+  const {qualityId}=await load('data/chestRules');
+  function measure(def,mode,{active=true,quality=1,better=false,training,injury=6}={}) {
     const grade=def.ring+1;
     const u=G.save.upgrades;
     u.rare=training??(grade===1?1:2);
     u.health=grade===3?2:1;
     BASE.techniqueStartRing=active?start:999;
     const tile={refId:def.id,ring:def.ring,kind:def.boss?'gate':'enemy'};
-    const savedHp=def.hp;
-    def.hp=hp;
     let wins=0,rounds=0,triggered=0,remaining=0,stalls=0;
     const byStyle=[];
     for(const [i,{style,second}] of cases.entries()){
       const before=wins;
       run.equipped=Object.fromEntries(slots.map((slot,k)=>{
-        const id='ty_'+(k%2?second:style).id+'_'+slot+(better&&!k?4:grade);
+        const id=qualityId('ty_'+(k%2?second:style).id+'_'+slot+(better&&!k?4:grade),quality);
         assert.ok(ITEM_MAP[id],id);
         return [slot,makeItem(id)];
       }));
-      const matched=[...new Set([style.techniqueId,'art_avatar','art_fortune','art_counter'])].slice(0,grade===1?1:2);
+      const weapon='ty_'+style.id+'_weapon'+grade,armor='ty_'+second.id+'_armor'+grade;
       for(let j=0;j<perStyle;j++){
-        const picks=mode==='空槽'?[]:mode==='云桥一门'?[cloud[j%4]]:
-          mode==='两区各一门'?[cloud[j%4],inner[(j>>2)%4]]:matched;
+        const picks=mode==='空槽'?[]:mode==='一攻'?[weapon]:[weapon,armor];
         G.save.unlockedTechniques=[...picks];
         u.technique=picks.length;
         run.techniques=[...picks];
@@ -74,7 +69,6 @@ try{
       }
       if(elite)byStyle.push(((wins-before)*100/perStyle).toFixed(1)+'%');
     }
-    def.hp=savedHp;
     BASE.techniqueStartRing=start;
     Math.random=random;
     if(elite)return [pct(wins),...byStyle];
@@ -83,25 +77,21 @@ try{
   if(elite){
     console.log('每个流派',perStyle,'场，满血同系空槽。平均',STYLES.map(d=>d.name).join(' '));
     for(const def of ENEMIES.filter(e=>e.elite&&e.techniqueId)){
-      console.log(def.name,'无敌方心法',measure(def,'空槽',{injury:0,active:false}).join(' '));
-      console.log(def.name,'有敌方心法',measure(def,'空槽',{injury:0}).join(' '));
+      console.log(def.name,'无怪物招式',measure(def,'空槽',{injury:0,active:false}).join(' '));
+      console.log(def.name,'有怪物招式',measure(def,'空槽',{injury:0}).join(' '));
     }
   }else{
-    console.log('每组',fights,'场，缺 6 血进场。胜率/平均回合/余血/敌方心法生效比例/超时');
-    for(const def of ENEMIES.filter(e=>prior[e.id])){
-      const hp=prior[def.id],mode=['空槽','云桥一门','两区各一门'][def.ring];
-      console.log(def.name,hp,'→',def.hp,'旧规则本系',measure(def,'本系',{active:false,hp}).join('/'));
-      for(const art of new Set(['空槽',mode,'本系'])){
-        if(!def.ring&&art!=='空槽')continue;
-        console.log(' ',art,'调血前',measure(def,art,{hp}).join('/'),'调血后',measure(def,art).join('/'));
+    console.log('每组',fights,'场，缺 6 血进场。胜率/平均回合/余血/怪物招式生效比例/超时');
+    for(const def of ENEMIES.filter(e=>e.boss&&e.id.startsWith('ty_foe_'))){
+      for(const quality of [1,3,5]){
+        const label=({1:'白',3:'蓝',5:'金'})[quality];
+        console.log(def.name,label,'空槽',measure(def,'空槽',{quality}).join('/'),
+          '空槽满血',measure(def,'空槽',{quality,injury:0}).join('/'),
+          '一攻器灵',measure(def,'一攻',{quality}).join('/'),
+          '攻防各一器灵',measure(def,'一攻一防',{quality}).join('/'));
       }
-      console.log(' ',mode,'满血进场',measure(def,mode,{injury:0}).join('/'));
-      if(def.ring===2){
-        for(const art of [mode,'本系']){
-          console.log(' ',art,'练剑三',measure(def,art,{training:3}).join('/'),
-            '练剑二换四阶武器',measure(def,art,{better:true}).join('/'));
-        }
-      }
+      if(def.ring===2)console.log(def.name,'白装练剑三',measure(def,'空槽',{training:3}).join('/'),
+        '练剑二换四阶武器',measure(def,'空槽',{better:true}).join('/'));
     }
   }
 }finally{Math.random=random;await server.close()}

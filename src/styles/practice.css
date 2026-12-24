@@ -1,0 +1,285 @@
+/* 小筑练功桩。木牌的坐标和绳结路径见 ui/practiceTree.ts。 */
+.camp-practice{--navy:#28263e;--dark:#663832;--cream:#fff9e9;--jade:#156652;--red:#a7372a;--paper:#fff5d9;--gold:#eaab45;--display:'STKaiti','KaiTi','FZKai-Z03','Kaiti SC','Microsoft YaHei UI',serif;--sans:'Microsoft YaHei UI','PingFang SC','Noto Sans CJK SC',sans-serif;font:600 16px/1.35 var(--sans)}
+.camp-practice svg{display:block;width:100%;height:100%;pointer-events:none}
+.camp-practice button{position:relative;gap:0;font:inherit;touch-action:manipulation;transition:filter .16s,box-shadow .16s}
+.camp-practice button:active:not(:disabled){filter:brightness(.96);transform:none}
+.camp-practice button:focus-visible{outline:3px solid #19786c;outline-offset:4px;z-index:12}
+.camp-practice h2{letter-spacing:normal}
+.camp-practice .sr-only{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+.camp-practice{outline:0;color:#292637;--ink:#248667;isolation:isolate;width:100%;height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;background:#79492e;overflow:hidden}
+.camp-practice header,#pr-heading,#pr-purse,.camp-practice .res,.camp-practice .outline,#pr-actions,#pr-price,#pr-lead,.camp-practice .strong{display:flex;align-items:center}
+.camp-practice header{justify-content:space-between;gap:12px;position:relative;z-index:2;height:clamp(62px,9vh,94px);background:#fff5dd;border-bottom:3px solid #492d30;box-shadow:inset 0 -5px 0 #f0bd73,inset 0 -7px 0 #fff4d6,0 3px 0 #44202d44;padding:0 2.65vw 4px}
+#pr-heading{gap:.4em;font-size:clamp(16px,1.5vw,27px)}
+#pr-heading h1{font-size:clamp(29px,2.6vw,49px);letter-spacing:.06em;line-height:1}
+#pr-floret{width:1.83em;height:1.83em;filter:drop-shadow(0 1.5px 0 #b44e4273)}
+#pr-stamp{font:900 .72em/1 var(--display);color:#fff7dd;writing-mode:vertical-rl;background:#bf3b2d;padding:.26em .15em;box-shadow:0 0 0 1px #bf3b2d;border-radius:3px;transform:rotate(5deg);border:1px solid #ffddae}
+#pr-purse{gap:clamp(14px,2.5vw,52px);min-width:0;overflow-x:auto;scrollbar-width:none}
+#pr-heading,#pr-home{flex:none}
+.camp-practice .res{font-size:clamp(13px,1.06vw,19px);font-weight:600;gap:.3em;white-space:nowrap;line-height:1.35}
+.camp-practice .res svg{width:1.85em;height:1.85em;flex:none}
+.camp-practice .res b{font-size:1.28em;font-weight:900;font-variant-numeric:tabular-nums}
+.camp-practice .outline,.camp-practice .strong{border:2px solid var(--navy);border-radius:2em;justify-content:center;gap:.4em;white-space:nowrap;font-weight:800;box-shadow:0 3px 0 #793831,inset 0 -3px 0 #ffc464;background:#fff9e7;padding:.56em 1em}
+.camp-practice .outline svg{width:1.3em;height:1.3em}
+#pr-home{font-size:clamp(13px,1.11vw,21px)}
+.camp-practice .outline:hover{background:#ffe0a3}
+.camp-practice .strong{background:#166b57;color:white;box-shadow:0 4px 0 #5e3229,inset 0 -3px 0 #094637,inset 0 2px 0 #51a087;font-size:17px}
+.camp-practice .strong:enabled:hover{background:#108064}
+.camp-practice .strong.step{background:#ffc95d;color:var(--navy);box-shadow:0 3px #7d4130,inset 0 -3px #e8953b}
+.camp-practice .strong.step:hover{background:#ffdc84}
+.camp-practice .strong:disabled{box-shadow:0 2px 0 #885936,inset 0 -3px #cbbaa4;background:#ede4ce;border-color:#624d41;color:#756550}
+
+/* 圆窗、绳路和桩 */
+#pr-stage{position:relative;container-type:size;background:#fce3b6;isolation:isolate}
+#pr-wall{position:absolute;inset:0;overflow:hidden}
+#pr-board{position:absolute;container-type:size;left:50%;top:49%;translate:-50% -50%;width:min(100cqw,270cqh);height:min(96cqh,59cqw);--u:min(.071429cqw,.16129cqh)}
+#pr-moon,#pr-paths,#pr-routes,#pr-figure,#pr-straw,#pr-rankKey,.camp-practice .bead,.camp-practice .plaque,.camp-practice .hub{position:absolute}
+#pr-moon{width:calc(442 * var(--u));aspect-ratio:1;left:50%;top:56%;translate:-50% -50%;filter:drop-shadow(0 .4em 1.5em #be753540)}
+#pr-paths,#pr-routes{inset:0;width:100%;height:100%;pointer-events:none}
+#pr-routes button,#pr-routes .hub{translate:-50% -50%}
+#pr-routes button{pointer-events:auto}
+.camp-practice .hub{background:var(--ink);color:#fff9d6;width:calc(95 * var(--u));height:calc(49 * var(--u));font:900 calc(25 * var(--u))/1 var(--display);letter-spacing:.08em;text-indent:.08em;display:grid;place-items:center;border:2.6px solid var(--navy);border-radius:2em;box-shadow:inset 0 0 0 2.4px #edc47c,0 3px 0 #7a422d,0 0 0 2px #fff4ce;z-index:2}
+.camp-practice .hub.current{color:#fff6bd}
+#pr-figure{width:calc(367 * var(--u));aspect-ratio:402/465;pointer-events:none;top:57.75%;left:50%;translate:-50% -50%;border-radius:44%;filter:drop-shadow(0 5px 0 #8e4e3524);z-index:1}
+#pr-straw{display:block;inset:0;transform-origin:50% 92%}
+#pr-straw .tails{transform-origin:255px 157px;animation:pr-breeze 2.4s ease-in-out infinite alternate}
+#pr-straw.hit .dollBody,#pr-straw.hit .dollBack{transform-origin:200px 340px;animation:pr-thock .56s ease-out}
+@keyframes pr-thock{0%,100%{transform:rotate(0)}20%{transform:rotate(4deg)}50%{transform:rotate(-2.5deg)}80%{transform:rotate(1.2deg)}}
+@keyframes pr-breeze{from{transform:rotate(-3deg)}to{transform:rotate(5deg)}}
+@keyframes pr-pop{from{opacity:.2;scale:.78}to{opacity:1;scale:1}}
+.camp-practice .plaque{--panel:#ffefcf;--edge:#dca554;display:flex;justify-content:center;align-items:center;gap:3%;width:calc(202 * var(--u));height:calc(87 * var(--u));padding:0 calc(17 * var(--u)) calc(6 * var(--u));filter:drop-shadow(0 5px 0 #a6623550);border-radius:28px;transition:scale .2s,filter .2s}
+.camp-practice .plateArt{position:absolute;inset:0;z-index:-1}
+.camp-practice .plaque .course{display:flex;flex-direction:column;align-items:center;gap:calc(4 * var(--u));min-width:45%}
+.camp-practice .course b{font:900 calc(29 * var(--u))/1.12 var(--display);letter-spacing:.03em;color:#342536;white-space:nowrap}
+.camp-practice .course small{display:flex;gap:4px;align-items:center;justify-content:center;font-size:calc(15.5 * var(--u));line-height:1.14;font-weight:800;color:var(--ink);white-space:nowrap}
+.camp-practice .skillPic{width:39%;aspect-ratio:1;filter:drop-shadow(0 2px 0 #fff9d4)}
+.camp-practice .plaque.ready{--panel:#fff9de;--edge:#e39a2e;filter:drop-shadow(0 4px 0 #a9592c55) drop-shadow(0 0 8px #ffc62e9e)}
+.camp-practice .plaque.done{--panel:var(--soft);--edge:var(--tone)}
+.camp-practice .plaque.chosen{--panel:#ffdf89;--edge:#b85724;filter:drop-shadow(0 0 1px #fffdf0) drop-shadow(0 0 2px #fffcdd) drop-shadow(0 4px 0 #ae4b2d) drop-shadow(0 0 9px #f9b32e);z-index:3;scale:1.055}
+.camp-practice .plaque.chosen:before{content:"";position:absolute;top:-18%;left:45%;width:12%;aspect-ratio:1;background:var(--red);clip-path:polygon(0 20%,100% 20%,50% 90%);filter:drop-shadow(0 2px 0 #fff)}
+.camp-practice .plaque:hover{scale:1.055;--panel:#ffeaae}
+.camp-practice .plaque:active{scale:.98}
+.camp-practice .plaque .can,.camp-practice .plaque .blocked,.camp-practice .plaque .finish{position:absolute;right:0;top:-14%;display:grid;place-items:center;background:var(--ink);color:#fff8d7;line-height:1;border-radius:2em;border:2px solid var(--navy);box-shadow:0 1.5px 0 #fff4de;font-size:calc(14.5 * var(--u));font-weight:900;padding:.32em .61em}
+.camp-practice .plaque .finish,.camp-practice .plaque .blocked{top:auto;bottom:1%;width:calc(29 * var(--u));height:calc(29 * var(--u));padding:.1em}
+.camp-practice .plaque .blocked{background:#795b42}
+.camp-practice .swing{animation:pr-wiggle .48s ease}
+@keyframes pr-wiggle{0%,100%{rotate:0deg}35%{rotate:-4deg}70%{rotate:2deg}}
+.camp-practice .bead{display:grid;grid-template:100% / 100%;place-items:center;width:calc(49 * var(--u));aspect-ratio:1;border-radius:50%}
+.camp-practice .bead span{display:grid;place-items:center;width:79%;aspect-ratio:1;background:#ffebbe;border:2px solid #724129;color:#844f31;font:900 calc(18.5 * var(--u))/1 var(--display);border-radius:50%;box-shadow:0 3px 0 #6e3826,inset 0 -3px 0 #d99d64,inset 0 2px 0 #fff9ec;transition:scale .14s}
+.camp-practice .bead span svg{width:71%;height:71%}
+.camp-practice .bead.wait span{border-color:#95684c;background:#d3ad7a;box-shadow:0 2px 0 #875735,inset 0 2px 0 #efd09c;color:#6a432d}
+.camp-practice .bead.wait svg{width:65%;height:65%}
+.camp-practice .bead.ready span{background:#ffc757;box-shadow:0 2px 0 #86512c,inset 0 -3px 0 #ef8d28,inset 0 0 0 3px #fff3b2,0 0 0 3px #fff7df,0 0 12px 4px #f9b53098}
+.camp-practice .bead.active span{scale:1.12;outline:3px solid var(--ink);outline-offset:2px}
+.camp-practice .bead:hover span{scale:1.16}
+.camp-practice .bead.fresh span{animation:pr-pop .4s}
+#pr-rankKey{display:flex;gap:1.4em;align-items:center;bottom:1.1%;left:50%;translate:-50% 0;font-size:clamp(12px,1vw,17px);color:#70422e;white-space:nowrap}
+#pr-rankKey span{display:flex;align-items:center;gap:.34em}
+#pr-rankKey i,.camp-practice .dot{width:1em;height:1em;display:block;border-radius:50%;background:#ffeecc;border:1.5px solid #7b4b30}
+#pr-rankKey span:first-child i,.camp-practice .dot.done{background:var(--ink,#248667);box-shadow:inset 0 0 0 1px #fff1d3}
+#pr-rankKey span:nth-child(2) i,.camp-practice .dot.ready{background:#ffb032;box-shadow:0 0 0 1.5px #fff5cb}
+#pr-rankKey span:last-child i,.camp-practice .dot.wait{background:#aa8258}
+
+/* 逐重查看效果与花费 */
+#pr-sheet{background:linear-gradient(90deg,#e7b47a,#fff6dc 4%,#fff9e7 50%,#fff4d8 96%,#e7b47a);position:relative;border-block:3px solid #643834;padding:clamp(12px,2vh,26px) 3.6vw;box-shadow:0 -3px 0 #6e413433,inset 0 0 0 3px #e5ad61,inset 0 0 0 7px #fff2c9,inset 0 0 0 8px #d99753}
+#pr-sheet:before,#pr-sheet:after{content:"";position:absolute;width:1.55vw;top:-5%;bottom:-5%;background:linear-gradient(90deg,#854c37,#e3a55a 26%,#fed181 36%,#aa6740 70%,#744132);border:2px solid #4b2c30;border-radius:6px;box-shadow:inset 0 7px 0 #f7b551,inset 0 -7px 0 #f7b551;left:.6vw}
+#pr-sheet:after{left:auto;right:.6vw}
+#pr-sheetBody{display:grid;grid-template-columns:1.3fr 2.46fr 2.45fr 1.02fr;gap:1.5vw;align-items:center;margin:auto;max-width:1770px;font-size:clamp(14px,1.16vw,22px)}
+#pr-lead{gap:.45em}
+#pr-title{font-size:1.67em;line-height:1.19;color:var(--ink);white-space:nowrap}
+#pr-ranks{display:flex;gap:.53em;margin-top:.57em}
+.camp-practice .tab{border-radius:.49em;border:1.5px solid #c39156;color:#7e4c2b;background:#ffebc5;width:2.25em;height:2em;font-size:.96em;font-weight:800}
+.camp-practice .tab.wait{background:#eee1c8;color:#917960;border-color:#dbc49b}
+.camp-practice .tab.done{background:var(--soft);color:var(--ink);border-color:var(--ink)}
+.camp-practice .tab.ready{background:#ffe7a2}
+.camp-practice .tab[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white;box-shadow:0 0 0 1px white,0 0 0 2px var(--ink)}
+#pr-effect{font-size:1.34em;font-weight:900;line-height:1.24}
+#pr-effect i{font-style:normal;color:#946437;margin:0 .29em}
+#pr-effect em{font-style:normal;color:var(--ink)}
+#pr-rule,#pr-note{font-size:.9em;color:#73513b;margin-top:.58em;line-height:1.4}
+#pr-note.alert,.camp-practice .short{color:#b53924}
+#pr-note:empty{margin-top:0}
+#pr-cost{padding-left:1.45vw;border-left:1.6px solid #dfbb83;min-height:4.1em;display:flex;flex-direction:column;justify-content:center}
+#pr-price{gap:.8em;flex-wrap:wrap;font-size:1em}
+#pr-price .res{font-size:.95em;gap:.1em}
+#pr-price b{font-size:1.1em}
+#pr-actions{justify-content:flex-end}
+#pr-train{font:900 1.38em/1.1 var(--display);min-width:100%;padding:.83em .9em}
+@media(max-width:1050px){
+  #pr-purse{gap:1vw}
+  #pr-sheetBody{font-size:13px;grid-template-columns:1.5fr 2.4fr 2.2fr 1fr}
+  #pr-price{gap:5px}
+  #pr-price .res{font-size:.89em}
+  #pr-lead{gap:3px}
+  #pr-title{font-size:1.48em}
+  #pr-ranks{gap:5px}
+  #pr-train{font-size:1.21em}
+  #pr-rule,#pr-note{font-size:12px}
+}
+@media (max-aspect-ratio:11/10),(max-width:770px) and (min-height:550px){
+  .camp-practice header{height:clamp(58px,8.5vh,84px);gap:6px}
+  #pr-purse{gap:2.1vw}
+  #pr-board{--u:min(.135135cqw,.13158cqh);width:min(100cqw,120cqh);height:min(98cqh,128cqw);top:49.5%}
+  #pr-moon{width:calc(338 * var(--u));top:55.5%}
+  #pr-figure{width:calc(286 * var(--u));top:56.5%}
+  #pr-wall{left:-8%;right:-8%}
+  .camp-practice .plaque{width:calc(222 * var(--u));height:calc(116 * var(--u));padding-bottom:calc(8 * var(--u));gap:1%}
+  .camp-practice .plaque .can{font-size:max(10px,calc(20 * var(--u)));border-width:1.5px}
+  .camp-practice .plaque .finish,.camp-practice .plaque .blocked{width:max(16px,calc(34 * var(--u)));height:max(16px,calc(34 * var(--u)));border-width:1.5px}
+  .camp-practice .course b{font-size:max(14px,calc(34 * var(--u)))}
+  .camp-practice .course small{font-size:calc(15 * var(--u));margin-top:.23em;gap:.26em}
+  .camp-practice .skillPic{width:37%}
+  .camp-practice .hub{font-size:max(13px,calc(27 * var(--u)));width:calc(104 * var(--u));height:calc(56 * var(--u));border-width:1.8px;box-shadow:inset 0 0 0 1.6px #edc47c,0 2px 0 #7a422d}
+  #pr-rankKey{font-size:clamp(10px,2.65vw,15px);gap:1em;bottom:1.4%}
+  #pr-sheet{padding:1.4vh 5vw}
+  #pr-sheetBody{grid-template-columns:35% minmax(0,1fr) auto;gap:1.12vh 2vw;font-size:clamp(13px,2vw,18px)}
+  #pr-info{grid-row:1}
+  #pr-gain{grid-column:2/-1}
+  #pr-cost{grid-column:1/3;grid-row:2;padding:0;border:0;min-height:3.66em}
+  #pr-actions{grid-row:2;grid-column:3}
+  #pr-price .res{font-size:.98em}
+  #pr-note{margin-top:.35em}
+  #pr-price{gap:.65em}
+  #pr-cost #pr-price>b,#pr-price>span:not(.res){font-size:.91em}
+  #pr-effect{font-size:1.27em}
+  #pr-train{min-height:2.95em;padding:.66em .92em;font-size:1.24em}
+  #pr-ranks{gap:.45em}
+  #pr-title{font-size:1.48em}
+  #pr-rule,#pr-note{font-size:.91em}
+}
+@media(max-width:790px){
+  #pr-home span,#pr-purse .res span{display:none}
+  #pr-home{padding:.54em .65em}
+  #pr-purse .res{gap:.13em}
+  #pr-purse{gap:1.7vw}
+  #pr-heading{gap:.05em}
+  #pr-stamp{display:none}
+  #pr-heading h1{font-size:clamp(20px,5.6vw,30px)}
+  #pr-floret{width:1.5em;height:1.5em}
+  #pr-rankKey{font-size:11px}
+}
+@media(max-width:580px){
+  .camp-practice header{height:clamp(48px,7.3vh,61px);gap:4px}
+  #pr-home{font-size:12px;margin-bottom:1px;padding:.46em}
+  #pr-purse{gap:1.95vw}
+  #pr-purse .res{font-size:clamp(11px,3vw,14px)}
+  #pr-purse .res svg{width:1.62em;height:1.62em}
+  #pr-heading h1{letter-spacing:0}
+  #pr-sheet{padding:14px 4vw}
+  #pr-sheetBody{font-size:13px;gap:13px 1.8vw;grid-template-columns:39% minmax(0,1fr) auto}
+  #pr-ranks .tab{width:26px;height:26px}
+  #pr-ranks{gap:5px}
+  #pr-gain{padding-left:.45em;border-left:1px solid #e4b47b}
+  #pr-effect{font-size:clamp(14px,4vw,19px)}
+  #pr-rule,#pr-note{font-size:11.5px}
+  #pr-price .res{gap:.05em;font-size:12px}
+  #pr-price{gap:.39em}
+  #pr-note{line-height:1.34}
+  #pr-title{font-size:1.42em}
+  #pr-train{font-size:16px;padding:.75em .86em}
+  #pr-sheet:before,#pr-sheet:after{width:1.2vw}
+  #pr-sheet:after{right:.4vw}
+  #pr-sheet:before{left:.4vw}
+}
+@media(max-width:365px){
+  #pr-floret{display:none}
+  #pr-purse{gap:1.45vw}
+  #pr-sheetBody{font-size:12px}
+  #pr-train{padding:.7em;font-size:14px}
+  #pr-price .res span{display:none}
+  #pr-price{gap:.85em}
+  #pr-price .res{font-size:13px}
+  #pr-ranks{gap:4px}
+  #pr-ranks .tab{width:23px;height:24px}
+  #pr-effect{font-size:13px}
+  #pr-rule,#pr-note{font-size:11px}
+  #pr-title{font-size:15px}
+}
+@media(max-height:505px) and (min-aspect-ratio:11/10){
+  .camp-practice header{height:40px}
+  #pr-heading h1{font-size:22px}
+  #pr-heading{font-size:12px}
+  #pr-home{font-size:11px;padding:.36em .8em}
+  #pr-purse{gap:2.2vw}
+  #pr-purse .res{font-size:11px}
+  #pr-purse .res svg{width:1.55em;height:1.55em}
+  #pr-board{width:min(100cqw,350cqh);height:min(99cqh,44cqw);--u:min(.071429cqw,.2cqh);top:49%}
+  #pr-figure{width:calc(290 * var(--u));top:58%}
+  #pr-moon{width:calc(364 * var(--u))}
+  #pr-rankKey{display:none}
+  .camp-practice .hub{font-size:clamp(11px,calc(27 * var(--u)),16px);width:calc(111 * var(--u));height:calc(58 * var(--u));border-width:1.5px;box-shadow:inset 0 0 0 1px #edc47c,0 2px 0 #7a422d}
+  .camp-practice .plaque{width:calc(237 * var(--u));height:calc(99 * var(--u))}
+  .camp-practice .course b{font-size:max(12px,calc(32 * var(--u)))}
+  .camp-practice .course small{font-size:calc(13 * var(--u));gap:calc(5 * var(--u))}
+  .camp-practice .plaque .can{font-size:10px;padding:.22em .4em;border-width:1px}
+  .camp-practice .plaque .blocked,.camp-practice .plaque .finish{border-width:1px}
+  #pr-sheet{padding:8px 3.7vw}
+  #pr-sheetBody{font-size:11px;gap:1.1vw;grid-template-columns:1.7fr 2.45fr 2.3fr auto}
+  #pr-price .res span{display:none}
+  #pr-price .res{font-size:11px}
+  #pr-title{font-size:1.32em}
+  #pr-lead{gap:.2em}
+  #pr-rule,#pr-note{font-size:10px;margin-top:.3em;line-height:1.3}
+  #pr-effect{font-size:1.14em}
+  #pr-ranks{margin-top:.27em;gap:.45em}
+  #pr-train{font-size:13px;padding:.7em .75em}
+}
+.camp-practice .bead.done span{background:none;border:0;box-shadow:none;width:86%}
+.camp-practice .bead.done svg{width:113%;height:113%;filter:drop-shadow(0 1px 0 #ffedb8)}
+.camp-practice .bead.done.active span{outline-offset:4px}
+.camp-practice.opened #pr-paths{animation:pr-ropes .4s .23s ease-out both}
+.camp-practice.opened .plaque{animation:pr-show .34s .32s both}
+@keyframes pr-ropes{from{opacity:.35;clip-path:circle(7% at 50% 53%)}to{opacity:1;clip-path:circle(92% at 50% 53%)}}
+@keyframes pr-show{from{opacity:.07;transform:translateY(-10px) rotate(4deg)}to{opacity:1;transform:none}}
+@media (max-aspect-ratio:11/10),(max-width:770px) and (min-height:550px){
+  .camp-practice .course small{font-size:max(8px,calc(16 * var(--u)))}
+  .camp-practice .plaque .can{top:-8%;padding:.28em .52em}
+  .camp-practice .plaque.chosen:before{top:-13%}
+}
+@media(max-height:505px) and (min-aspect-ratio:11/10){
+  .camp-practice .plaque .can{top:-7%}
+}
+@media(max-height:700px) and (max-width:580px){
+  #pr-sheet{padding:12px 4vw}
+  #pr-sheetBody{gap:8px 1.6vw}
+}
+@media(min-width:1240px) and (min-height:580px) and (min-aspect-ratio:11/10){
+  #pr-sheetBody{grid-template-columns:1.49fr 2.43fr 2.45fr 1.02fr}
+  #pr-lead{gap:.41em}
+}
+.camp-practice.opened .hub,.camp-practice.opened .bead{animation:pr-pop .27s .22s backwards}
+#pr-straw svg{overflow:visible}
+#pr-straw .newPart{transform-box:fill-box;transform-origin:center;animation:pr-equip .58s ease-out}
+@keyframes pr-equip{0%{transform:scale(.8);opacity:.3}38%{transform:scale(1.09);filter:brightness(1.8)}100%{transform:none;opacity:1}}
+.camp-practice .shine,.room-figure .shine{transform-box:fill-box;transform-origin:center;animation:pr-twinkle 2.6s ease-in-out infinite alternate}
+.camp-practice g:nth-child(even)>.shine,.room-figure g:nth-child(even)>.shine{animation-delay:-1.4s}
+@keyframes pr-twinkle{0%,16%{opacity:.43;transform:scale(.7)}75%,100%{opacity:1;transform:scale(1.12)}}
+#pr-straw .reveal{transform-origin:201px 200px;animation:pr-light .78s ease-out}
+@keyframes pr-light{from{opacity:0;transform:scale(.64)}48%{opacity:1;transform:scale(1.065);filter:brightness(1.42)}100%{transform:scale(1);filter:brightness(1)}}
+
+/* 练成后的装饰名和总进度 */
+#pr-summary{display:flex;align-items:center;color:#ffebcc;background:#553030;padding:.75em 2.75vw max(.8em,env(safe-area-inset-bottom));gap:.65em;font-size:clamp(12px,1vw,16px);min-height:3em;position:relative}
+#pr-caption{color:#ffdda2;text-align:center;flex:1}
+#pr-total{font-weight:700;white-space:nowrap;justify-self:end}
+@media(min-width:791px){
+  #pr-summary:not(:has(.edition-bar)){display:grid;grid-template-columns:1fr auto 1fr}
+  #pr-summary:not(:has(.edition-bar)) #pr-caption{grid-column:2}
+}
+#pr-summary .edition-bar{margin:0;padding:.15em .65em;background:#774736;color:#fff5db;line-height:1.25}
+#pr-summary .edition-bar :is(a,small){color:#ffdf9f}
+@media(max-width:790px){
+  #pr-summary{font-size:11px;flex-wrap:wrap}
+  #pr-summary .edition-bar{width:100%;justify-content:center}
+  #pr-caption{text-align:left}
+}
+@media(max-height:505px){
+  #pr-summary{font-size:10px;min-height:0;padding:.32em 3vw}
+}
+@media(prefers-reduced-motion:reduce){
+  .room-figure .shine,.camp-practice *,.camp-practice *:before,.camp-practice *:after{animation:none!important;transition:none!important}
+}
+
+#pr-figure{pointer-events:auto;touch-action:manipulation;user-select:none}
+#pr-straw.angry{filter:drop-shadow(0 0 12px #ff542bbd)}
+#pr-straw.angry .dollBody{transform-origin:151px 245px;animation:pr-angry .115s ease-in-out 9 alternate}
+@keyframes pr-angry{from{transform:rotate(-3deg) scale(1.04)}to{transform:rotate(3deg) scale(1.06)}}
+@media(prefers-reduced-motion:reduce){#pr-straw.angry .dollBody{animation:none}}

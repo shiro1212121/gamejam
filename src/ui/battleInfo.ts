@@ -2,14 +2,14 @@ import { G } from '../state';
 import { combatCosts } from '../combatCosts';
 import type { previewCombatRoll } from '../combat';
 import type { CombatBreakdown, CombatState } from '../types';
-import { comboExtraTurn, critWait } from '../schools';
+import { deity } from '../schools';
 import { esc } from './shared';
 
 type Preview=NonNullable<ReturnType<typeof previewCombatRoll>>;
 type Cost=ReturnType<typeof combatCosts>['retreat'];
 
 function equation(label:string,parts:CombatBreakdown['attack'],total:number){
-  return label+' '+total+(parts.length?' = '+parts.map(p=>esc(p.name)+' '+p.value).join(' + '):'');
+  return label+' '+total+(parts.length?' = '+parts.map(p=>'<span class="sum-term">'+esc(p.name)+' '+p.value+'</span>').join(' + '):'');
 }
 
 export function breakdownLines(b:CombatBreakdown,attack:number,guard:number){
@@ -18,28 +18,15 @@ export function breakdownLines(b:CombatBreakdown,attack:number,guard:number){
 
 export function handNotes(s:CombatState,p:Preview){
   const b=p.breakdown,notes:string[]=[];
-  const actual=Math.max(0,p.power-p.enemyShield);
-  const venom=Math.min(Math.max(0,s.enemyHp-actual),p.poison);
-  if(venom)notes.push('蚀伤穿盾 '+venom);
-  if(actual+venom>=s.enemyHp&&!combatCosts(s.retreatDamage).fight.fatal)
-    notes.push('可击倒 · 敌方不还手');
-  if(b.critUpgraded)notes.push('首剑变暴击');
-  else if(s.styles.some(a=>a.def.id==='crit'&&a.pieces===4)&&(s.prevMiss||0)>=critWait(s.dice.length))
-    notes.push('首剑可变暴击');
-  if(s.gold)notes.push('上轮留金 1');
-  if(b.comboChases)notes.push('将追投连击骰 '+b.comboChases);
-  if(b.critChases)notes.push('将追投暴伤骰 '+b.critChases);
-  if(s.charge&&!p.power)notes.push('还击已备 · 下次攻 +'+s.charge);
-  if(s.divineTurns)notes.push('神临余 '+s.divineTurns+' 轮'+(b.techniqueStar?' · 心法 +1 星':''));
-  else for(const e of p.effects)if(e.name==='降神')notes.push(esc(e.detail));
-  if(s.styles.some(a=>a.def.id==='combo'&&a.pieces===4)){
-    if(s.pending.hero.length>s.dice.length)notes.push('连击补骰 +1');
-    else if(comboExtraTurn(s.turn+1,s.dice.length))notes.push('下轮连击补骰 +1');
-  }
-  if(b.converted&&s.limitedWard)notes.push('叠盾本场仅此一次');
-  if(s.limitedCounter&&!s.counterUsed)notes.push('反击余 1 次');
-  if(b.converted&&s.styles.some(a=>a.def.id==='counter')&&!s.counterUsed)
-    notes.push('本轮新蓄劲 ≤ '+b.counterLimit);
+  if(p.strike.hpAfter===0&&!combatCosts(s.retreatDamage).fight.fatal)notes.push('可击倒 · 敌方不还手');
+  if(b.critUpgraded)notes.push('转为暴击');
+  if(b.comboChases)notes.push('追击骰 ×'+b.comboChases);
+  if(b.critChases)notes.push('暴伤骰 ×'+b.critChases);
+  if(s.divine)notes.push('降神 · '+esc(deity(s)));
+  if(s.counterDice)notes.push('反击骰 ×'+s.counterDice);
+  if(s.refund)notes.push('返还重投 +1');
+  if(p.gainedStars)notes.push('星 +'+p.gainedStars);
+  if(p.sealed)notes.push('封住 '+p.sealed+' 颗');
   return notes;
 }
 
@@ -64,7 +51,7 @@ export function retreatInfo(s:CombatState){
   const {fight,retreat}=combatCosts(s.retreatDamage);
   const why=payment(retreat);
   const bypass=s.isBoss?'关主不可绕行':'再遇绕行需 '+s.fleeCost+' 移动力';
-  const detail=`${bypass}。本战无战利品，也不能领悟心法。`;
+  const detail=`${bypass}。本战无战利品。`;
   const cost=`${why?why+' · ':''}${outcomes(retreat)}`;
   const confirm=retreat.fatal?`<dialog id="flee-warning" aria-labelledby="flee-title">
     <h3 id="flee-title">撤退${retreat.fatal===100?'会':'可能'}让你倒下</h3>

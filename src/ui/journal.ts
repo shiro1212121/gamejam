@@ -1,8 +1,8 @@
 import { collection, knownSources, type Source } from '../collection';
-import { DICE_COLOR_MAP, EVENTS, ITEMS, RINGS, SLOT_LABEL, STYLES, STYLE_MAP, TECHNIQUE_MAP } from '../config';
+import { DICE_COLOR_MAP, EVENTS, ITEMS, RINGS, SLOT_LABEL, STYLES, STYLE_MAP } from '../config';
 import { affectsSequel, bookedEvent, canBook, canRevisit, eligible, eventPlaceLabel, eventPlaces, eventPrize, localStories } from '../encounters';
 import { G } from '../state';
-import { gradeName, trainedLimits } from '../progression';
+import { gradeName } from '../progression';
 import { esc, itemIcon, safeColor } from './shared';
 import type { EventDef } from '../types';
 
@@ -39,16 +39,14 @@ export function focusContent(){
   const focus=G.save.focus;
   return `<div class="row"><h3>这一趟留意哪一支？</h3>
     <button class="btn tiny ${focus?'':'primary'}" data-act="style" data-val="">随缘搜集</button></div>
-    <p>穿 1 件开启流派，能否发动还要看骰面和战况。留意后更容易遇到这一支，定向奖励会选这支。出发前可以改。</p>
+    <p>每件装备的效果独立生效。留意后更容易遇到这一支，定向奖励会选这支。出发前可以改。</p>
     ${wishlist(focus)}
     <div class="style-list">${STYLES.map(s=>{
       const color=DICE_COLOR_MAP[s.colorId];
       return `<button data-act="style" data-val="${esc(s.id)}" class="style-pick" aria-pressed="${s.id===focus}"
         style="--dot:${safeColor(color?.hex)}">
-        <span><b>${esc(color?.name)} · ${esc(s.name)}</b><small>${s.id===focus?'正在留意':'选这支'}</small></span>
+        <span><b>${esc(s.name)}</b><small>${s.id===focus?'正在留意':'选这支'}</small></span>
         <span>${esc(s.desc)}</span>
-        <small>${esc(s.unit)}上限 · 穿 1 至 4 件　${s.caps.slice(0,4).join(' / ')}</small>
-        ${G.save.unlockedTechniques.includes(s.techniqueId)?`<small>配「${esc(TECHNIQUE_MAP[s.techniqueId]?.name)}」　${trainedLimits(s)}</small>`:''}
       </button>`;
     }).join('')}</div>`;
 }

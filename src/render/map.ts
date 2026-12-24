@@ -1,11 +1,12 @@
+import { drawMoveDie } from '../art/dieFace';
+import { DUEL } from '../config';
 import { drawStoryMap } from './story';
 import { drawArrival } from './arrival';
 import { drawCrossings } from './crossings';
 import { leads } from '../landmarks';
 import { G, hasDoorCost } from '../state';
 import { unopened } from '../loot';
-import { chestTiers } from '../data/chestRules';
-import { blockedOptions, curTile, doorForLink, doorVisible, entryCost, linkVisible, moveOptions, tileKnown } from '../board';
+import { blockedOptions, curTile, doorForLink, doorVisible, entryCost, linkVisible, moveOptions, primaryDie, tileKnown } from '../board';
 import type { BoardDoor, BoardTile, TileKind } from '../types';
 import { type Ctx, cover, ink, jade, paper, picture, red, sprite, stamp } from '../art/images';
 import { heldWeapon } from '../art/held';
@@ -113,8 +114,12 @@ function drawDoor(ctx:Ctx,d:BoardDoor) {
   lockedGate(ctx,x,y,size,d.kind==='secret',adjacent&&hasDoorCost(d.cost));
 }
 
+function moveIcon(ctx:Ctx,x:number,y:number,size:number){
+  drawMoveDie(ctx,x,y,size,primaryDie('move').color||DUEL.colors.white);
+}
+
 function moveLabel(ctx:Ctx,x:number,y:number,w:number,h:number,text:string,color:string) {
-  stamp(ctx,'dice/jade-move',x-w/2+h*.52,y,h*.97);
+  moveIcon(ctx,x-w/2+h*.52,y,h*.97);
   label(ctx,text,x+h*.4,y,h*.43,color,w-h*1.22);
 }
 
@@ -161,12 +166,7 @@ function marker(ctx:Ctx,t:BoardTile,selected:boolean,time:number,opening:boolean
     const size=(here?188:164)*s;
     gameShadow(ctx,xx,yy,size*.95,.2);
     stamp(ctx,opened?'props/chest-open':'props/chest-closed',xx,yy-.48*size,size);
-    if(chest&&!selected&&!opening&&s>=.24){
-      const h=Math.max(20,Math.min(30,61*s)),x=here?xx:xx+size*.12,y=yy-size*(here ? .91 : .96);
-      pill(ctx,x,y,h*2.03,h,chest.tier==='high'?'#ad3835':chest.tier==='medium'?'#ffcf72':'#fff7e5',ink,1.5);
-      stamp(ctx,'dice/jade-search',x-h*.46,y,h*.94);
-      label(ctx,'×'+chestTiers[chest.tier].dice,x+h*.4,y,h*.63,chest.tier==='high'?paper:ink);
-    }
+
     if(opening) {
       const a=1-(time%1);
       for(let i=0;i<6;i++)disk(ctx,xx+Math.cos(i*1.05)*(50+a*69)*s,yy-(78+Math.sin(i*1.05)*97)*s,2.6,'#ffe895');
@@ -205,7 +205,7 @@ function arrow(ctx:Ctx,t:BoardTile,blocked:boolean,clock:number) {
   if(unavailable)moveLabel(ctx,x,y,w,h,blocked?'已上锁':'未开放','#994637');
   else{
     const tx=x+unit*.39;
-    stamp(ctx,'dice/jade-move',x-w/2+unit*.6,y,unit*.91);
+    moveIcon(ctx,x-w/2+unit*.6,y,unit*.91);
     label(ctx,`需 ${cost} · 已有 ${mp}`,tx,y-unit*.29,unit*.4,ink,unit*2.26);
     label(ctx,missing>0?`还差 ${missing} 点`:`走后余 ${-missing} 点`,tx,y+unit*.25,unit*.43,missing>0?'#9a4622':jade,unit*2.17);
   }

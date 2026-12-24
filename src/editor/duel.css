@@ -1,0 +1,26 @@
+.ed-duel{max-width:1280px;margin:0 auto 36px}
+.ed-duel .ed-card{margin-top:12px;padding:16px 20px}
+.ed-duel .branch{padding-block:0}
+.ed-duel .branch[open]{padding-bottom:18px}
+.ed-duel .branch summary{cursor:pointer;padding:14px 0;color:var(--ed-accent)}
+.ed-duel .branch summary b{font-size:16px;margin:0 18px 0 5px}
+.ed-duel .branch summary span{color:#aac1cd;font-size:12px}
+.ed-duel .branch[open]{border-color:#406878}
+.ed-duel .ed-hint{color:#acc4d1;margin:8px 0 12px}
+.ed-duel .rule-cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:14px;margin-block:12px}
+.ed-duel .rule-cells.bands{grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}
+.ed-duel label{display:flex;gap:6px;flex-direction:column;color:#c7dbe5}
+.ed-duel label input,.ed-duel label select,.ed-duel td input{width:100%;min-width:0;height:32px}
+.ed-duel label input[type=color]{padding:1px;cursor:pointer}
+.ed-duel .duel-scroll{overflow:auto}
+.ed-duel table{width:100%;min-width:610px;table-layout:fixed;border-collapse:collapse}
+.ed-duel th,.ed-duel td{padding:5px 7px;text-align:center;border:1px solid var(--ed-line)}
+.ed-duel th{font-weight:600;background:var(--ed-panel2)}
+.ed-duel th:first-child{width:250px;text-align:left;padding-left:12px}
+.ed-duel td input{text-align:center}
+.ed-duel .off{color:var(--ed-dim)}
+.ed-duel h4{font-size:14px;margin:18px 0 6px;color:var(--ed-accent)}
+.ed-duel .face-sheet th:first-child{width:85px}
+.ed-duel .face-sheet table{min-width:625px}
+.ed-duel .face-sheet textarea{display:block;width:100%;min-width:0;min-height:54px;padding:6px 7px;font-size:13px;line-height:1.5;resize:vertical;overflow-wrap:normal;word-break:keep-all}
+.ed-duel .face-sheet textarea:focus{border-color:var(--ed-accent)}

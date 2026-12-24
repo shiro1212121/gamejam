@@ -26,7 +26,7 @@
 #duel-head,.duel-actions{z-index:4}
 #duel-caption{z-index:3}
 .battle-tools{z-index:5}
-.battle:is([data-phase=brace],[data-phase=strike],[data-phase=counter],[data-phase=venom],[data-phase=release]) #duel{z-index:2}
+.battle:is([data-phase=brace],[data-phase=strike],[data-phase=counter],[data-phase=invoke],[data-phase=stars],[data-phase=depart],[data-phase=release]) #duel{z-index:2}
 .battle[data-phase=choose] #duel-display{pointer-events:auto;z-index:1}
 .battle[data-phase=choose] #duel-head{pointer-events:none}
 .combat-board{
@@ -79,11 +79,6 @@
 .slot:disabled{opacity:1}
 .landed{display:grid;place-items:center;pointer-events:none}
 .slot .settled,.slot .roll-die,.pick-badge{pointer-events:none}
-.battle .empty-face:not(.verm) .drawn-face{--surface:#658d7d;--shine:#9bbda6}
-.battle .empty-face:not(.verm) .drawn-face svg{display:none}
-.battle .empty-face:not(.verm) .drawn-face::after{
-  content:"空";font:900 calc(var(--die) * .5)/1 var(--display);color:#fff9da;
-}
 .enemy-move{
   max-width:96%;text-align:center;overflow-wrap:anywhere;
   position:absolute;right:1.2%;top:calc(100% + 8px);display:block;
@@ -207,3 +202,6 @@
   .battle-ribbon,.battle[data-phase=ready] #duel{animation:none}
   .pick-die,.pick-die.just-landed,.battle .duel-actions .reroll-btn{animation:none;transition:none}
 }
+
+.fire-flight{pointer-events:none;position:absolute;width:32px;height:32px;margin:-16px 0 0 -16px;z-index:9;color:#ffeb68;filter:drop-shadow(0 0 3px #ff3517) drop-shadow(0 0 7px #ff9006)}
+.dummy-prize{color:#b43831;font-weight:900}

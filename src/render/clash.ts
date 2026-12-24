@@ -8,7 +8,7 @@ export interface Contact extends Accent {age:number; nextIn:number}
 
 // 骰面逐点扣除。首次撞盾、破盾、首次伤血和最后一击才顿帧，同一点只触发一次。
 function timeline(a:Impact){
-  const count=a.acted?a.absorbed+a.loss:0;
+  const count=a.acted?a.absorbed+a.loss+(a.starsLost||0)+(a.spared||0):0;
   const step=Math.min(128,1220/Math.max(1,count-1));
   const span=Math.max(0,count-1)*step;
   const beats:Accent[]=[];
@@ -46,7 +46,8 @@ export function clashAt(a:Impact,p:number) {
     t=at+Math.max(0,age-beat.hold);
   }
   const used=t<0?0:Math.min(count,1+Math.floor((t+1e-6)/step));
-  const blocked=Math.min(a.absorbed,used),lost=used-blocked;
+  const blocked=Math.min(a.absorbed,used),lost=Math.min(a.loss,used-blocked);
+  const stars=Math.min(a.starsLost||0,used-blocked-lost);
   const remaining=used===count&&used>0?0:a.raw-used;
   const since=t-Math.max(0,used-1)*step;
   const flash=used?clamp(since/(used<count?step:245)):1;
@@ -60,5 +61,5 @@ export function clashAt(a:Impact,p:number) {
     if(a.loss&&a.absorbed)pose+= (contact-first)*clamp((t-pass+step)/step);
     if(end>=0)pose+=(1-pose)*clamp(end/recover);
   }
-  return {used,blocked,lost,remaining,block,flash,pose,contact,accent};
+  return {used,blocked,lost,remaining,block,flash,pose,contact,accent,stars};
 }

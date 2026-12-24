@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>桃源斗法 · 试武场</title>
+  <link rel="stylesheet" href="./duel-play.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="seal">桃源<br>斗法</span><h1>试武场</h1><span class="safe">临时存档</span></div>
+    <nav><a id="book" href="/reports/taoyuan/斗法与器灵-首版/八流派试算册.html" target="_blank" rel="noopener">试算册 ↗</a>
+      <a href="/editor/" target="_blank" rel="noopener">配置台 ↗</a></nav>
+  </header>
+  <main>
+    <form id="setup" autocomplete="off">
+      <fieldset>
+        <legend>流派</legend>
+        <div id="schools" class="group"></div>
+        <p id="desc"></p>
+        <label for="foe">对手</label>
+        <select id="foe">
+          <option value="auto">按等阶匹配关主</option>
+          <option value="0">石狮门卫</option><option value="1">验票仙鹤</option><option value="2">白虎将军</option>
+          <option value="3">练功桩 · 满修四阶金装</option>
+        </select>
+        <h2>装备等阶</h2><div id="tier" class="group"></div>
+        <h2>装备品质</h2><div id="quality" class="group five"></div>
+        <div class="pair" id="equipment">
+          <div id="swap-wrap"><label for="swap">更换单件</label><select id="swap">
+            <option value="">不换</option><option value="weapon">穿同阶金武</option>
+            <option value="armor">穿同阶金衣</option><option value="shoes">穿降神鞋</option>
+          </select></div>
+          <div><label for="spirit">器灵</label><select id="spirit">
+            <option value="">空槽</option><option value="weapon">武器器灵</option>
+            <option value="armor">衣服器灵</option><option value="both">攻防各一</option>
+          </select></div>
+        </div>
+        <div class="flags"><label id="full-wrap"><input id="full" type="checkbox">满血进场</label><label><input id="draft" type="checkbox">读取配置台草稿</label></div>
+        <button id="go" type="submit" disabled>准备中</button>
+        <p class="hint">新开一场会结束当前试打。装备、奖励和进度都只在这里生效。</p>
+      </fieldset>
+    </form>
+    <section id="arena" aria-label="实战">
+      <div id="head"><b id="current">正在布置场地</b><span id="detail"></span></div>
+      <div id="viewport"></div>
+      <p id="notice" role="status"></p>
+    </section>
+  </main>
+  <script type="module" src="./duel-play.mjs"></script>
+</body>
+</html>

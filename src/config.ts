@@ -1,4 +1,5 @@
 import { CONFIG, activeMap } from './data/load';
+import { compileDice, equipDice } from './data/gearDice';
 import { registerChestQualities } from './data/chestRules';
 import type { GameConfig, UpgradeDefData } from './data/types';
 import type {
@@ -13,6 +14,7 @@ import type {
  * 改数值请改配置，不要改这里。
  */
 export { CONFIG, activeMap };
+export const DUEL=CONFIG.duel;
 export type { GameConfig };
 
 // ---------------------------------------------------------------- 骰子
@@ -65,12 +67,12 @@ export const EVENT_POOL_MAP = Object.fromEntries((CONFIG.eventPools || []).map(p
 export const FACE_LABEL: Record<FaceKind | 'blank', string> = {
   attack: '攻击', defense: '防御', move: '移动', search: '搜集',
   heal: '治疗', crit: '暴击', energy: '能量', blank: '空',
-  critUp:'暴伤', poison:'蚀', seal:'封', star:'星',
+  critUp:'暴伤', poison:'火', seal:'封', star:'星', divine:'神符',
 };
 export const FACE_ICON: Record<FaceKind | 'blank', string> = {
   attack: '⚔', defense: '⛨', move: '➜', search: '⌕',
   heal: '✚', crit: '✦', energy: '◇', blank: '·',
-  critUp:'✷', poison:'蚀', seal:'封', star:'★',
+  critUp:'✷', poison:'火', seal:'封', star:'★', divine:'神',
 };
 /** 骰面美术：语义图标 → public 下的图片路径（编辑器「资源」页配置，缺省用上面的符号） */
 export const DICE_FACE_ART: Partial<Record<FaceKind, string>> = CONFIG.assets?.diceFaces || {};
@@ -106,9 +108,15 @@ export function itemSize(d: ItemDef): { w: number; h: number } {
 }
 
 // ---------------------------------------------------------------- 内容表
-export const ITEMS: ItemDef[] = CONFIG.items;
+compileDice(DUEL,DICE_MAP,Object.fromEntries(STYLES.map(s=>[s.id,s.name])));
+export const ITEMS: ItemDef[] = CONFIG.items.map(base=>{
+  const d={...base};
+  if(d.kind==='equipment'&&d.slot==='backpack')d.diceIds=[];
+  equipDice(DUEL,d,1);
+  return d;
+});
 export const ITEM_MAP: Record<string, ItemDef> = Object.fromEntries(ITEMS.map(i => [i.id, i]));
-registerChestQualities(ITEMS,ITEM_MAP,DICE_MAP,CONFIG.balance.qualityManaSave);
+registerChestQualities(ITEMS,ITEM_MAP,DUEL);
 export const MEALS = ITEMS.filter(it=>it.kind==='consumable'&&it.recipe);
 
 export const ENEMIES: EnemyDef[] = CONFIG.enemies;
@@ -136,7 +144,7 @@ export function levelGain(key:UpgradeDefData['key'],level:number) {
 }
 
 export const SLOT_LABEL: Record<EquipSlot, string> = {
-  weapon: '武器', armor: '衣服', shoes: '鞋子', trinket: '饰品', backpack: '背包',
+  weapon: '武器', armor: '衣服', shoes: '鞋子', trinket: '头冠', backpack: '背包',
 };
 export const EQUIP_SLOTS: EquipSlot[] = ['weapon', 'armor', 'shoes', 'trinket', 'backpack'];
 

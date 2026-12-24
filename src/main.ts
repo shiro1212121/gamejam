@@ -7,10 +7,10 @@ import { collectionGains, rememberGear } from './collection';
 import { canPackMore, changeHomeGear, departurePlan, launchInventory, vaultExchange } from './equipment';
 import { play } from './presentation/audio';
 import {
-  BASE, BOARD, ITEM_MAP, RINGS, SLOT_LABEL, STYLE_MAP, TECHNIQUE_MAP, UPGRADE_DEFS, fleeCostOf,
+  BASE, BOARD, ITEM_MAP, RINGS, SLOT_LABEL, STYLE_MAP, fleeCostOf,
 } from './config';
 import {
-  G, hasKey, lockFor, receiveKey, reposition, addLog, bagCols, bagRows, manaSaveChance, compactBag, consumeDoorCost, defOf,
+  G, createEmptyRun, hasKey, lockFor, receiveKey, reposition, addLog, bagCols, bagRows, manaSaveChance, compactBag, consumeDoorCost, defOf,
   splitBagStack, floorKey, floorPlan, placeInstanceInBag,
   dropFromBag, equipFromBag, equippedSlotOf, hasDoorCost, makeItem, markDoorDiscovered, markDoorOpened,
   markExplored, placeInBag, saveGame, techniqueSlots, unequipSlot, homeUnlocked,
@@ -25,7 +25,8 @@ import { chestTiers, qualityName } from './data/chestRules';
 import { openTileChest, takePool, victoryDrops } from './loot';
 import { leads,roadHint } from './landmarks';
 import { payUpgrade, recoveryOnClaim, stockSummary } from './progression';
-import { learnAfterVictory } from './discovery';
+import { awardChallenge, startChallenge } from './dummy';
+import { offerPlan, spiritDie } from './spirits';
 import { startCombat, prepareCombatRoll, rerollCombat, rollTurn } from './combat';
 import { guardSummary } from './defense';
 import {
@@ -602,13 +603,12 @@ const actions: UI.UIActions = {
     UI.toast(ev?`已约定 · ${ev.series||ev.title} · ${eventPlaceLabel(ev.id)}`:'已取消约定');
   },
 
-  onUpgrade(key) {
-    if(!payUpgrade(key))return;
+  onUpgrade(key,rank) {
+    if(!payUpgrade(key,rank))return false;
     play('craft');
     saveGame();
-    UI.showBase(); UI.refresh();
-    const unlocked=key==='cooking'?'备餐 · 家园添了小灶':'';
-    UI.toast(unlocked||`${UPGRADE_DEFS.find(u=>u.key===key)?.name} · 已升到 ${G.save.upgrades[key]} 级`);
+    UI.refresh();
+    return true;
   },
 
   onCook(id,count){
@@ -779,16 +779,32 @@ const actions: UI.UIActions = {
     UI.refresh();
   },
 
+  onChallenge(){
+    if(combat||UI.campSection()!=='practice')return false;
+    const duel=startChallenge();
+    if(!duel)return false;
+    combat=duel;
+    UI.showCombat(duel);
+    return true;
+  },
+  onOffer(uid,source){
+    if(G.run.active||!homeUnlocked('build'))return;
+    const next=offerPlan(G.save,uid,source);
+    if(!next){UI.toast('这件装备已移动或已唤醒');return;}
+    if(!saveGame(next)){UI.toast('保存失败，金装已保留');return;}
+    G.save=next;
+    play('craft');UI.showBase();UI.refresh();UI.toast('已唤醒 '+spiritDie(source).name);
+  },
   onTechniqueClick(id) {
-    if (G.run.active) { UI.toast('心法要在房间里装配，进图后不可更换'); return; }
+    if (G.run.active) { UI.toast('器灵在家园中装配'); return; }
     if(!homeUnlocked('build'))return;
     const list = G.save.techniques;
-    if (!TECHNIQUE_MAP[id]||!G.save.unlockedTechniques.includes(id)) return;
+    if (!spiritDie(id)||!G.save.unlockedTechniques.includes(id)) return;
     const i = list.indexOf(id);
     if (i >= 0) list.splice(i, 1);
     else {
       if(techniqueSlots()===1)list.length=0;
-      else if(list.length>=techniqueSlots()){UI.toast('先卸下一门，或去修行扩充心法槽');return;}
+      else if(list.length>=techniqueSlots()){UI.toast('先卸下一颗，或去修行扩充器灵槽');return;}
       list.push(id);
       storySignal('art');
     }
@@ -808,9 +824,9 @@ const actions: UI.UIActions = {
   onCombatRoll() {
     if (!combat?.pending || combat.over || UI.battlePlaying()) return;
     // 灵力枯竭致死：finishRun 会打开结算弹窗，这里不能直接关弹窗
-    if (checkStarveDeath(spendMana(BASE.manaCostCombat))) { UI.refresh(); return; }
+    if (!combat.dummy&&checkStarveDeath(spendMana(BASE.manaCostCombat))) { UI.refresh(); return; }
     rollTurn(combat);
-    if(combat.victory)learnAfterVictory(combat);
+    if(combat.dummy&&combat.over)awardChallenge(combat);
     // 战败动画和结算页都在下一次点击之前。判负时立即落盘，防止刷新取回带入物。
     if(combat.over&&!combat.victory)saveGame();
     prepareCombatRoll(combat);
@@ -820,6 +836,9 @@ const actions: UI.UIActions = {
 
   onCombatFlee() {
     if (!combat || combat.over || UI.battlePlaying()) return;
+    if(combat.dummy){
+      combat=null;G.run=createEmptyRun();UI.closeModal();UI.showBase();return;
+    }
     const dmg = combat.retreatDamage;
     const hpBefore=G.run.hp;
     G.run.hp = hpAfterRetreat(G.run.hp,dmg);
@@ -841,6 +860,12 @@ const actions: UI.UIActions = {
     const s = combat;
     combat = null;
     UI.closeModal();
+    if(s.dummy){
+      G.run=createEmptyRun();
+      UI.showBase();
+      if(s.victory&&s.rewardIds.length)UI.toast(ITEM_MAP[s.rewardIds[0]].name+' 已放入随身行囊');
+      return;
+    }
     if (!s.victory) { finishRun('dead', 'combat'); return; }
 
     const t = curTile();
@@ -964,7 +989,7 @@ const actions: UI.UIActions = {
 function bindInput(): void {
   window.addEventListener('keydown', e => {
     // 新手引导使用原生对话框。让回车、空格、Esc 仅操作当前引导。
-    if(document.getElementById('field-guide'))return;
+    if(document.getElementById('field-guide')||document.querySelector('#offer-confirm[open]'))return;
     if(e.target instanceof HTMLInputElement && e.key!=='Escape')return;
     if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
     if(e.repeat&&[' ','Enter','f','b','F','B'].includes(e.key)){e.preventDefault();return;}

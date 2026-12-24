@@ -1,204 +1,170 @@
-import { DICE_MAP, diceByIds, diceCategory } from './config';
-import { rollContext } from './technique';
-import type { CombatBreakdown, CombatState, DiceDef, DiceFace, FaceResult, Impact, ItemDef, StyleId, StyleRank } from './types';
+import { DICE_MAP, DUEL } from './config';
+import { gearDieId, type DieRole } from './data/gearDice';
+import { G } from './state';
+import type { CombatBreakdown, CombatState, DiceDef, DiceFace, EquipSlot, FaceKind, FaceResult, ItemDef, StyleId } from './types';
 
-/** detail 用于场上提示，note 只补充到展开的战斗记录。 */
-export type EffectCue = { name:string; detail:string; note?:string };
-type Roll = (d:DiceDef)=>FaceResult;
-const rank=(s:CombatState,id:StyleId)=>s.styles?.find(a=>a.def.id===id);
-const amount=(a:StyleRank,n:number)=>Math.floor(n/a.def.threshold);
-const tierDie=(a:StyleRank,defense=false)=>DICE_MAP[(defense?a.def.guardDice:a.def.bonusDice)?.[a.grade-1]];
-export const icons=(face:DiceFace)=>face.extra?[face.icon,face.extra]:[face.icon];
+export type EffectCue={name:string;detail:string};
+export type Roll=(die:DiceDef)=>FaceResult;
+export const icons=(f:DiceFace):FaceKind[]=>f.extra?[f.icon,f.extra]:f.value?Array(f.value).fill(f.icon):[f.icon];
+export const countIcons=(set:FaceResult[],k:FaceKind)=>set.reduce((n,d)=>n+icons(d.face).filter(x=>x===k).length,0);
+export const countDice=(set:FaceResult[],k:FaceKind)=>set.filter(d=>icons(d.face).includes(k)).length;
+export const sum=(xs:number[])=>xs.reduce((a,b)=>a+b,0);
+export const trait=(d:ItemDef|undefined,key:string)=>DUEL.effects[d?.styleId]?.[key]?.[d.grade-1]??0;
+export const value=(s:CombatState,slot:EquipSlot,id:StyleId,key:string)=>{
+  const d=s.gear?.[slot];
+  return d?.styleId===id?trait(d,key):0;
+};
+export const pieceDie=(item:ItemDef,role:DieRole)=>DICE_MAP[gearDieId(item.styleId,role,item.grade,item.lootLevel||1)];
+export const deity=(s:CombatState)=>s.divine?DUEL.avatarNames[s.gear.weapon.grade-1]:undefined;
+export const chance=(pct:number)=>pct>0&&(pct>=100||Math.random()*100<pct);
+export function grantRerolls(s:CombatState,n:number){
+  const gain=Math.min(Math.max(0,DUEL.rerollCap-s.rerollsLeft),n);
+  s.rerollsLeft+=gain;
+  return gain;
+}
+export function addSource(list:CombatBreakdown['attack'],name:string,value:number){
+  if(value>0)list.push({name,value});
+}
+export const totalOf=(list:CombatBreakdown['attack'])=>list.reduce((sum,row)=>sum+row.value,0);
 
-/** 看实穿部位和实骰。心法提档不算多穿一件，奇遇鞋饰的战斗骰同样有效。 */
-export function isLimitedStyle(id:'ward'|'counter',gear:ItemDef[]) {
-  const pieces=gear.filter(d=>d.styleId===id);
-  if(pieces.length!==1)return false;
-  const {slot,diceIds}=pieces[0];
-  return (slot==='shoes'||slot==='trinket')&&!diceByIds(diceIds).some(d=>diceCategory(d.type)==='combat');
+/** 敌人沿用自己的暴击倍率，玩家暴击按斗法配置；一颗双面骰只选中一次。 */
+export function enemyPips(d:Pick<FaceResult,'face'>,hero=false){
+  let damage=0,guard=0;
+  for(const icon of icons(d.face)){
+    if(icon==='attack'||icon==='divine')damage++;
+    if(icon==='crit')damage+=hero?DUEL.critHit:2;
+    if(icon==='defense')guard++;
+  }
+  return {damage,guard};
 }
 
-export const critWait=(baseDice:number)=>baseDice>=4?1:2;
-export const comboExtraTurn=(turn:number,baseDice:number)=>turn===2||(baseDice>=4&&turn>2&&(turn-2)%3===0);
-
+/** 常规、器灵、上轮获得和回合开始时产生的实骰。只读，不消费次数。 */
 export function nextDice(s:CombatState){
-  const bonus=DICE_MAP.ty_combo_atk1;
-  if(bonus&&rank(s,'combo')?.pieces>=4&&comboExtraTurn(s.turn,s.dice.length))return [...s.dice,bonus];
-  const avatar=rank(s,'avatar');
-  if(!avatar||!s.divineTurns)return s.dice;
-  return s.dice.map(d=>tierDie(avatar,d.type==='defense')||d);
+  const pool=s.dice.slice(),{weapon,armor,shoes}=s.gear||{};
+  const append=(item:ItemDef,role:DieRole,n:number)=>{
+    if(n>0)pool.push(...Array(n).fill(pieceDie(item,role)));
+  };
+  if(s.turn<=trait(shoes,'rounds')&&(shoes.styleId==='combo'||shoes.styleId==='ward'))
+    append(shoes,shoes.styleId==='combo'?'attack':'defense',trait(shoes,'extra'));
+  if(s.hitDice)append(armor,'attack',s.hitDice);
+  if(s.counterDice)append(weapon,'riposte',s.counterDice);
+  if(armor?.styleId==='crit'&&G.run.hp*100<G.run.maxHp*trait(armor,'lowHpPct'))append(armor,'forcedCrit',1);
+  if(!s.divine)return pool;
+  // 神符只造成攻击。保留骰子的来源、品质、原部位和索引，器灵也随之变身。
+  return pool.map(d=>{
+    const role=d.type==='attack'?'divineAttack':'divineDefense';
+    const die=DICE_MAP[gearDieId('avatar',role,d.grade||weapon.grade,d.quality||weapon.lootLevel||1)];
+    return d.spirit?{...die,spirit:d.spirit,name:d.name+'·神符'}:die;
+  });
 }
 
-/** 预览不传 roll。只算已能确定的配对、保底与追骰数，不生成任何随机骰。 */
-export function castHero(s:CombatState,base:FaceResult[],roll:Roll|undefined,effects:EffectCue[],parts:CombatBreakdown) {
-  const hero=base.slice();
-  if(s.divineTurns) {
-    s.divineTurns--;
-    effects.push({name:'降神',detail:`${hero.length} 枚神骰 · 出手后余 ${s.divineTurns} 回合`});
-    parts.techniqueStar=rank(s,'avatar')?.pieces>=3;
-    if(parts.techniqueStar)effects.push({name:'降神',detail:'心法判定多算 1 星'});
+/** 不对重投或反复打开预览重新抽签。火附在敌骰槽位，关主切换招式时休眠的槽位不会掉层。 */
+export function opening(s:CombatState,foeCount:number){
+  const first=s.turn===1,wear=s.gear?.shoes;
+  s.opening={};s.refund=false;
+  s.stars??=0;
+  if(first)s.stars+=value(s,'shoes','avatar','startStars');
+  if(!s.divine&&s.gear?.weapon?.styleId==='avatar'&&s.stars>=DUEL.avatarStars){
+    s.divine=true;
+    s.opening.divine=deity(s);
+    s.opening.rerolls=grantRerolls(s,value(s,'trinket','avatar','rerolls'));
   }
-  const combo=rank(s,'combo');
-  if(combo && tierDie(combo)) {
-    if(base.length>s.dice.length)effects.push({name:'连击',detail:'本轮加投 1 枚一阶攻击骰'});
-    // 复合面只算一个金攻面。旧金攻只用来凑对，不能再算伤害、心法或继续留存。
-    const gold=({face}:FaceResult)=>face.color===combo.def.colorId && icons(face).includes('attack');
-    const current=hero.filter(gold).length,stored=s.gold||0;
-    let faces=current+stored,used=0;
-    while(used<combo.limit && used<amount(combo,faces)) {
-      used++;
-      if(!roll)continue;
-      const extra:FaceResult={...roll(tierDie(combo)),bonus:'combo'};
-      hero.push(extra);
-      if(gold(extra))faces++;
+  s.fires??=[];
+  while(s.fires.length<foeCount)s.fires.push(0);
+  if(first&&foeCount){
+    const n=value(s,'shoes','poison','startFire');
+    for(let i=0;i<n;i++)s.fires[Math.floor(Math.random()*foeCount)]++;
+    s.opening.fire=n;
+  }
+  if(wear?.styleId==='seal'&&s.turn<=trait(wear,'rounds')&&chance(trait(wear,'chancePct')))
+    s.opening.seals=trait(wear,'targets');
+}
+export function lockTargets(s:CombatState,hero:FaceResult[],foe:FaceResult[]){
+  s.targets=foe.map((_,i)=>i).filter(i=>foe[i].face.icon!=null);
+  const pool=nextDice(s),n=foe.length;
+  if(s.opening.seals||pool.some(d=>d.faces.some(f=>icons(f).includes('seal')))){
+    for(let i=s.targets.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [s.targets[i],s.targets[j]]=[s.targets[j],s.targets[i]];
     }
-    parts.comboChases=used;
-    s.gold=Number(combo.pieces>=2&&!used&&current===1);
-    if(s.gold)effects.push({name:'连击',detail:'留 1 个金攻面供下轮配对'});
-    if(used)effects.push({name:'连击',detail:`${stored?'上轮留金凑对 · ':''}${roll?'':'将'}追投 ${used} 枚`,note:`共 ${faces} 个金色攻击面`});
   }
-  const crit=rank(s,'crit');
-  if(crit && tierDie(crit)){
-    if(crit.pieces>=4&&s.prevMiss>=critWait(s.dice.length)){
-      const i=hero.findIndex(d=>icons(d.face).includes('attack'));
-      if(i>=0){
-        const die=hero[i],key=die.face.icon==='attack'?'icon':'extra';
-        hero[i]={...die,upgraded:true,face:{...die.face,[key]:'crit'}};
-        parts.critUpgraded=true;
-        effects.push({name:'暴击',detail:'首个普通攻击变为暴击'});
+  s.ignite=chance(value(s,'weapon','poison','ignitePct'));
+  const max=pool.reduce((total,d)=>total+Math.max(...d.faces.map(f=>icons(f).filter(k=>k==='poison').length)),0);
+  s.sparks=Array.from({length:max},()=>Math.floor(Math.random()*n));
+  if(s.ignite){
+    const targets=foe.map((_,i)=>i);
+    for(let i=0;i<value(s,'weapon','poison','targets')&&targets.length;i++)
+      s.sparks.push(targets.splice(Math.floor(Math.random()*targets.length),1)[0]);
+  }
+  const shoes=s.gear?.shoes;
+  if(shoes?.styleId==='crit'&&(s.shoeUses||0)<trait(shoes,'uses')){
+    const candidates=hero.filter(d=>!icons(d.face).includes('crit')&&d.die.faces.some(f=>icons(f).includes('crit')));
+    const chosen=candidates.find(d=>!d.face.icon)||candidates[0];
+    if(chosen&&chance(trait(shoes,'flipPct'))){
+      const index=chosen.die.faces.findIndex(f=>icons(f).includes('crit'));
+      Object.assign(chosen,{face:chosen.die.faces[index],index,upgraded:true});
+      s.shoeUses=(s.shoeUses||0)+1;
+      s.opening.flipped=true;
+    }
+  }
+}
+
+/** 追击按有攻的实骰计数。每投出一颗只检查一次，追击命中也能继续凑数。 */
+export function followDice(s:CombatState,base:FaceResult[],b:CombatBreakdown,roll?:Roll) {
+  const hero=base.map(d=>({...d})),w=s.gear?.weapon;
+  const need=value(s,'weapon','combo','need');
+  let hits=countDice(hero,'attack');
+  if(need){
+    const cap=trait(w,'cap');
+    while(hits>=need&&b.comboChases<cap){
+      hits-=need;b.comboChases++;
+      if(roll){
+        const d=roll(pieceDie(w,'chase'));
+        if(icons(d.face).includes('attack'))hits++;
+        hero.push({...d,bonus:'combo'});
       }
     }
-    const count=rollContext(hero).icon.crit||0;
-    if(crit.pieces>=4)s.prevMiss=count?0:(s.prevMiss||0)+1;
-    const n=Math.min(crit.limit,amount(crit,count));
-    parts.critChases=n;
-    if(n)effects.push({name:'暴击',detail:`${roll?'':'将'}追投 ${n} 枚暴伤骰`});
-    let guarantee=crit.pieces>=2;
-    if(roll)for(let i=0;i<n;i++){
-      const extra=roll(tierDie(crit));
-      if(guarantee&&!extra.face.icon&&!extra.face.extra){
-        guarantee=false;
-        hero.push({...extra,bonus:'crit',guaranteed:true,face:{icon:'critUp',color:crit.def.colorId}});
-        effects.push({name:'暴击',detail:'首枚空追骰补 1 个金色暴伤图标'});
-      }else hero.push({...extra,bonus:'crit'});
-    }
   }
+  if(countIcons(hero,'crit')){
+    b.critChases=value(s,'weapon','crit','dice');
+    if(roll)for(let i=0;i<b.critChases;i++)hero.push({...roll(pieceDie(w,'damage')),bonus:'crit'});
+  }
+  b.critUpgraded=hero.some(d=>d.upgraded);
   return hero;
 }
 
-export function enemyPips(d:Pick<FaceResult,'face'>){
-  let damage=0,guard=0;
-  for(const icon of icons(d.face)){
-    if(icon==='attack')damage++;
-    if(icon==='crit')damage+=2;
-    if(icon==='defense')guard++;
+/** 头冠只读取已确认的骰面或结算结果。超出持有上限的次数不储存，后续仍可继续得到。 */
+export function crownReward(s:CombatState,hero:FaceResult[],sealed:number,burn:number){
+  const d=s.gear?.trinket;
+  if(!d?.styleId)return 0;
+  let progress=0;
+  switch(d.styleId){
+    case 'fortune':return grantRerolls(s,countDice(hero,'star')*trait(d,'rerolls'));
+    case 'combo':progress=hero.filter(v=>v.bonus==='combo').length;break;
+    case 'counter':progress=hero.filter(v=>v.die.special==='riposte').length;break;
+    case 'crit':progress=countIcons(hero,'crit');break;
+    case 'ward':progress=countDice(hero,'defense');break;
+    case 'seal':progress=sealed;break;
+    case 'poison':progress=burn;break;
   }
-  return { damage,guard };
+  const each=trait(d,'rerollEvery');
+  if(!each)return 0;
+  const total=(s.crownCount||0)+progress;
+  s.crownCount=total%each;
+  return grantRerolls(s,Math.floor(total/each)*trait(d,'rerolls'));
 }
 
-/** 结算直接加总这些明细，避免预览或战报另算一遍。 */
-type Sources=CombatBreakdown['attack'];
-export function addSource(list:Sources,name:string,value:number){
-  if(value)list.push({name,value});
-}
-export const totalOf=(list:Sources)=>list.reduce((sum,row)=>sum+row.value,0);
-
-/** 可转攻的盾独立计数。套装盾和重投盾能挡伤，不能再转攻。 */
-export function applyStyles(s:CombatState,hero:FaceResult[],foe:FaceResult[],
-  parts:CombatBreakdown,convertible:number,effects:EffectCue[]) {
-  const {icon}=rollContext(hero);
-  const bonus=(icon.critUp||0)*(icon.crit||0);
-  if(bonus){
-    const damage=Math.min(8,bonus);
-    addSource(parts.attack,'暴伤',damage);
-    effects.push({name:'暴伤',detail:`${icon.crit} 次暴击合计加伤 ${damage}${bonus>damage?' · 已达上限':''}`});
+/** 同一次受击只计一次。盾挡与扣血都计入反击，获得的骰子只用于下一轮。 */
+export function chargeReturn(s:CombatState,damage:number){
+  const w=s.gear?.weapon,shoes=s.gear?.shoes;
+  s.hitDice=damage>0?value(s,'armor','combo','whenHit'):0;
+  s.counterDice=0;
+  const need=value(s,'weapon','counter','need');
+  if(!need||damage<need)return;
+  const base=Math.floor(damage/need)*trait(w,'dice'),cap=trait(w,'cap');
+  s.counterDice=Math.min(cap,base);
+  if(shoes?.styleId==='counter'&&s.counterDice>0&&s.counterDice<cap&&(s.shoeUses||0)<trait(shoes,'uses')){
+    s.counterDice=Math.min(cap,s.counterDice+trait(shoes,'extra'));
+    s.shoeUses=(s.shoeUses||0)+1;
   }
-  if(rank(s,'combo')?.pieces>=3&&parts.comboChases>=2){
-    addSource(parts.guard,'连击',1);
-    effects.push({name:'连击',detail:'追投至少 2 枚 · 盾 +1'});
-  }
-  if(rank(s,'crit')?.pieces>=3&&icon.crit>=2){
-    addSource(parts.guard,'暴击',2);
-    effects.push({name:'暴击',detail:'至少 2 次暴击 · 盾 +2'});
-  }
-  const fortune=rank(s,'fortune');
-  if(fortune && icon.star){
-    const n=Math.min(fortune.limit,amount(fortune,icon.star));
-    const hit=n*(n+1)/2,shield=Math.floor(n/2);
-    addSource(parts.attack,'运势',hit);
-    addSource(parts.guard,'运势',shield);
-    convertible+=shield;
-    effects.push({name:'运势',detail:`${n} 星 · 攻 +${hit} 盾 +${shield}`});
-  }
-  const avatar=rank(s,'avatar');
-  if(avatar?.pieces>=4&&parts.techniqueStar){
-    const fixed=Math.min(2,Math.floor(hero.filter(d=>d.divine).length/2));
-    if(fixed){
-      addSource(parts.attack,'神临',fixed);
-      addSource(parts.guard,'神临',fixed);
-      effects.push({name:'神临',detail:`攻 +${fixed} 盾 +${fixed}`});
-    }
-  }
-  if(avatar && icon.star && !hero.some(o=>o.divine)){
-    s.stars=(s.stars||0)+icon.star;
-    const need=avatar.def.threshold;
-    if(s.stars>=need){
-      s.divineTurns=avatar.limit;
-      s.stars=0;
-      effects.push({name:'降神',detail:`下轮起换神骰 ${avatar.limit} 回合`});
-    }else effects.push({name:'降神',detail:`积星 ${s.stars}/${need}`});
-  }
-  const ward=rank(s,'ward');
-  if(ward&&!s.wardUsed&&convertible>0){
-    const n=Math.min(ward.limit,amount(ward,convertible));
-    if(n>0){
-      parts.converted=n;
-      if(s.limitedWard)s.wardUsed=true;
-      addSource(parts.attack,'叠盾',n);
-      effects.push({name:'叠盾',detail:`${convertible} 盾转攻 +${n} · 不耗盾${s.limitedWard?' · 本场限一次':''}`});
-    }
-  }
-  const counter=rank(s,'counter');
-  if(counter&&!s.counterUsed){
-    parts.counterLimit=parts.converted?Math.min(counter.limit,Math.max(0,4-parts.converted)):counter.limit;
-  }
-  if(s.charge&&totalOf(parts.attack)>0){
-    addSource(parts.attack,'还击',s.charge);
-    effects.push({name:'还击',detail:`攻 +${s.charge}`});
-    s.charge=0;
-  }
-  const poison=rank(s,'poison');
-  if(poison&&icon.poison)s.poison=Math.min(poison.limit,(s.poison||0)+amount(poison,icon.poison));
-  const seal=rank(s,'seal');
-  if(seal && icon.seal){
-    const n=Math.min(seal.limit,amount(seal,icon.seal));
-    const rolled=foe.map(d=>({d,...enemyPips(d)})).filter(x=>x.damage||x.guard);
-    const raw=rolled.reduce((v,x)=>v+x.damage,0);
-    const shields=rolled.reduce((v,x)=>v+x.guard,0);
-    const best=rolled.sort((a,b)=>b.damage-a.damage||b.guard-a.guard).slice(0,n);
-    let atk=0,shield=0;
-    for(const x of best){x.d.sealed=true;atk+=x.damage;shield+=x.guard;}
-    const changes=[atk&&`敌攻 ${raw}→${raw-atk}`,shield&&`敌盾 ${shields}→${shields-shield}`].filter(Boolean);
-    effects.push({name:'控制',detail:best.length?`封 ${best.length} 骰 · ${changes.join(' · ')}`:'没有可封的有效骰'});
-  }
-}
-
-export function tickPoison(s:CombatState,effects:EffectCue[]){
-  if(!s.poison || s.enemyHp<=0)return;
-  const stacks=s.poison;
-  const loss=Math.min(stacks,s.enemyHp);
-  s.enemyHp-=loss;
-  s.poison--;
-  effects.push({name:'蚀伤',detail:`${stacks} 层 · 扣血 ${loss}`});
-  return {stacks,loss,hpAfter:s.enemyHp};
-}
-
-export function chargeCounter(s:CombatState,x:Impact,effects:EffectCue[],limit:number) {
-  const counter=rank(s,'counter');
-  if(!counter||!x.acted||!x.raw||x.hpAfter<=0||s.counterUsed)return;
-  const n=Math.min(limit,amount(counter,x.absorbed+x.loss));
-  if(n<=0)return;
-  if(s.limitedCounter)s.counterUsed=true;
-  s.charge=Math.max(s.charge||0,n);
-  effects.push({name:'反击',detail:`下次攻 +${s.charge}${s.limitedCounter?' · 本场限一次':''}`,note:`挡 ${x.absorbed} 失血 ${x.loss}`});
 }

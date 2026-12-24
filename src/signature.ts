@@ -9,7 +9,7 @@ export function prepareSignature(a?:SignatureDef):CombatState['signature'] {
   if (dice.length) return {name:a.name,at:a.at,period:a.period,dice,halfHp:a.halfHp};
 }
 
-/** 本轮攻防和蚀伤全部结算后调用。撤退再战会重新生成排期，不修改敌人定义。 */
+/** 本轮攻防和灼烧全部结算后调用。撤退再战会重新生成排期，不修改敌人定义。 */
 export function advanceSignature(s:CombatState) {
   const a=s.signature;
   if(!a?.halfHp||s.over||s.warningTurn!=null||s.enemyHp<=0||s.enemyHp*2>s.enemyMaxHp)return;
@@ -40,20 +40,20 @@ const alternatingCrane=(s:CombatState)=>s.foeId==='ty_foe_b21'&&s.signature?.at=
 export function signatureSchedule(s:CombatState) {
   const a=s.signature;
   if(!a)return '';
-  if(alternatingCrane(s))return `奇数回合收翅验票，偶数回合${a.name}。收翅时盾厚，蚀伤可穿盾。`;
+  if(alternatingCrane(s))return `奇数回合收翅验票，偶数回合${a.name}。收翅时盾厚，灼烧也会先抵盾。`;
   const cadence=`从第 ${a.at} 回合起，每 ${a.period} 回合出招一次。`;
   if(!a.halfHp)return cadence;
   if(s.warningTurn!=null)return `第 ${s.warningTurn} 回合伏身，仍会还手。`+cadence;
   return cadence+`首次降到 ${Math.floor(s.enemyMaxHp/2)} 血或以下时，下一回合改为伏身，仍会还手。再下一回合出招，之后每 ${a.halfHp.period} 回合一次。`;
 }
 
-type Threat={power:number; enemyShield:number; incoming:number; playerShield:number; poison?:number};
+type Threat={power:number; enemyShield:number; incoming:number; playerShield:number};
 /** 未投骰时不提前泄露实骰，选骰阶段使用当下攻盾，重投后重新读取。 */
 export function signatureHint(s:CombatState,pre?:Threat) {
   const a=s.signature;
   if(!a||s.over)return '';
   const next=signatureTurn(s);
-  const left=pre?s.enemyHp-Math.max(0,pre.power-pre.enemyShield)-(pre.poison||0):s.enemyHp;
+  const left=pre?s.enemyHp-Math.max(0,pre.power-pre.enemyShield):s.enemyHp;
   const lethal=left<=0&&!combatCosts(s.retreatDamage).fight.fatal;
   if(isWarningTurn(s))return lethal?'伏身中 · 可击倒，敌方不会还手':`伏身中 · 本轮仍会还手，下轮${a.name}`;
   if(a.halfHp&&s.warningTurn==null&&pre&&left>0&&left*2<=s.enemyMaxHp)

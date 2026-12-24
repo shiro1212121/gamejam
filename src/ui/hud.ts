@@ -9,7 +9,7 @@ import { qualityName } from '../data/chestRules';
 import { chestRetries } from '../chestRoll';
 import { isPlayerOffscreen, isTraveling } from '../render';
 import { $, actionPrice, artImg, bagMeter, esc, itemIcon } from './shared';
-import { isRolling, resourceFace, settled } from './dice';
+import { actionDie, isRolling, resourceFace, settled } from './dice';
 import type { BoardLootItem, BoardTile } from '../types';
 
 function vital(kind:'hp'|'mana',v:number,max:number){
@@ -50,10 +50,10 @@ function renderMapActions(t:BoardTile, mp:number, busy:boolean){
   }else if(busy)clearShortage();
   const action=mp>0&&canRoll?'补投':'移动';
   const moveLabel=canRoll?`<b>${action} <kbd>空格</kbd></b><small>${actionPrice(BASE.manaCostMove)}</small>`:'<b>移动</b>';
-  move.innerHTML=searching?'':`${artImg('dice/jade-move')}<span>${moveLabel}</span>`;
+  move.innerHTML=searching?'':`${actionDie('move')}<span>${moveLabel}</span>`;
   const retries=searching?chestRetries():0;
   const retryTag=retries?`<span class="retry-count">翻找 ${retries} 次</span>`:'';
-  search.innerHTML=searching?`${artImg('dice/jade-search')}<span><b>搜集 <kbd>F</kbd></b><small>${actionPrice(BASE.manaCostSearch)}${retryTag}</small></span>`:'';
+  search.innerHTML=searching?`${actionDie('search')}<span><b>搜集 <kbd>F</kbd></b><small>${actionPrice(BASE.manaCostSearch)}${retryTag}</small></span>`:'';
   $('switch-label').textContent=searching?'切换为'+action:'切换为搜集';
   return searching;
 }
@@ -154,6 +154,6 @@ export function renderDice(){
   if(!r.active||!roll||roll.type!=='search'||isRolling()||isTraveling()){tray.innerHTML='';return;}
   if(last===roll)return;last=roll;
   const text=roll.quality?`命中 ${roll.total}/${roll.dice.length} · ${qualityName(roll.quality)}`:`探查 +${roll.total}`;
-  tray.innerHTML=`<span>${text}</span>${roll.dice.map(d=>settled(resourceFace(d))).join('')}`;
+  tray.innerHTML=`<span>${text}</span>${roll.dice.map(d=>settled(resourceFace(d),false,d.color)).join('')}`;
   window.clearTimeout(timeout);timeout=window.setTimeout(()=>tray.innerHTML='',2300);
 }

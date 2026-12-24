@@ -1,5 +1,5 @@
 /* 共用六面骰。骰体的任何祖先都不设 filter。 */
-.settled,.roll-die{display:inline-grid;position:relative;place-items:center;vertical-align:middle;flex:none;width:var(--die,40px);height:var(--die,40px);--surface:#318c63;--shine:#8ed6a1}
+.settled,.roll-die{display:inline-grid;position:relative;place-items:center;vertical-align:middle;flex:none;width:var(--die,40px);height:var(--die,40px);--surface:#fff3dc;--shine:#fffaf0;--mark:#382841}
 .verm{--surface:#b13b41;--shine:#f58774}
 .settled>.piece{width:115%;height:115%;max-width:none;object-fit:contain;position:absolute;left:-7%;top:-7%}
 .die-tint{position:absolute;right:0;bottom:0;border-radius:50%;background:var(--tint);width:31%;aspect-ratio:1;border:1.5px solid var(--paper);box-shadow:0 0 0 1px var(--ink)}
@@ -13,14 +13,16 @@
 }
 .drawn-face{width:85%;height:85%;transform:rotate(10deg);box-shadow:inset 0 2px 0 var(--shine),3px 3px var(--ink),0 0 0 2px var(--paper)}
 .face-design,.d3-face img,.drawn-face img{width:100%;height:100%;display:block;object-fit:contain}
-/* 移动骰的旋转侧面、落面、绕行和装备预览使用同一个空面标记。 */
-:is(.move-faces,.escape-dice) .empty-face svg{display:none}
-:is(.move-faces,.escape-dice) :is(.d3-face.empty-face,.empty-face .drawn-face){
-  --surface:#658d7d;--shine:#9bbda6
-}
-:is(.move-faces,.escape-dice) :is(.d3-face.empty-face,.empty-face .drawn-face)::after{
-  content:"空";font:900 calc(var(--die,40px) * .5)/1 var(--display);color:#fff9da
-}
+/* 侧面、终面和行囊共用同一套品质外壳。 */
+.quality-die .drawn-face,.quality-die .d3-face {color:var(--mark)}
+.quality-die .drawn-face{position:relative;transform:rotate(7deg);background-size:84% 84%;background-position:center;background-repeat:no-repeat}
+.face-pair{width:95%;height:95%;display:block;position:relative}
+.face-pair .face-design,.face-pair img{position:absolute;width:76%;height:76%;top:-5%;left:-9%}
+.face-pair :nth-child(2){inset:auto -9% -5% auto}
+.blank-glyph{display:grid;place-items:center;font:900 calc(var(--die,40px)*.5)/1 var(--display);opacity:.82}
+.face-value,.flame-count{position:absolute;right:-8%;bottom:-10%;font:900 clamp(9px,calc(var(--die,40px)*.32),20px)/1 var(--body,sans-serif);display:flex;align-items:center;background:#342440;color:#ffedbc;border-radius:.35em;padding:.14em .23em}
+.flame-count{color:white;border:1.5px solid var(--ink);bottom:-6%;background:#c43822}
+.flame-count .face-design{height:1.1em;width:1.1em;color:#ffe074}
 #roll-layer{position:fixed;inset:0;z-index:40;display:none;cursor:pointer;touch-action:manipulation}
 #roll-layer.active{display:grid;place-items:center}
 .roll-stage{display:grid;justify-items:center;gap:12px;transform:translateY(4%);pointer-events:none}
@@ -80,6 +82,6 @@
 .double-face svg{transform:scale(1.36)}
 .die-result{display:inline-grid;position:relative;place-items:center;flex:none}
 .die-result>b{position:absolute;top:-12%;right:-13%;padding:.1em;border:1.5px solid var(--ink);border-radius:32%;color:var(--ink);background:var(--gold);font:900 clamp(9px,calc(var(--die)*.37),16px)/1 var(--body,sans-serif)}
-.die-result.divine{border-radius:32%;box-shadow:0 0 .35em #8c47dd;background:#e6cbff}
+.die-result.divine{border-radius:32%;box-shadow:0 0 .35em #f7aa31;background:#ffe9a5}
 .die-result.sealed>b{background:#463549;color:#ffefca;top:36%;right:15%;width:85%;text-align:center;transform:rotate(-20deg);border-color:#e1bca3}
 .die-result.sealed>.settled,.battle[data-phase=brace] .sealed .settled{filter:grayscale(.9);opacity:.58}

@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect fill='%23993929' x='1' y='1' width='34' height='34' rx='8'/%3E%3Ccircle fill='%23fadd96' cx='18' cy='18' r='9'/%3E%3C/svg%3E">
+<title>桃源斗法 · 装备与心法</title><style>
+:root{--ink:#222e3c;--mut:#5e6567;--line:#dfd7c6;--cream:#fffdf7;--dark:#20333e;--accent:#9a382c;--pale:#fff0e4;--tea:#036151}
+*{box-sizing:border-box}body{margin:0;background:#f4f0e6;color:var(--ink);font:15px/1.65 "Microsoft YaHei UI","PingFang SC",sans-serif;font-variant-numeric:tabular-nums;border-top:5px solid var(--accent)}
+main{width:min(1280px,96%);margin:auto;padding:25px 10px 40px}p,h1,h2,h3{margin:0}
+h1,h2,.brush{font-family:STKaiti,KaiTi,"Songti SC",serif}h1{font-size:clamp(31px,4vw,42px);line-height:1.22;letter-spacing:2px}h2{font-size:25px}h3{font-size:16px}
+a{color:var(--tea);text-underline-offset:4px}button,select{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--cream);border-radius:9px;font-weight:600;padding:6px 13px}
+button:hover{border-color:var(--accent);box-shadow:0 1px 4px #47381214}button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #b06220;outline-offset:3px}
+[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
+small,.muted,footer{font-size:13px;color:var(--mut)}.kicker{color:var(--accent);font-size:13px;font-weight:bold;letter-spacing:2px;margin-bottom:6px}
+header,.spread{display:flex;justify-content:space-between;align-items:center;gap:12px}
+header{margin-bottom:21px}header .links{display:flex;gap:17px;flex-wrap:wrap;font-size:14px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}nav section{padding:9px 12px 12px;background:var(--cream);border:1px solid var(--line);border-top:3px solid var(--tone);border-radius:13px}
+nav h3{font-size:13px;color:var(--tone);display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+nav h3 small{font-weight:400;font-size:12px}nav .pair{display:flex;gap:8px}nav button{width:50%;font-size:17px;line-height:1.3;padding:8px 3px}nav button[aria-pressed=true]{background:var(--tone);border-color:var(--tone)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}.column{display:grid;gap:14px;min-width:0}
+article,aside,details{background:var(--cream);border:1px solid var(--line);border-radius:15px;padding:18px 21px;min-width:0}
+.intro{font-size:14px;color:#43505a;margin:4px 0 13px}.tone{color:var(--accent)}.options{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.options+ .options{margin-top:8px}
+.options button{padding:6px 12px;font-size:14px}.options .label{min-width:45px;margin-right:5px;font-size:14px;font-weight:bold}
+#quality button::before{content:'';width:11px;height:11px;display:inline-block;vertical-align:0;border-radius:50%;margin-right:7px;background:var(--quality);box-shadow:0 0 0 1px #26333c48}
+#quality button[aria-pressed=true]{background:var(--dark);border-color:var(--dark)}
+#equipment{margin-top:14px;border-top:1px solid var(--line)}.tile{display:grid;grid-template-columns:minmax(166px,30%) 1fr;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #e9e3d6}
+.name{font-weight:700;font-size:16px}.name small{display:block;font-weight:500}.pips{display:flex;flex-wrap:wrap;gap:6px}
+.die{display:grid;grid-template-columns:58px repeat(6,minmax(30px,43px)) 35px;align-items:center;gap:4px;width:100%}
+.die b{font-size:13px;font-weight:600;color:#47535a}.die>i{text-align:center;border:1px solid color-mix(in srgb,var(--accent) 27%,white);color:var(--accent);background:var(--pale);border-radius:7px;font-weight:700;font-size:14px;line-height:33px;font-style:normal}
+.die>i.empty{border-color:#e8e0d3;color:#827d76;background:#f4f0e9;font-weight:400}
+.die>i.plain{background:#f1f4f7;border:1px dashed #8894a2;color:#354557}.die>i.resource{color:#006251;background:#ebf4e6;border-color:#c8dccb}
+.die>span{font-size:14px;text-align:right;color:#485763;font-weight:700}
+#explanation{margin-top:10px}.legend{font-size:12px;line-height:1.75;color:var(--mut);margin-top:9px}.tag{color:var(--accent);font-weight:700}
+aside>p,article>p,.note{font-size:14px}.art{background:var(--pale);border-radius:10px;padding:12px;margin-top:14px}
+.art p{font-size:14px;margin-top:4px}.art h3{color:var(--accent);font-size:18px}.cap{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;margin:12px 0 6px;font-size:14px}
+.cap tr:first-child{background:#f4f1e9}.cap th:first-child{width:79px;text-align:left}.cap td,.cap th{padding:6px 1px;border-bottom:1px solid #e8dfd1}.cap tr:last-child{color:var(--accent);font-weight:700}
+#more{margin-top:14px}p.set{margin:9px 0;font-size:14px}p.set b{color:var(--accent);margin-right:6px}
+.special{margin-top:12px}.special h3{font-size:14px;margin-bottom:6px}.aside-note{font-size:13px;color:var(--mut);margin-top:10px}
+#rare .pips{margin:8px 0}#rare p{margin:6px 0}.foot{margin-top:16px;display:grid;gap:12px}
+details{padding:14px 20px}summary{cursor:pointer;font-weight:bold;color:var(--tea);font-size:16px}details p{margin-top:9px;font-size:14px}details p strong{color:var(--accent)}
+.wrap{overflow:auto}table.list{border-collapse:collapse;width:100%;margin-top:12px;font-size:14px;text-align:left}
+.list td,.list th{padding:8px 12px;border-bottom:1px solid #e6dfd2}table.list th{background:#f3eee4;white-space:nowrap}.list td:first-child,.list td:nth-child(2){white-space:nowrap}
+footer{margin-top:16px}footer a{white-space:nowrap}
+@media(max-width:1030px){.grid{grid-template-columns:minmax(0,1fr) 299px}article,aside{padding:14px}.die{grid-template-columns:48px repeat(6,minmax(28px,41px)) 25px;gap:3px}.die>i{font-size:13px}.tile{grid-template-columns:142px 1fr}.name{font-size:15px}.die b{font-size:12px}}
+@media(max-width:865px){.grid{grid-template-columns:minmax(0,1fr)}header{align-items:flex-start;flex-direction:column;margin-bottom:16px}.tile{grid-template-columns:30% 1fr}nav section{padding:7px}nav button{font-size:15px}.die{grid-template-columns:55px repeat(6,minmax(28px,44px)) 27px}.die>i{font-size:14px}nav .pair{gap:5px}}
+@media(max-width:625px){main{padding:15px 3px 25px}nav{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}header .links{font-size:13px;gap:12px}.kicker{font-size:12px}article,aside,details{padding:12px}.grid,.column{gap:10px}.spread{gap:6px}.spread small{font-size:12px}h2{font-size:22px}.options .label{min-width:29px;margin-right:1px}.options{gap:4px}.options button{padding:5px 9px;font-size:13px}#quality button{padding:5px 6px}#quality button::before{width:9px;height:9px;margin-right:4px}.tile{grid-template-columns:1fr;gap:7px}.name{display:flex;align-items:center;justify-content:space-between;gap:5px}.name small{font-size:12px}.die{grid-template-columns:49px repeat(6,minmax(23px,44px)) 23px}.die>i{line-height:31px;font-size:13px}.die>span{font-size:12px}.list td,.list th{padding:7px 9px}table.list{min-width:565px}}
+@media(max-width:365px){.die{grid-template-columns:44px repeat(6,minmax(21px,39px)) 19px;gap:2px}.die>i{font-size:12px}.options .label{font-size:12px}#quality button{padding:4px 5px}#quality button::before{display:none}}
+@media print{body{background:#fff}header .links,nav,#quality{display:none}article,aside{break-inside:avoid}}
+#preview:not(:empty){font-size:13px;line-height:1.5;margin-top:8px;padding:7px 10px;border-left:3px solid #ac5825;color:#79360d;background:#fff0d9}#where .list td{white-space:normal}
+#balance{margin:28px 0 10px;padding:22px 24px;border:1px solid #ddcfbb;border-top:5px solid #116856;border-radius:14px;background:var(--cream);scroll-margin-top:14px}
+#balance>.spread{flex-wrap:wrap;margin-bottom:6px}#balance a{white-space:nowrap;font-size:14px}
+#balance h2{font-size:28px}#balance .context{font-size:14px;max-width:72em;margin:6px 0 11px}
+#balance .tabs{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:8px}
+#balance .tabs span{font-size:14px;color:#44565c;margin-right:10px}#balance button{border-radius:7px;padding:5px 13px;font-size:14px}
+#balance button[aria-pressed=true]{border-color:#114635;background:#115946}
+#balance .case{display:grid;grid-template-columns:65px 1fr 1fr 92px 2.7fr;gap:14px;align-items:center;border-bottom:1px solid #e2ded3;padding:11px 4px;line-height:1.5;font-size:14px}
+#balance .key{display:flex;gap:18px;font-size:13px;margin:12px 0 0;padding:7px 10px;background:#f3f0e6;border-radius:6px}
+#balance .key b:before{content:"";display:inline-block;height:10px;width:10px;margin-right:5px;border-radius:50%;background:#79899c}#balance .key b:nth-child(2):before{background:#117260}
+#balance .meter{background:#ecebe5;height:6px;border-radius:5px;display:block;overflow:hidden;margin-top:4px}
+#balance .meter span{display:block;height:100%;background:#79899c;border-radius:4px}
+#balance .after .meter span{background:#117260}#balance .after b,#balance .plus{color:#096151}
+#balance .advice{color:#405254;font-size:14px}#balance #notes{padding-top:10px;font-size:13px;line-height:1.8}
+#balance .case>strong{font-size:16px}#balance #insight{padding:11px 14px 12px;border-radius:8px;background:#eef5eb;font-size:14px;color:#174d40;line-height:1.6;margin-top:15px}
+#balance .diff{white-space:nowrap;font-weight:600;font-size:13px}
+@media(max-width:940px){#balance{padding:14px 16px}#balance .case{grid-template-columns:60px 1fr 1fr 92px;gap:7px 16px}#balance .advice{grid-column:1/-1;font-size:13px}}
+@media(max-width:625px){#balance{padding:12px}#balance .case{grid-template-columns:42px 1fr 1fr 65px;gap:5px 10px;padding:12px 1px}#balance .diff{font-size:12px}#balance .key{gap:10px;font-size:12px;padding:7px 5px}
+#balance h2{font-size:23px}#balance .tabs span{display:none}#balance .tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}#balance #scenarios{grid-template-columns:repeat(3,1fr)}#balance .tabs button{font-size:13px;padding:6px 0}#balance .case>strong{font-size:15px}#balance .case .diff small{display:none}}
+</style></head>
+<body><main>
+<header><div><p class="kicker">桃源斗法　/　现行配置</p><h1>八流派装备与心法</h1></div>
+<div class="links"><a href="#allarts" id="gotoarts">全部心法</a><a href="#rules" id="gotorules">品质规则</a><a href="#balance" id="gotobalance">平衡试算</a><a href="装备与心法清单.md" download>下载完整清单</a></div>
+</header>
+<nav id="nav" aria-label="选择流派"></nav>
+<div class="grid">
+<div class="column">
+<article>
+<div class="spread"><h2 id="school"></h2><small id="styleMeta"></small></div>
+<p id="intro" class="intro"></p>
+<div class="options" id="grade" role="group" aria-label="装备阶数"></div>
+<div class="options" id="quality" role="group" aria-label="开箱品质"></div>
+<div aria-live="polite" id="equipment"></div>
+<p id="preview" role="status"></p>
+<div id="special"></div>
+<div id="explanation" class="muted"></div>
+<p class="legend">每枚骰均有 6 面，同一格的图标一起生效。暴为 2 攻，伤为暴伤。虚线框是无色面，不能凑金面或蓝面。相同的骰子合并标注数量。</p>
+</article>
+<article id="rare"></article>
+</div>
+<div class="column">
+<aside id="effects" aria-live="polite"></aside>
+<aside><h3>修行里的心法等级</h3><p class="aside-note">每门心法只需领悟一次。修行提高装配数量，不会强化同一门心法。</p><div id="levels"></div></aside>
+</div>
+</div>
+<section class="foot">
+<details id="allarts"><summary>八门心法与领悟地点</summary><p id="learn"></p><div class="wrap" id="heartlist"></div></details>
+<details id="rules"><summary>装备阶数、品质、骰面颜色与地图来源</summary><div class="wrap" id="gradelist"></div><div id="qualityinfo"></div><div id="where"></div></details>
+<details id="allgear"><summary>同门四阶装备一览</summary><div class="wrap" id="gearlist"></div></details>
+<details id="allbags"><summary>通用背包与额外骰子</summary><p>这五件直接替换行囊尺寸，不计入同门件数。储物戒未标阶，开箱地区筛选按一阶处理。</p><div class="wrap" id="baglist"></div></details>
+</section>
+<section id="balance" aria-label="平衡试算">
+<div class="spread"><h2>平衡试算 · 尚未改动游戏</h2><a href="平衡试算与建议.md" download>下载分析与改动明细</a></div>
+<p class="context">同一场景对照现有装备和建议方案。两边使用相同的随机序列，点击下面的关主和穿戴条件对比胜率。</p>
+<div class="tabs" id="stages" role="group" aria-label="选择对战关主"></div>
+<div class="tabs" id="scenarios" role="group" aria-label="选择测试方式"></div>
+<div class="key"><b>现行</b><b>试算</b><span>差值按百分点计算</span></div>
+<div id="charts" aria-live="polite"></div><p id="insight"></p><p class="muted" id="notes"></p>
+</section>
+<footer>2026 年 12 月 23 日　·　默认桃源地图 b235a64　·　128 件常规流派装备，8 件流派奇遇装备。表中沿用游戏现有物品名。
+<a href="../八流派强度评估-b235a64/index.html">查看现行强度评估</a></footer>
+</main>
+<script type="application/json" id="data">
+{"styles":[{"id":"combo","name":"连击","category":"直伤","weapon":"仙剑","color":"劫雷","desc":"每 2 个金攻面追投 1 枚，追投也能凑对。2 件未追投时可留 1 面到下轮。3 件追投至少 2 枚得 1 盾。4 件第 2 轮补 1 枚一阶攻骰，基础骰达 4 枚后每 3 轮再补。","caps":[[1,2],[2,3],[3,4],[4,8]],"sets":[{"g":1,"items":[{"id":"ty_combo_weapon1","name":"竹节快板","slot":"weapon","styleId":"combo","grade":1,"variants":[{"d":["ty_combo_atk1"],"save":0},
+{"d":["@箱2_ty_combo_atk1+1"],"save":0},
+{"d":["@箱3_ty_combo_atk1+2"],"save":0},
+{"d":["@箱4_ty_combo_atk1+3"],"save":0},
+{"d":["@箱5_ty_combo_atk1+4"],"save":0},
+{"d":["@箱6_ty_combo_atk1+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_combo_armor1","name":"吵醒邻居衫","slot":"armor","styleId":"combo","grade":1,"variants":[{"d":["ty_combo_def1"],"save":0},
+{"d":["@箱2_ty_combo_def1+1"],"save":0},
+{"d":["@箱3_ty_combo_def1+2"],"save":0},
+{"d":["@箱4_ty_combo_def1+3"],"save":0},
+{"d":["@箱5_ty_combo_def1+4"],"save":0},
+{"d":["@箱6_ty_combo_def1+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_combo_shoes1","name":"左脚先走","slot":"shoes","styleId":"combo","grade":1,"variants":[{"d":["ty_stride1"],"save":0},
+{"d":["ty_stride1"],"save":2},
+{"d":["ty_stride1"],"save":4},
+{"d":["ty_stride1"],"save":6},
+{"d":["ty_stride1"],"save":8},
+{"d":["ty_stride1"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_combo_trinket1","name":"节拍桃核","slot":"trinket","styleId":"combo","grade":1,"variants":[{"d":["ty_seek1"],"save":0},
+{"d":["ty_seek1"],"save":2},
+{"d":["ty_seek1"],"save":4},
+{"d":["ty_seek1"],"save":6},
+{"d":["ty_seek1"],"save":8},
+{"d":["ty_seek1"],"save":10}],"event":"","size":"","retry":0}],"special":["ty_combo_bonus1"]},
+{"g":2,"items":[{"id":"ty_combo_weapon2","name":"念咒拍子","slot":"weapon","styleId":"combo","grade":2,"variants":[{"d":["ty_combo_atk2","ty_combo_atk2"],"save":0},
+{"d":["@箱2_ty_combo_atk2+1","ty_combo_atk2"],"save":0},
+{"d":["@箱3_ty_combo_atk2+2","ty_combo_atk2"],"save":0},
+{"d":["@箱4_ty_combo_atk2+3","ty_combo_atk2"],"save":0},
+{"d":["@箱5_ty_combo_atk2+4","ty_combo_atk2"],"save":0},
+{"d":["@箱6_ty_combo_atk2+5","ty_combo_atk2"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_combo_armor2","name":"赶场戏袍","slot":"armor","styleId":"combo","grade":2,"variants":[{"d":["ty_combo_def2"],"save":0},
+{"d":["@箱2_ty_combo_def2+1"],"save":0},
+{"d":["@箱3_ty_combo_def2+2"],"save":0},
+{"d":["@箱4_ty_combo_def2+3"],"save":0},
+{"d":["@箱5_ty_combo_def2+4"],"save":0},
+{"d":["@箱6_ty_combo_def2+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_combo_shoes2","name":"两头忙靴","slot":"shoes","styleId":"combo","grade":2,"variants":[{"d":["ty_stride2"],"save":0},
+{"d":["ty_stride2"],"save":2},
+{"d":["ty_stride2"],"save":4},
+{"d":["ty_stride2"],"save":6},
+{"d":["ty_stride2"],"save":8},
+{"d":["ty_stride2"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_combo_trinket2","name":"点卯赶鸭铜哨","slot":"trinket","styleId":"combo","grade":2,"variants":[{"d":["ty_seek2"],"save":0},
+{"d":["ty_seek2"],"save":2},
+{"d":["ty_seek2"],"save":4},
+{"d":["ty_seek2"],"save":6},
+{"d":["ty_seek2"],"save":8},
+{"d":["ty_seek2"],"save":10}],"event":"","size":"","retry":0}],"special":["ty_combo_bonus2"]},
+{"g":3,"items":[{"id":"ty_combo_weapon3","name":"八臂拨浪鼓","slot":"weapon","styleId":"combo","grade":3,"variants":[{"d":["ty_combo_atk3","ty_combo_atk3"],"save":0},
+{"d":["@箱2_ty_combo_atk3+1","ty_combo_atk3"],"save":0},
+{"d":["@箱3_ty_combo_atk3+2","ty_combo_atk3"],"save":0},
+{"d":["@箱4_ty_combo_atk3+3","ty_combo_atk3"],"save":0},
+{"d":["@箱5_ty_combo_atk3+4","ty_combo_atk3"],"save":0},
+{"d":["@箱6_ty_combo_atk3+5","ty_combo_atk3"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_combo_armor3","name":"锣鼓软甲","slot":"armor","styleId":"combo","grade":3,"variants":[{"d":["ty_combo_def3","ty_combo_def3"],"save":0},
+{"d":["@箱2_ty_combo_def3+1","ty_combo_def3"],"save":0},
+{"d":["@箱3_ty_combo_def3+2","ty_combo_def3"],"save":0},
+{"d":["@箱4_ty_combo_def3+3","ty_combo_def3"],"save":0},
+{"d":["@箱5_ty_combo_def3+4","ty_combo_def3"],"save":0},
+{"d":["@箱6_ty_combo_def3+5","ty_combo_def3"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_combo_shoes3","name":"追风木屐","slot":"shoes","styleId":"combo","grade":3,"variants":[{"d":["ty_stride3"],"save":0},
+{"d":["ty_stride3"],"save":2},
+{"d":["ty_stride3"],"save":4},
+{"d":["ty_stride3"],"save":6},
+{"d":["ty_stride3"],"save":8},
+{"d":["ty_stride3"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_combo_trinket3","name":"连环铃","slot":"trinket","styleId":"combo","grade":3,"variants":[{"d":["ty_seek3"],"save":0},
+{"d":["ty_seek3"],"save":2},
+{"d":["ty_seek3"],"save":4},
+{"d":["ty_seek3"],"save":6},
+{"d":["ty_seek3"],"save":8},
+{"d":["ty_seek3"],"save":10}],"event":"","size":"","retry":0}],"special":["ty_combo_bonus3"]},
+{"g":4,"items":[{"id":"ty_combo_weapon4","name":"雷公点名册","slot":"weapon","styleId":"combo","grade":4,"variants":[{"d":["ty_combo_atk4","ty_combo_atk4","ty_combo_atk4"],"save":0},
+{"d":["@箱2_ty_combo_atk4+1","ty_combo_atk4","ty_combo_atk4"],"save":0},
+{"d":["@箱3_ty_combo_atk4+2","ty_combo_atk4","ty_combo_atk4"],"save":0},
+{"d":["@箱4_ty_combo_atk4+3","ty_combo_atk4","ty_combo_atk4"],"save":0},
+{"d":["@箱5_ty_combo_atk4+4","ty_combo_atk4","ty_combo_atk4"],"save":0},
+{"d":["@箱6_ty_combo_atk4+5","ty_combo_atk4","ty_combo_atk4"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_combo_armor4","name":"万响春雷衣","slot":"armor","styleId":"combo","grade":4,"variants":[{"d":["ty_combo_def4","ty_combo_def4"],"save":0},
+{"d":["@箱2_ty_combo_def4+1","ty_combo_def4"],"save":0},
+{"d":["@箱3_ty_combo_def4+2","ty_combo_def4"],"save":0},
+{"d":["@箱4_ty_combo_def4+3","ty_combo_def4"],"save":0},
+{"d":["@箱5_ty_combo_def4+4","ty_combo_def4"],"save":0},
+{"d":["@箱6_ty_combo_def4+4","@箱6_ty_combo_def4+1"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_combo_shoes4","name":"一步九拍","slot":"shoes","styleId":"combo","grade":4,"variants":[{"d":["ty_stride4"],"save":0},
+{"d":["ty_stride4"],"save":2},
+{"d":["ty_stride4"],"save":4},
+{"d":["ty_stride4"],"save":6},
+{"d":["ty_stride4"],"save":8},
+{"d":["ty_stride4"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_combo_trinket4","name":"一炷香的鼓点","slot":"trinket","styleId":"combo","grade":4,"variants":[{"d":["ty_seek4"],"save":0},
+{"d":["ty_seek4"],"save":2},
+{"d":["ty_seek4"],"save":4},
+{"d":["ty_seek4"],"save":6},
+{"d":["ty_seek4"],"save":8},
+{"d":["ty_seek4"],"save":10}],"event":"","size":"","retry":0}],"special":["ty_combo_bonus4"]}],"event":{"id":"ty_story_bento","name":"追面长筷","slot":"weapon","styleId":"combo","grade":4,"variants":[{"d":["ty_combo_atk4","ty_combo_atk4","ty_combo_atk4","ty_seek2"],"save":0}],"event":"下单的是谁","size":"","retry":0},"art":{"name":"雷公借一手","desc":"至少 2 个金面时加 1 盾。金色防御面也算。","area":"云桥","drops":[{"name":"验票仙鹤","pc":75,"ring":"云桥"},
+{"name":"查伞鼠","pc":45,"ring":"云桥"}]},"unit":"每轮追投骰数","base":"每 2 个金色攻击面追投 1 枚连击骰。双攻只算 1 个面，追骰上的金攻可以继续凑对。","extra":["本轮没追投且恰有 1 个新金攻面时，留到下轮配对。","单轮追投至少 2 枚时加 1 盾。","第 2 轮加 1 枚一阶连击攻骰。基础骰至少 4 枚时，第 5、8、11…轮也加。"],"note":"留金只用来配对，不重复造成伤害或触发心法。","special":["连击追骰"],"tips":["本轮没追投且恰有 1 个新金攻面时，留到下轮配对。","单轮追投至少 2 枚时加 1 盾。","第 2 轮加 1 枚一阶连击攻骰。基础骰至少 4 枚时，第 5、8、11…轮也加。"],"eventNote":"保留 3 枚四阶连击攻骰，另加 1 枚二阶搜集骰。"},
+{"id":"crit","name":"暴击","category":"直伤","weapon":"仙剑","color":"劫雷","desc":"每个暴击追投暴伤骰。暴击数乘暴伤数，额外最多 8 攻。2 件每轮首枚空追骰补 1 暴伤。3 件双暴得 2 盾。4 件连续 2 轮未暴击，下轮首个普通剑变暴击，基础骰达 4 枚只需等 1 轮。","caps":[[1,2],[2,3],[3,4],[4,8]],"sets":[{"g":1,"items":[{"id":"ty_crit_weapon1","name":"拍蒜锤","slot":"weapon","styleId":"crit","grade":1,"variants":[{"d":["ty_crit_atk1"],"save":0},
+{"d":["@箱2_ty_crit_atk1+1"],"save":0},
+{"d":["@箱3_ty_crit_atk1+2"],"save":0},
+{"d":["@箱4_ty_crit_atk1+3"],"save":0},
+{"d":["@箱5_ty_crit_atk1+4"],"save":0},
+{"d":["@箱6_ty_crit_atk1+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_crit_armor1","name":"锅盖坎肩","slot":"armor","styleId":"crit","grade":1,"variants":[{"d":["ty_crit_def1"],"save":0},
+{"d":["@箱2_ty_crit_def1+1"],"save":0},
+{"d":["@箱3_ty_crit_def1+2"],"save":0},
+{"d":["@箱4_ty_crit_def1+3"],"save":0},
+{"d":["@箱5_ty_crit_def1+4"],"save":0},
+{"d":["@箱6_ty_crit_def1+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_crit_shoes1","name":"钉掌布鞋","slot":"shoes","styleId":"crit","grade":1,"variants":[{"d":["ty_stride1"],"save":0},
+{"d":["ty_stride1"],"save":2},
+{"d":["ty_stride1"],"save":4},
+{"d":["ty_stride1"],"save":6},
+{"d":["ty_stride1"],"save":8},
+{"d":["ty_stride1"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_crit_trinket1","name":"碎核桃钳","slot":"trinket","styleId":"crit","grade":1,"variants":[{"d":["ty_seek1"],"save":0},
+{"d":["ty_seek1"],"save":2},
+{"d":["ty_seek1"],"save":4},
+{"d":["ty_seek1"],"save":6},
+{"d":["ty_seek1"],"save":8},
+{"d":["ty_seek1"],"save":10}],"event":"","size":"","retry":0}],"special":["ty_crit_bonus1"]},
+{"g":2,"items":[{"id":"ty_crit_weapon2","name":"打糕杵","slot":"weapon","styleId":"crit","grade":2,"variants":[{"d":["ty_crit_atk2","ty_crit_atk2"],"save":0},
+{"d":["@箱2_ty_crit_atk2+1","ty_crit_atk2"],"save":0},
+{"d":["@箱3_ty_crit_atk2+2","ty_crit_atk2"],"save":0},
+{"d":["@箱4_ty_crit_atk2+3","ty_crit_atk2"],"save":0},
+{"d":["@箱5_ty_crit_atk2+4","ty_crit_atk2"],"save":0},
+{"d":["@箱6_ty_crit_atk2+5","ty_crit_atk2"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_crit_armor2","name":"拍案大褂","slot":"armor","styleId":"crit","grade":2,"variants":[{"d":["ty_crit_def2"],"save":0},
+{"d":["@箱2_ty_crit_def2+1"],"save":0},
+{"d":["@箱3_ty_crit_def2+2"],"save":0},
+{"d":["@箱4_ty_crit_def2+3"],"save":0},
+{"d":["@箱5_ty_crit_def2+4"],"save":0},
+{"d":["@箱6_ty_crit_def2+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_crit_shoes2","name":"寺前石靴","slot":"shoes","styleId":"crit","grade":2,"variants":[{"d":["ty_stride2"],"save":0},
+{"d":["ty_stride2"],"save":2},
+{"d":["ty_stride2"],"save":4},
+{"d":["ty_stride2"],"save":6},
+{"d":["ty_stride2"],"save":8},
+{"d":["ty_stride2"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_crit_trinket2","name":"午时惊铃","slot":"trinket","styleId":"crit","grade":2,"variants":[{"d":["ty_seek2"],"save":0},
+{"d":["ty_seek2"],"save":2},
+{"d":["ty_seek2"],"save":4},
+{"d":["ty_seek2"],"save":6},
+{"d":["ty_seek2"],"save":8},
+{"d":["ty_seek2"],"save":10}],"event":"","size":"","retry":0}],"special":["ty_crit_bonus2"]},
+{"g":3,"items":[{"id":"ty_crit_weapon3","name":"天鼓一锤醒木","slot":"weapon","styleId":"crit","grade":3,"variants":[{"d":["ty_crit_atk3","ty_crit_atk3"],"save":0},
+{"d":["@箱2_ty_crit_atk3+1","ty_crit_atk3"],"save":0},
+{"d":["@箱3_ty_crit_atk3+2","ty_crit_atk3"],"save":0},
+{"d":["@箱4_ty_crit_atk3+3","ty_crit_atk3"],"save":0},
+{"d":["@箱5_ty_crit_atk3+4","ty_crit_atk3"],"save":0},
+{"d":["@箱6_ty_crit_atk3+5","ty_crit_atk3"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_crit_armor3","name":"裂石金缕衣","slot":"armor","styleId":"crit","grade":3,"variants":[{"d":["ty_crit_def3","ty_crit_def3"],"save":0},
+{"d":["@箱2_ty_crit_def3+1","ty_crit_def3"],"save":0},
+{"d":["@箱3_ty_crit_def3+2","ty_crit_def3"],"save":0},
+{"d":["@箱4_ty_crit_def3+3","ty_crit_def3"],"save":0},
+{"d":["@箱5_ty_crit_def3+4","ty_crit_def3"],"save":0},
+{"d":["@箱6_ty_crit_def3+5","ty_crit_def3"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_crit_shoes3","name":"地动履","slot":"shoes","styleId":"crit","grade":3,"variants":[{"d":["ty_stride3"],"save":0},
+{"d":["ty_stride3"],"save":2},
+{"d":["ty_stride3"],"save":4},
+{"d":["ty_stride3"],"save":6},
+{"d":["ty_stride3"],"save":8},
+{"d":["ty_stride3"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_crit_trinket3","name":"寸芒冠","slot":"trinket","styleId":"crit","grade":3,"variants":[{"d":["ty_seek3"],"save":0},
+{"d":["ty_seek3"],"save":2},
+{"d":["ty_seek3"],"save":4},
+{"d":["ty_seek3"],"save":6},
+{"d":["ty_seek3"],"save":8},
+{"d":["ty_seek3"],"save":10}],"event":"","size":"","retry":0}],"special":["ty_crit_bonus3"]},
+{"g":4,"items":[{"id":"ty_crit_weapon4","name":"天门门环","slot":"weapon","styleId":"crit","grade":4,"variants":[{"d":["ty_crit_atk4","ty_crit_atk4","ty_crit_atk4"],"save":0},
+{"d":["@箱2_ty_crit_atk4+1","ty_crit_atk4","ty_crit_atk4"],"save":0},
+{"d":["@箱3_ty_crit_atk4+2","ty_crit_atk4","ty_crit_atk4"],"save":0},
+{"d":["@箱4_ty_crit_atk4+3","ty_crit_atk4","ty_crit_atk4"],"save":0},
+{"d":["@箱5_ty_crit_atk4+4","ty_crit_atk4","ty_crit_atk4"],"save":0},
+{"d":["@箱6_ty_crit_atk4+5","ty_crit_atk4","ty_crit_atk4"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_crit_armor4","name":"一声惊雷袍","slot":"armor","styleId":"crit","grade":4,"variants":[{"d":["ty_crit_def4","ty_crit_def4"],"save":0},
+{"d":["@箱2_ty_crit_def4+1","ty_crit_def4"],"save":0},
+{"d":["@箱3_ty_crit_def4+2","ty_crit_def4"],"save":0},
+{"d":["@箱4_ty_crit_def4+3","ty_crit_def4"],"save":0},
+{"d":["@箱5_ty_crit_def4+4","ty_crit_def4"],"save":0},
+{"d":["@箱6_ty_crit_def4+5","ty_crit_def4"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_crit_shoes4","name":"落地有声","slot":"shoes","styleId":"crit","grade":4,"variants":[{"d":["ty_stride4"],"save":0},
+{"d":["ty_stride4"],"save":2},
+{"d":["ty_stride4"],"save":4},
+{"d":["ty_stride4"],"save":6},
+{"d":["ty_stride4"],"save":8},
+{"d":["ty_stride4"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_crit_trinket4","name":"天鼓槌头","slot":"trinket","styleId":"crit","grade":4,"variants":[{"d":["ty_seek4"],"save":0},
+{"d":["ty_seek4"],"save":2},
+{"d":["ty_seek4"],"save":4},
+{"d":["ty_seek4"],"save":6},
+{"d":["ty_seek4"],"save":8},
+{"d":["ty_seek4"],"save":10}],"event":"","size":"","retry":0}],"special":["ty_crit_bonus4"]}],"event":{"id":"ty_story_bell","name":"误时钟履","slot":"shoes","styleId":"crit","grade":4,"variants":[{"d":["ty_stride4","ty_crit_def2"],"save":0}],"event":"钟声误了点卯","size":"","retry":0},"art":{"name":"一锤定音","desc":"本轮有暴击时加 1 攻，每轮一次。","area":"云桥","drops":[{"name":"桥下的房东鼠","pc":45,"ring":"云桥"},
+{"name":"逆风小灯","pc":45,"ring":"云桥"}]},"unit":"每轮暴伤追骰数","base":"每个暴击图标算 2 攻，并追投 1 枚暴伤骰。额外攻击等于暴击图标数乘暴伤图标数，最多加 8 攻。","extra":["每轮第一枚空暴伤追骰补成 1 个金色暴伤图标。","同轮至少 2 个暴击图标，加 2 盾。","连续 2 轮未暴击，下轮首个普通攻击图标升为暴击。基础骰至少 4 枚时只等 1 轮。"],"note":"触发保底时，若本轮没有普通攻击图标就无法转换。","special":["暴伤追骰"],"tips":["每轮第一枚空暴伤追骰补成 1 个金色暴伤图标。","同轮至少 2 个暴击图标，加 2 盾。","连续 2 轮未暴击，下轮首个普通攻击图标升为暴击。基础骰至少 4 枚时只等 1 轮。"],"eventNote":"保留四阶移动骰，另加 1 枚二阶暴击守骰。"},
+{"id":"ward","name":"叠盾","category":"防御","weapon":"八卦镜","color":"罡云","desc":"每 1 点可转护盾加 1 攻，不耗盾。心法盾合计最多转 1 点，重投盾与新增套装盾仅挡伤。仅穿一件无战斗骰的叠盾鞋饰时，每场只转一次。","caps":[[2,4],[4,6],[6,8],[8,12]],"sets":[{"g":1,"items":[{"id":"ty_ward_weapon1","name":"木勺盾","slot":"weapon","styleId":"ward","grade":1,"variants":[{"d":["ty_ward_atk1"],"save":0},
+{"d":["@箱2_ty_ward_atk1+1"],"save":0},
+{"d":["@箱3_ty_ward_atk1+2"],"save":0},
+{"d":["@箱4_ty_ward_atk1+3"],"save":0},
+{"d":["@箱5_ty_ward_atk1+4"],"save":0},
+{"d":["@箱6_ty_ward_atk1+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_ward_armor1","name":"竹篮背心","slot":"armor","styleId":"ward","grade":1,"variants":[{"d":["ty_ward_def1"],"save":0},
+{"d":["@箱2_ty_ward_def1+1"],"save":0},
+{"d":["@箱3_ty_ward_def1+2"],"save":0},
+{"d":["@箱4_ty_ward_def1+3"],"save":0},
+{"d":["@箱5_ty_ward_def1+4"],"save":0},
+{"d":["@箱6_ty_ward_def1+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_ward_shoes1","name":"碗底鞋","slot":"shoes","styleId":"ward","grade":1,"variants":[{"d":["ty_stride1"],"save":0},
+{"d":["ty_stride1"],"save":2},
+{"d":["ty_stride1"],"save":4},
+{"d":["ty_stride1"],"save":6},
+{"d":["ty_stride1"],"save":8},
+{"d":["ty_stride1"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_ward_trinket1","name":"隔热布团","slot":"trinket","styleId":"ward","grade":1,"variants":[{"d":["ty_seek1"],"save":0},
+{"d":["ty_seek1"],"save":2},
+{"d":["ty_seek1"],"save":4},
+{"d":["ty_seek1"],"save":6},
+{"d":["ty_seek1"],"save":8},
+{"d":["ty_seek1"],"save":10}],"event":"","size":"","retry":0}],"special":[]},
+{"g":2,"items":[{"id":"ty_ward_weapon2","name":"锅盖剑","slot":"weapon","styleId":"ward","grade":2,"variants":[{"d":["ty_ward_atk2","ty_ward_atk2"],"save":0},
+{"d":["@箱2_ty_ward_atk2+1","ty_ward_atk2"],"save":0},
+{"d":["@箱3_ty_ward_atk2+2","ty_ward_atk2"],"save":0},
+{"d":["@箱4_ty_ward_atk2+3","ty_ward_atk2"],"save":0},
+{"d":["@箱5_ty_ward_atk2+4","ty_ward_atk2"],"save":0},
+{"d":["@箱6_ty_ward_atk2+5","ty_ward_atk2"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_ward_armor2","name":"不漏雨蓑衣","slot":"armor","styleId":"ward","grade":2,"variants":[{"d":["ty_ward_def2"],"save":0},
+{"d":["@箱2_ty_ward_def2+1"],"save":0},
+{"d":["@箱3_ty_ward_def2+2"],"save":0},
+{"d":["@箱4_ty_ward_def2+3"],"save":0},
+{"d":["@箱5_ty_ward_def2+4"],"save":0},
+{"d":["@箱6_ty_ward_def2+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_ward_shoes2","name":"高沿屐","slot":"shoes","styleId":"ward","grade":2,"variants":[{"d":["ty_stride2"],"save":0},
+{"d":["ty_stride2"],"save":2},
+{"d":["ty_stride2"],"save":4},
+{"d":["ty_stride2"],"save":6},
+{"d":["ty_stride2"],"save":8},
+{"d":["ty_stride2"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_ward_trinket2","name":"不倒茶盏","slot":"trinket","styleId":"ward","grade":2,"variants":[{"d":["ty_seek2"],"save":0},
+{"d":["ty_seek2"],"save":2},
+{"d":["ty_seek2"],"save":4},
+{"d":["ty_seek2"],"save":6},
+{"d":["ty_seek2"],"save":8},
+{"d":["ty_seek2"],"save":10}],"event":"","size":"","retry":0}],"special":[]},
+{"g":3,"items":[{"id":"ty_ward_weapon3","name":"晚饭长城","slot":"weapon","styleId":"ward","grade":3,"variants":[{"d":["ty_ward_atk3","ty_ward_atk3"],"save":0},
+{"d":["@箱2_ty_ward_atk3+1","ty_ward_atk3"],"save":0},
+{"d":["@箱3_ty_ward_atk3+2","ty_ward_atk3"],"save":0},
+{"d":["@箱4_ty_ward_atk3+3","ty_ward_atk3"],"save":0},
+{"d":["@箱5_ty_ward_atk3+4","ty_ward_atk3"],"save":0},
+{"d":["@箱6_ty_ward_atk3+5","ty_ward_atk3"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_ward_armor3","name":"千层蒸笼袍","slot":"armor","styleId":"ward","grade":3,"variants":[{"d":["ty_ward_def3","ty_ward_def3"],"save":0},
+{"d":["@箱2_ty_ward_def3+1","ty_ward_def3"],"save":0},
+{"d":["@箱3_ty_ward_def3+2","ty_ward_def3"],"save":0},
+{"d":["@箱4_ty_ward_def3+3","ty_ward_def3"],"save":0},
+{"d":["@箱5_ty_ward_def3+4","ty_ward_def3"],"save":0},
+{"d":["@箱6_ty_ward_def3+5","ty_ward_def3"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_ward_shoes3","name":"门槛靴","slot":"shoes","styleId":"ward","grade":3,"variants":[{"d":["ty_stride3"],"save":0},
+{"d":["ty_stride3"],"save":2},
+{"d":["ty_stride3"],"save":4},
+{"d":["ty_stride3"],"save":6},
+{"d":["ty_stride3"],"save":8},
+{"d":["ty_stride3"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_ward_trinket3","name":"天宫太平瓦当","slot":"trinket","styleId":"ward","grade":3,"variants":[{"d":["ty_seek3"],"save":0},
+{"d":["ty_seek3"],"save":2},
+{"d":["ty_seek3"],"save":4},
+{"d":["ty_seek3"],"save":6},
+{"d":["ty_seek3"],"save":8},
+{"d":["ty_seek3"],"save":10}],"event":"","size":"","retry":0}],"special":[]},
+{"g":4,"items":[{"id":"ty_ward_weapon4","name":"铁壁砂锅","slot":"weapon","styleId":"ward","grade":4,"variants":[{"d":["ty_ward_atk4","ty_ward_atk4","ty_ward_atk4"],"save":0},
+{"d":["@箱2_ty_ward_atk4+1","ty_ward_atk4","ty_ward_atk4"],"save":0},
+{"d":["@箱3_ty_ward_atk4+2","ty_ward_atk4","ty_ward_atk4"],"save":0},
+{"d":["@箱4_ty_ward_atk4+3","ty_ward_atk4","ty_ward_atk4"],"save":0},
+{"d":["@箱5_ty_ward_atk4+4","ty_ward_atk4","ty_ward_atk4"],"save":0},
+{"d":["@箱6_ty_ward_atk4+4","@箱6_ty_ward_atk4+1","ty_ward_atk4"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_ward_armor4","name":"云山灶王甲","slot":"armor","styleId":"ward","grade":4,"variants":[{"d":["ty_ward_def4","ty_ward_def4"],"save":0},
+{"d":["@箱2_ty_ward_def4+1","ty_ward_def4"],"save":0},
+{"d":["@箱3_ty_ward_def4+2","ty_ward_def4"],"save":0},
+{"d":["@箱4_ty_ward_def4+3","ty_ward_def4"],"save":0},
+{"d":["@箱5_ty_ward_def4+4","ty_ward_def4"],"save":0},
+{"d":["@箱6_ty_ward_def4+4","@箱6_ty_ward_def4+1"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_ward_shoes4","name":"山门一双","slot":"shoes","styleId":"ward","grade":4,"variants":[{"d":["ty_stride4"],"save":0},
+{"d":["ty_stride4"],"save":2},
+{"d":["ty_stride4"],"save":4},
+{"d":["ty_stride4"],"save":6},
+{"d":["ty_stride4"],"save":8},
+{"d":["ty_stride4"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_ward_trinket4","name":"天穹倒扣","slot":"trinket","styleId":"ward","grade":4,"variants":[{"d":["ty_seek4"],"save":0},
+{"d":["ty_seek4"],"save":2},
+{"d":["ty_seek4"],"save":4},
+{"d":["ty_seek4"],"save":6},
+{"d":["ty_seek4"],"save":8},
+{"d":["ty_seek4"],"save":10}],"event":"","size":"","retry":0}],"special":[]}],"event":{"id":"ty_story_pot","name":"不服锅盖","slot":"weapon","styleId":"ward","grade":2,"variants":[{"d":["ty_ward_atk2","ty_ward_def1"],"save":0}],"event":"锅盖斗法","size":"","retry":0},"art":{"name":"锅盖护身经","desc":"至少 2 个蓝面时加 2 盾。心法盾合计最多 1 点参与叠盾转攻。","area":"云桥","drops":[{"name":"巡哨灯官","pc":65,"ring":"云桥"}]},"unit":"每轮盾转攻点数","base":"每 1 点可转护盾加 1 攻，原护盾仍可格挡。可转来源包括骰面盾、运势盾和最多 1 点心法盾。","extra":["解除单件无战斗骰鞋饰的单场次数限制。","",""],"note":"仅穿本系一件无战斗骰的鞋或饰品时，每场只转攻一次。重投盾、连击盾、暴击盾和神临额外盾不转攻。","tips":["解除单件无战斗骰鞋饰的单场次数限制。","只提升上限。","只提升上限。"],"eventNote":"常规二阶武器的 2 枚攻骰改为 1 枚二阶叠盾攻骰和 1 枚一阶叠盾守骰。"},
+{"id":"counter","name":"反击","category":"防御","weapon":"八卦镜","color":"罡云","desc":"接招蓄劲，全挡也算。下次攻击消耗，未用取高值。若本轮已叠盾转攻，新蓄劲最多补到合计 4 点。仅穿一件无战斗骰的反击鞋饰时，每场只蓄一次。","caps":[[2,4],[4,6],[6,8],[8,12]],"sets":[{"g":1,"items":[{"id":"ty_counter_weapon1","name":"回信竹尺","slot":"weapon","styleId":"counter","grade":1,"variants":[{"d":["ty_counter_atk1"],"save":0},
+{"d":["@箱2_ty_counter_atk1+1"],"save":0},
+{"d":["@箱3_ty_counter_atk1+2"],"save":0},
+{"d":["@箱4_ty_counter_atk1+3"],"save":0},
+{"d":["@箱5_ty_counter_atk1+4"],"save":0},
+{"d":["@箱6_ty_counter_atk1+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_counter_armor1","name":"棉花外衫","slot":"armor","styleId":"counter","grade":1,"variants":[{"d":["ty_counter_def1"],"save":0},
+{"d":["@箱2_ty_counter_def1+1"],"save":0},
+{"d":["@箱3_ty_counter_def1+2"],"save":0},
+{"d":["@箱4_ty_counter_def1+3"],"save":0},
+{"d":["@箱5_ty_counter_def1+4"],"save":0},
+{"d":["@箱6_ty_counter_def1+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_counter_shoes1","name":"蹬墙鞋","slot":"shoes","styleId":"counter","grade":1,"variants":[{"d":["ty_stride1"],"save":0},
+{"d":["ty_stride1"],"save":2},
+{"d":["ty_stride1"],"save":4},
+{"d":["ty_stride1"],"save":6},
+{"d":["ty_stride1"],"save":8},
+{"d":["ty_stride1"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_counter_trinket1","name":"纸弹弓","slot":"trinket","styleId":"counter","grade":1,"variants":[{"d":["ty_seek1"],"save":0},
+{"d":["ty_seek1"],"save":2},
+{"d":["ty_seek1"],"save":4},
+{"d":["ty_seek1"],"save":6},
+{"d":["ty_seek1"],"save":8},
+{"d":["ty_seek1"],"save":10}],"event":"","size":"","retry":0}],"special":[]},
+{"g":2,"items":[{"id":"ty_counter_weapon2","name":"有借有还刀","slot":"weapon","styleId":"counter","grade":2,"variants":[{"d":["ty_counter_atk2","ty_counter_atk2"],"save":0},
+{"d":["@箱2_ty_counter_atk2+1","ty_counter_atk2"],"save":0},
+{"d":["@箱3_ty_counter_atk2+2","ty_counter_atk2"],"save":0},
+{"d":["@箱4_ty_counter_atk2+3","ty_counter_atk2"],"save":0},
+{"d":["@箱5_ty_counter_atk2+4","ty_counter_atk2"],"save":0},
+{"d":["@箱6_ty_counter_atk2+5","ty_counter_atk2"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_counter_armor2","name":"借力背心","slot":"armor","styleId":"counter","grade":2,"variants":[{"d":["ty_counter_def2"],"save":0},
+{"d":["@箱2_ty_counter_def2+1"],"save":0},
+{"d":["@箱3_ty_counter_def2+2"],"save":0},
+{"d":["@箱4_ty_counter_def2+3"],"save":0},
+{"d":["@箱5_ty_counter_def2+4"],"save":0},
+{"d":["@箱6_ty_counter_def2+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_counter_shoes2","name":"回马靴","slot":"shoes","styleId":"counter","grade":2,"variants":[{"d":["ty_stride2"],"save":0},
+{"d":["ty_stride2"],"save":2},
+{"d":["ty_stride2"],"save":4},
+{"d":["ty_stride2"],"save":6},
+{"d":["ty_stride2"],"save":8},
+{"d":["ty_stride2"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_counter_trinket2","name":"折返信笺","slot":"trinket","styleId":"counter","grade":2,"variants":[{"d":["ty_seek2"],"save":0},
+{"d":["ty_seek2"],"save":2},
+{"d":["ty_seek2"],"save":4},
+{"d":["ty_seek2"],"save":6},
+{"d":["ty_seek2"],"save":8},
+{"d":["ty_seek2"],"save":10}],"event":"","size":"","retry":0}],"special":[]},
+{"g":3,"items":[{"id":"ty_counter_weapon3","name":"礼尚往来剑","slot":"weapon","styleId":"counter","grade":3,"variants":[{"d":["ty_counter_atk3","ty_counter_atk3"],"save":0},
+{"d":["@箱2_ty_counter_atk3+1","ty_counter_atk3"],"save":0},
+{"d":["@箱3_ty_counter_atk3+2","ty_counter_atk3"],"save":0},
+{"d":["@箱4_ty_counter_atk3+3","ty_counter_atk3"],"save":0},
+{"d":["@箱5_ty_counter_atk3+4","ty_counter_atk3"],"save":0},
+{"d":["@箱6_ty_counter_atk3+5","ty_counter_atk3"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_counter_armor3","name":"弹簧软甲","slot":"armor","styleId":"counter","grade":3,"variants":[{"d":["ty_counter_def3","ty_counter_def3"],"save":0},
+{"d":["@箱2_ty_counter_def3+1","ty_counter_def3"],"save":0},
+{"d":["@箱3_ty_counter_def3+2","ty_counter_def3"],"save":0},
+{"d":["@箱4_ty_counter_def3+3","ty_counter_def3"],"save":0},
+{"d":["@箱5_ty_counter_def3+4","ty_counter_def3"],"save":0},
+{"d":["@箱6_ty_counter_def3+5","ty_counter_def3"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_counter_shoes3","name":"吃劲木屐","slot":"shoes","styleId":"counter","grade":3,"variants":[{"d":["ty_stride3"],"save":0},
+{"d":["ty_stride3"],"save":2},
+{"d":["ty_stride3"],"save":4},
+{"d":["ty_stride3"],"save":6},
+{"d":["ty_stride3"],"save":8},
+{"d":["ty_stride3"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_counter_trinket3","name":"回旋玉扣","slot":"trinket","styleId":"counter","grade":3,"variants":[{"d":["ty_seek3"],"save":0},
+{"d":["ty_seek3"],"save":2},
+{"d":["ty_seek3"],"save":4},
+{"d":["ty_seek3"],"save":6},
+{"d":["ty_seek3"],"save":8},
+{"d":["ty_seek3"],"save":10}],"event":"","size":"","retry":0}],"special":[]},
+{"g":4,"items":[{"id":"ty_counter_weapon4","name":"原封奉还","slot":"weapon","styleId":"counter","grade":4,"variants":[{"d":["ty_counter_atk4","ty_counter_atk4","ty_counter_atk4"],"save":0},
+{"d":["@箱2_ty_counter_atk4+1","ty_counter_atk4","ty_counter_atk4"],"save":0},
+{"d":["@箱3_ty_counter_atk4+2","ty_counter_atk4","ty_counter_atk4"],"save":0},
+{"d":["@箱4_ty_counter_atk4+3","ty_counter_atk4","ty_counter_atk4"],"save":0},
+{"d":["@箱5_ty_counter_atk4+4","ty_counter_atk4","ty_counter_atk4"],"save":0},
+{"d":["@箱6_ty_counter_atk4+5","ty_counter_atk4","ty_counter_atk4"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_counter_armor4","name":"千钧回澜","slot":"armor","styleId":"counter","grade":4,"variants":[{"d":["ty_counter_def4","ty_counter_def4"],"save":0},
+{"d":["@箱2_ty_counter_def4+1","ty_counter_def4"],"save":0},
+{"d":["@箱3_ty_counter_def4+2","ty_counter_def4"],"save":0},
+{"d":["@箱4_ty_counter_def4+3","ty_counter_def4"],"save":0},
+{"d":["@箱5_ty_counter_def4+4","ty_counter_def4"],"save":0},
+{"d":["@箱6_ty_counter_def4+4","@箱6_ty_counter_def4+1"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_counter_shoes4","name":"天河踏浪回潮","slot":"shoes","styleId":"counter","grade":4,"variants":[{"d":["ty_stride4"],"save":0},
+{"d":["ty_stride4"],"save":2},
+{"d":["ty_stride4"],"save":4},
+{"d":["ty_stride4"],"save":6},
+{"d":["ty_stride4"],"save":8},
+{"d":["ty_stride4"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_counter_trinket4","name":"山谷回音","slot":"trinket","styleId":"counter","grade":4,"variants":[{"d":["ty_seek4"],"save":0},
+{"d":["ty_seek4"],"save":2},
+{"d":["ty_seek4"],"save":4},
+{"d":["ty_seek4"],"save":6},
+{"d":["ty_seek4"],"save":8},
+{"d":["ty_seek4"],"save":10}],"event":"","size":"","retry":0}],"special":[]}],"event":{"id":"ty_story_spring","name":"记仇棉被","slot":"armor","styleId":"counter","grade":2,"variants":[{"d":["ty_counter_def2","ty_counter_atk1"],"save":0}],"event":"有仇的棉被","size":"","retry":0},"art":{"name":"来而不往","desc":"掷出蓝面时加 1 盾。","area":"云桥","drops":[{"name":"纸甲门神","pc":45,"ring":"云桥"},
+{"name":"扛桥石卫","pc":45,"ring":"云桥"}]},"unit":"单次新蓄劲点数","base":"承受有效攻击并存活后，按挡下的伤害加实际掉血蓄劲。全挡也算。已有蓄劲和新值取较高者，下次总攻大于 0 时消耗并加攻。","extra":["解除单件无战斗骰鞋饰的单场次数限制。","",""],"note":"仅穿本系一件无战斗骰的鞋或饰品时，每场只蓄一次。本轮有叠盾转攻时，新蓄劲上限另受「4 减去转攻量，最低为 0」限制。","tips":["解除单件无战斗骰鞋饰的单场次数限制。","只提升上限。","只提升上限。"],"eventNote":"保留二阶反击守骰，另加 1 枚一阶反击攻骰。"},
+{"id":"poison","name":"蚀伤","category":"减益","weapon":"符箓","color":"蚀霾","desc":"每个蚀图标叠 1 层。出手后按当前层数扣除敌方气血，随后减 1 层。蚀伤穿盾。","caps":[[3,5],[5,7],[7,9],[9,13]],"sets":[{"g":1,"items":[{"id":"ty_poison_weapon1","name":"灶王爷的隔夜葱","slot":"weapon","styleId":"poison","grade":1,"variants":[{"d":["ty_poison_atk1"],"save":0},
+{"d":["@箱2_ty_poison_atk1+1"],"save":0},
+{"d":["@箱3_ty_poison_atk1+2"],"save":0},
+{"d":["@箱4_ty_poison_atk1+3"],"save":0},
+{"d":["@箱5_ty_poison_atk1+4"],"save":0},
+{"d":["@箱6_ty_poison_atk1+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_poison_armor1","name":"香火熏衣小褂","slot":"armor","styleId":"poison","grade":1,"variants":[{"d":["ty_poison_def1"],"save":0},
+{"d":["@箱2_ty_poison_def1+1"],"save":0},
+{"d":["@箱3_ty_poison_def1+2"],"save":0},
+{"d":["@箱4_ty_poison_def1+3"],"save":0},
+{"d":["@箱5_ty_poison_def1+4"],"save":0},
+{"d":["@箱6_ty_poison_def1+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_poison_shoes1","name":"泡菜鞋","slot":"shoes","styleId":"poison","grade":1,"variants":[{"d":["ty_stride1"],"save":0},
+{"d":["ty_stride1"],"save":2},
+{"d":["ty_stride1"],"save":4},
+{"d":["ty_stride1"],"save":6},
+{"d":["ty_stride1"],"save":8},
+{"d":["ty_stride1"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_poison_trinket1","name":"咸鱼坠","slot":"trinket","styleId":"poison","grade":1,"variants":[{"d":["ty_seek1"],"save":0},
+{"d":["ty_seek1"],"save":2},
+{"d":["ty_seek1"],"save":4},
+{"d":["ty_seek1"],"save":6},
+{"d":["ty_seek1"],"save":8},
+{"d":["ty_seek1"],"save":10}],"event":"","size":"","retry":0}],"special":[]},
+{"g":2,"items":[{"id":"ty_poison_weapon2","name":"螺蛳长勺","slot":"weapon","styleId":"poison","grade":2,"variants":[{"d":["ty_poison_atk2","ty_poison_atk2"],"save":0},
+{"d":["@箱2_ty_poison_atk2+1","ty_poison_atk2"],"save":0},
+{"d":["@箱3_ty_poison_atk2+2","ty_poison_atk2"],"save":0},
+{"d":["@箱4_ty_poison_atk2+3","ty_poison_atk2"],"save":0},
+{"d":["@箱5_ty_poison_atk2+4","ty_poison_atk2"],"save":0},
+{"d":["@箱6_ty_poison_atk2+5","ty_poison_atk2"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_poison_armor2","name":"陈醋袍","slot":"armor","styleId":"poison","grade":2,"variants":[{"d":["ty_poison_def2"],"save":0},
+{"d":["@箱2_ty_poison_def2+1"],"save":0},
+{"d":["@箱3_ty_poison_def2+2"],"save":0},
+{"d":["@箱4_ty_poison_def2+3"],"save":0},
+{"d":["@箱5_ty_poison_def2+4"],"save":0},
+{"d":["@箱6_ty_poison_def2+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_poison_shoes2","name":"腌梅屐","slot":"shoes","styleId":"poison","grade":2,"variants":[{"d":["ty_stride2"],"save":0},
+{"d":["ty_stride2"],"save":2},
+{"d":["ty_stride2"],"save":4},
+{"d":["ty_stride2"],"save":6},
+{"d":["ty_stride2"],"save":8},
+{"d":["ty_stride2"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_poison_trinket2","name":"密封坛盖","slot":"trinket","styleId":"poison","grade":2,"variants":[{"d":["ty_seek2"],"save":0},
+{"d":["ty_seek2"],"save":2},
+{"d":["ty_seek2"],"save":4},
+{"d":["ty_seek2"],"save":6},
+{"d":["ty_seek2"],"save":8},
+{"d":["ty_seek2"],"save":10}],"event":"","size":"","retry":0}],"special":[]},
+{"g":3,"items":[{"id":"ty_poison_weapon3","name":"百年酸笋","slot":"weapon","styleId":"poison","grade":3,"variants":[{"d":["ty_poison_atk3","ty_poison_atk3"],"save":0},
+{"d":["@箱2_ty_poison_atk3+1","ty_poison_atk3"],"save":0},
+{"d":["@箱3_ty_poison_atk3+2","ty_poison_atk3"],"save":0},
+{"d":["@箱4_ty_poison_atk3+3","ty_poison_atk3"],"save":0},
+{"d":["@箱5_ty_poison_atk3+4","ty_poison_atk3"],"save":0},
+{"d":["@箱6_ty_poison_atk3+5","ty_poison_atk3"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_poison_armor3","name":"发酵软甲","slot":"armor","styleId":"poison","grade":3,"variants":[{"d":["ty_poison_def3","ty_poison_def3"],"save":0},
+{"d":["@箱2_ty_poison_def3+1","ty_poison_def3"],"save":0},
+{"d":["@箱3_ty_poison_def3+2","ty_poison_def3"],"save":0},
+{"d":["@箱4_ty_poison_def3+3","ty_poison_def3"],"save":0},
+{"d":["@箱5_ty_poison_def3+4","ty_poison_def3"],"save":0},
+{"d":["@箱6_ty_poison_def3+4","@箱6_ty_poison_def3+1"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_poison_shoes3","name":"走味长靴","slot":"shoes","styleId":"poison","grade":3,"variants":[{"d":["ty_stride3"],"save":0},
+{"d":["ty_stride3"],"save":2},
+{"d":["ty_stride3"],"save":4},
+{"d":["ty_stride3"],"save":6},
+{"d":["ty_stride3"],"save":8},
+{"d":["ty_stride3"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_poison_trinket3","name":"三伏香囊","slot":"trinket","styleId":"poison","grade":3,"variants":[{"d":["ty_seek3"],"save":0},
+{"d":["ty_seek3"],"save":2},
+{"d":["ty_seek3"],"save":4},
+{"d":["ty_seek3"],"save":6},
+{"d":["ty_seek3"],"save":8},
+{"d":["ty_seek3"],"save":10}],"event":"","size":"","retry":0}],"special":[]},
+{"g":4,"items":[{"id":"ty_poison_weapon4","name":"祖传一锅卤","slot":"weapon","styleId":"poison","grade":4,"variants":[{"d":["ty_poison_atk4","ty_poison_atk4","ty_poison_atk4"],"save":0},
+{"d":["@箱2_ty_poison_atk4+1","ty_poison_atk4","ty_poison_atk4"],"save":0},
+{"d":["@箱3_ty_poison_atk4+2","ty_poison_atk4","ty_poison_atk4"],"save":0},
+{"d":["@箱4_ty_poison_atk4+3","ty_poison_atk4","ty_poison_atk4"],"save":0},
+{"d":["@箱5_ty_poison_atk4+4","ty_poison_atk4","ty_poison_atk4"],"save":0},
+{"d":["@箱6_ty_poison_atk4+4","@箱6_ty_poison_atk4+1","ty_poison_atk4"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_poison_armor4","name":"不散席的云","slot":"armor","styleId":"poison","grade":4,"variants":[{"d":["ty_poison_def4","ty_poison_def4"],"save":0},
+{"d":["@箱2_ty_poison_def4+1","ty_poison_def4"],"save":0},
+{"d":["@箱3_ty_poison_def4+2","ty_poison_def4"],"save":0},
+{"d":["@箱4_ty_poison_def4+3","ty_poison_def4"],"save":0},
+{"d":["@箱5_ty_poison_def4+3","@箱5_ty_poison_def4+1"],"save":0},
+{"d":["@箱6_ty_poison_def4+3","@箱6_ty_poison_def4+2"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_poison_shoes4","name":"十里留香","slot":"shoes","styleId":"poison","grade":4,"variants":[{"d":["ty_stride4"],"save":0},
+{"d":["ty_stride4"],"save":2},
+{"d":["ty_stride4"],"save":4},
+{"d":["ty_stride4"],"save":6},
+{"d":["ty_stride4"],"save":8},
+{"d":["ty_stride4"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_poison_trinket4","name":"九转臭豆腐","slot":"trinket","styleId":"poison","grade":4,"variants":[{"d":["ty_seek4"],"save":0},
+{"d":["ty_seek4"],"save":2},
+{"d":["ty_seek4"],"save":4},
+{"d":["ty_seek4"],"save":6},
+{"d":["ty_seek4"],"save":8},
+{"d":["ty_seek4"],"save":10}],"event":"","size":"","retry":0}],"special":[]}],"event":{"id":"ty_story_pickle","name":"雷公借住的菜坛","slot":"trinket","styleId":"poison","grade":3,"variants":[{"d":["ty_seek3","ty_poison_atk2"],"save":0}],"event":"坛里请来雷公","size":"","retry":0},"art":{"name":"隔夜香谱","desc":"掷出蚀面时加 1 盾。","area":"灵台","drops":[{"name":"读碑石卫","pc":45,"ring":"灵台"},
+{"name":"代笔仙鹤","pc":45,"ring":"灵台"}]},"unit":"蚀伤叠层数","base":"每个蚀图标叠 1 层。每轮我方出手后、敌方还手前，按当前层数直接扣敌方气血，再减 1 层。","extra":["","",""],"note":"蚀伤穿盾，敌人被蚀伤击倒就不能还手。剩余层数可在没有新蚀面的回合继续生效。","tips":["只提升上限。","只提升上限。","只提升上限。"],"eventNote":"保留三阶搜集骰，另加 1 枚二阶蚀伤攻骰。"},
+{"id":"seal","name":"控制","category":"减益","weapon":"符箓","color":"蚀霾","desc":"每个封印图标让一枚敌骰失效，优先封高伤。封住全部攻击骰时，敌人本轮无法造成伤害。","caps":[[1,2],[2,2],[2,3],[3,5]],"sets":[{"g":1,"items":[{"id":"ty_seal_weapon1","name":"封口夹","slot":"weapon","styleId":"seal","grade":1,"variants":[{"d":["ty_seal_atk1"],"save":0},
+{"d":["@箱2_ty_seal_atk1+1"],"save":0},
+{"d":["@箱3_ty_seal_atk1+2"],"save":0},
+{"d":["@箱4_ty_seal_atk1+3"],"save":0},
+{"d":["@箱5_ty_seal_atk1+4"],"save":0},
+{"d":["@箱6_ty_seal_atk1+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_seal_armor1","name":"闭店围裙","slot":"armor","styleId":"seal","grade":1,"variants":[{"d":["ty_seal_def1"],"save":0},
+{"d":["@箱2_ty_seal_def1+1"],"save":0},
+{"d":["@箱3_ty_seal_def1+2"],"save":0},
+{"d":["@箱4_ty_seal_def1+3"],"save":0},
+{"d":["@箱5_ty_seal_def1+4"],"save":0},
+{"d":["@箱6_ty_seal_def1+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_seal_shoes1","name":"绊脚绳","slot":"shoes","styleId":"seal","grade":1,"variants":[{"d":["ty_stride1"],"save":0},
+{"d":["ty_stride1"],"save":2},
+{"d":["ty_stride1"],"save":4},
+{"d":["ty_stride1"],"save":6},
+{"d":["ty_stride1"],"save":8},
+{"d":["ty_stride1"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_seal_trinket1","name":"歇业木牌","slot":"trinket","styleId":"seal","grade":1,"variants":[{"d":["ty_seek1"],"save":0},
+{"d":["ty_seek1"],"save":2},
+{"d":["ty_seek1"],"save":4},
+{"d":["ty_seek1"],"save":6},
+{"d":["ty_seek1"],"save":8},
+{"d":["ty_seek1"],"save":10}],"event":"","size":"","retry":0}],"special":[]},
+{"g":2,"items":[{"id":"ty_seal_weapon2","name":"打烊门栓","slot":"weapon","styleId":"seal","grade":2,"variants":[{"d":["ty_seal_atk2","ty_seal_atk2"],"save":0},
+{"d":["@箱2_ty_seal_atk2+1","ty_seal_atk2"],"save":0},
+{"d":["@箱3_ty_seal_atk2+2","ty_seal_atk2"],"save":0},
+{"d":["@箱4_ty_seal_atk2+3","ty_seal_atk2"],"save":0},
+{"d":["@箱5_ty_seal_atk2+4","ty_seal_atk2"],"save":0},
+{"d":["@箱6_ty_seal_atk2+5","ty_seal_atk2"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_seal_armor2","name":"谢客褂","slot":"armor","styleId":"seal","grade":2,"variants":[{"d":["ty_seal_def2"],"save":0},
+{"d":["@箱2_ty_seal_def2+1"],"save":0},
+{"d":["@箱3_ty_seal_def2+2"],"save":0},
+{"d":["@箱4_ty_seal_def2+3"],"save":0},
+{"d":["@箱5_ty_seal_def2+4"],"save":0},
+{"d":["@箱6_ty_seal_def2+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_seal_shoes2","name":"慢走屐","slot":"shoes","styleId":"seal","grade":2,"variants":[{"d":["ty_stride2"],"save":0},
+{"d":["ty_stride2"],"save":2},
+{"d":["ty_stride2"],"save":4},
+{"d":["ty_stride2"],"save":6},
+{"d":["ty_stride2"],"save":8},
+{"d":["ty_stride2"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_seal_trinket2","name":"锁眼铜扣","slot":"trinket","styleId":"seal","grade":2,"variants":[{"d":["ty_seek2"],"save":0},
+{"d":["ty_seek2"],"save":2},
+{"d":["ty_seek2"],"save":4},
+{"d":["ty_seek2"],"save":6},
+{"d":["ty_seek2"],"save":8},
+{"d":["ty_seek2"],"save":10}],"event":"","size":"","retry":0}],"special":[]},
+{"g":3,"items":[{"id":"ty_seal_weapon3","name":"请假大印","slot":"weapon","styleId":"seal","grade":3,"variants":[{"d":["ty_seal_atk3","ty_seal_atk3"],"save":0},
+{"d":["@箱2_ty_seal_atk3+1","ty_seal_atk3"],"save":0},
+{"d":["@箱3_ty_seal_atk3+2","ty_seal_atk3"],"save":0},
+{"d":["@箱4_ty_seal_atk3+3","ty_seal_atk3"],"save":0},
+{"d":["@箱5_ty_seal_atk3+4","ty_seal_atk3"],"save":0},
+{"d":["@箱6_ty_seal_atk3+4","@箱6_ty_seal_atk3+1"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_seal_armor3","name":"门神公服","slot":"armor","styleId":"seal","grade":3,"variants":[{"d":["ty_seal_def3","ty_seal_def3"],"save":0},
+{"d":["@箱2_ty_seal_def3+1","ty_seal_def3"],"save":0},
+{"d":["@箱3_ty_seal_def3+2","ty_seal_def3"],"save":0},
+{"d":["@箱4_ty_seal_def3+3","ty_seal_def3"],"save":0},
+{"d":["@箱5_ty_seal_def3+4","ty_seal_def3"],"save":0},
+{"d":["@箱6_ty_seal_def3+4","@箱6_ty_seal_def3+1"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_seal_shoes3","name":"禁行靴","slot":"shoes","styleId":"seal","grade":3,"variants":[{"d":["ty_stride3"],"save":0},
+{"d":["ty_stride3"],"save":2},
+{"d":["ty_stride3"],"save":4},
+{"d":["ty_stride3"],"save":6},
+{"d":["ty_stride3"],"save":8},
+{"d":["ty_stride3"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_seal_trinket3","name":"不动印","slot":"trinket","styleId":"seal","grade":3,"variants":[{"d":["ty_seek3"],"save":0},
+{"d":["ty_seek3"],"save":2},
+{"d":["ty_seek3"],"save":4},
+{"d":["ty_seek3"],"save":6},
+{"d":["ty_seek3"],"save":8},
+{"d":["ty_seek3"],"save":10}],"event":"","size":"","retry":0}],"special":[]},
+{"g":4,"items":[{"id":"ty_seal_weapon4","name":"休沐御笔","slot":"weapon","styleId":"seal","grade":4,"variants":[{"d":["ty_seal_atk4","ty_seal_atk4","ty_seal_atk4"],"save":0},
+{"d":["@箱2_ty_seal_atk4+1","ty_seal_atk4","ty_seal_atk4"],"save":0},
+{"d":["@箱3_ty_seal_atk4+2","ty_seal_atk4","ty_seal_atk4"],"save":0},
+{"d":["@箱4_ty_seal_atk4+3","ty_seal_atk4","ty_seal_atk4"],"save":0},
+{"d":["@箱5_ty_seal_atk4+3","@箱5_ty_seal_atk4+1","ty_seal_atk4"],"save":0},
+{"d":["@箱6_ty_seal_atk4+3","@箱6_ty_seal_atk4+2","ty_seal_atk4"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_seal_armor4","name":"万事明日袍","slot":"armor","styleId":"seal","grade":4,"variants":[{"d":["ty_seal_def4","ty_seal_def4"],"save":0},
+{"d":["@箱2_ty_seal_def4+1","ty_seal_def4"],"save":0},
+{"d":["@箱3_ty_seal_def4+2","ty_seal_def4"],"save":0},
+{"d":["@箱4_ty_seal_def4+3","ty_seal_def4"],"save":0},
+{"d":["@箱5_ty_seal_def4+3","@箱5_ty_seal_def4+1"],"save":0},
+{"d":["@箱6_ty_seal_def4+3","@箱6_ty_seal_def4+2"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_seal_shoes4","name":"留步天阶","slot":"shoes","styleId":"seal","grade":4,"variants":[{"d":["ty_stride4"],"save":0},
+{"d":["ty_stride4"],"save":2},
+{"d":["ty_stride4"],"save":4},
+{"d":["ty_stride4"],"save":6},
+{"d":["ty_stride4"],"save":8},
+{"d":["ty_stride4"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_seal_trinket4","name":"封山告示","slot":"trinket","styleId":"seal","grade":4,"variants":[{"d":["ty_seek4"],"save":0},
+{"d":["ty_seek4"],"save":2},
+{"d":["ty_seek4"],"save":4},
+{"d":["ty_seek4"],"save":6},
+{"d":["ty_seek4"],"save":8},
+{"d":["ty_seek4"],"save":10}],"event":"","size":"","retry":0}],"special":[]}],"event":{"id":"ty_story_shadow","name":"影子的假条","slot":"armor","styleId":"seal","grade":3,"variants":[{"d":["ty_seal_def3","ty_seal_def3","ty_stride2"],"save":0}],"event":"顺风归位","size":"","retry":0},"art":{"name":"暂停营业","desc":"投出封印时加 2 攻，每个封印图标再加 1 攻。","area":"灵台","drops":[{"name":"刻错字的石卫","pc":45,"ring":"灵台"},
+{"name":"啃碑鼠","pc":45,"ring":"灵台"}]},"unit":"每轮封印骰数","base":"每个封印图标令 1 枚有效敌骰失效，先选攻击最高的一枚，同伤害选盾多的。整枚骰都失效。","extra":["","",""],"note":"封印先于敌方心法判定，已封的骰不参与判定。二件和三件的基础封印上限相同。","tips":["只提升上限。","基础上限不变，没有额外动作。","只提升上限。"],"eventNote":"保留 2 枚三阶控制守骰，另加 1 枚二阶移动骰。"},
+{"id":"fortune","name":"运势","category":"增益","weapon":"令牌","color":"灵潮","desc":"本轮前几颗星逐颗加 1、2、3… 点攻击。每两颗再起 1 盾。","caps":[[2,3],[3,4],[4,5],[5,6]],"sets":[{"g":1,"items":[{"id":"ty_fortune_weapon1","name":"正面铜钱","slot":"weapon","styleId":"fortune","grade":1,"variants":[{"d":["ty_fortune_atk1"],"save":0},
+{"d":["@箱2_ty_fortune_atk1+1"],"save":0},
+{"d":["@箱3_ty_fortune_atk1+2"],"save":0},
+{"d":["@箱4_ty_fortune_atk1+3"],"save":0},
+{"d":["@箱5_ty_fortune_atk1+4"],"save":0},
+{"d":["@箱6_ty_fortune_atk1+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_fortune_armor1","name":"红线缝衣","slot":"armor","styleId":"fortune","grade":1,"variants":[{"d":["ty_fortune_def1"],"save":0},
+{"d":["@箱2_ty_fortune_def1+1"],"save":0},
+{"d":["@箱3_ty_fortune_def1+2"],"save":0},
+{"d":["@箱4_ty_fortune_def1+3"],"save":0},
+{"d":["@箱5_ty_fortune_def1+4"],"save":0},
+{"d":["@箱6_ty_fortune_def1+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_fortune_shoes1","name":"踩喜鞋","slot":"shoes","styleId":"fortune","grade":1,"variants":[{"d":["ty_stride1"],"save":0},
+{"d":["ty_stride1"],"save":2},
+{"d":["ty_stride1"],"save":4},
+{"d":["ty_stride1"],"save":6},
+{"d":["ty_stride1"],"save":8},
+{"d":["ty_stride1"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_fortune_trinket1","name":"两面正钱","slot":"trinket","styleId":"fortune","grade":1,"variants":[{"d":["ty_seek1"],"save":0},
+{"d":["ty_seek1"],"save":2},
+{"d":["ty_seek1"],"save":4},
+{"d":["ty_seek1"],"save":6},
+{"d":["ty_seek1"],"save":8},
+{"d":["ty_seek1"],"save":10}],"event":"","size":"","retry":0}],"special":[]},
+{"g":2,"items":[{"id":"ty_fortune_weapon2","name":"上签竹筒","slot":"weapon","styleId":"fortune","grade":2,"variants":[{"d":["ty_fortune_atk2","ty_fortune_atk2"],"save":0},
+{"d":["@箱2_ty_fortune_atk2+1","ty_fortune_atk2"],"save":0},
+{"d":["@箱3_ty_fortune_atk2+2","ty_fortune_atk2"],"save":0},
+{"d":["@箱4_ty_fortune_atk2+3","ty_fortune_atk2"],"save":0},
+{"d":["@箱5_ty_fortune_atk2+4","ty_fortune_atk2"],"save":0},
+{"d":["@箱6_ty_fortune_atk2+5","ty_fortune_atk2"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_fortune_armor2","name":"鸿运围裙","slot":"armor","styleId":"fortune","grade":2,"variants":[{"d":["ty_fortune_def2"],"save":0},
+{"d":["@箱2_ty_fortune_def2+1"],"save":0},
+{"d":["@箱3_ty_fortune_def2+2"],"save":0},
+{"d":["@箱4_ty_fortune_def2+3"],"save":0},
+{"d":["@箱5_ty_fortune_def2+4"],"save":0},
+{"d":["@箱6_ty_fortune_def2+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_fortune_shoes2","name":"顺水屐","slot":"shoes","styleId":"fortune","grade":2,"variants":[{"d":["ty_stride2"],"save":0},
+{"d":["ty_stride2"],"save":2},
+{"d":["ty_stride2"],"save":4},
+{"d":["ty_stride2"],"save":6},
+{"d":["ty_stride2"],"save":8},
+{"d":["ty_stride2"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_fortune_trinket2","name":"瑶池锦鲤发簪","slot":"trinket","styleId":"fortune","grade":2,"variants":[{"d":["ty_seek2"],"save":0},
+{"d":["ty_seek2"],"save":2},
+{"d":["ty_seek2"],"save":4},
+{"d":["ty_seek2"],"save":6},
+{"d":["ty_seek2"],"save":8},
+{"d":["ty_seek2"],"save":10}],"event":"","size":"","retry":0}],"special":[]},
+{"g":3,"items":[{"id":"ty_fortune_weapon3","name":"锦鲤长杆","slot":"weapon","styleId":"fortune","grade":3,"variants":[{"d":["ty_fortune_atk3","ty_fortune_atk3"],"save":0},
+{"d":["@箱2_ty_fortune_atk3+1","ty_fortune_atk3"],"save":0},
+{"d":["@箱3_ty_fortune_atk3+2","ty_fortune_atk3"],"save":0},
+{"d":["@箱4_ty_fortune_atk3+3","ty_fortune_atk3"],"save":0},
+{"d":["@箱5_ty_fortune_atk3+4","ty_fortune_atk3"],"save":0},
+{"d":["@箱6_ty_fortune_atk3+5","ty_fortune_atk3"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_fortune_armor3","name":"百福衫","slot":"armor","styleId":"fortune","grade":3,"variants":[{"d":["ty_fortune_def3","ty_fortune_def3"],"save":0},
+{"d":["@箱2_ty_fortune_def3+1","ty_fortune_def3"],"save":0},
+{"d":["@箱3_ty_fortune_def3+2","ty_fortune_def3"],"save":0},
+{"d":["@箱4_ty_fortune_def3+3","ty_fortune_def3"],"save":0},
+{"d":["@箱5_ty_fortune_def3+4","ty_fortune_def3"],"save":0},
+{"d":["@箱6_ty_fortune_def3+4","@箱6_ty_fortune_def3+1"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_fortune_shoes3","name":"拾金靴","slot":"shoes","styleId":"fortune","grade":3,"variants":[{"d":["ty_stride3"],"save":0},
+{"d":["ty_stride3"],"save":2},
+{"d":["ty_stride3"],"save":4},
+{"d":["ty_stride3"],"save":6},
+{"d":["ty_stride3"],"save":8},
+{"d":["ty_stride3"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_fortune_trinket3","name":"百发桃核","slot":"trinket","styleId":"fortune","grade":3,"variants":[{"d":["ty_seek3"],"save":0},
+{"d":["ty_seek3"],"save":2},
+{"d":["ty_seek3"],"save":4},
+{"d":["ty_seek3"],"save":6},
+{"d":["ty_seek3"],"save":8},
+{"d":["ty_seek3"],"save":10}],"event":"","size":"","retry":0}],"special":[]},
+{"g":4,"items":[{"id":"ty_fortune_weapon4","name":"四海许愿池","slot":"weapon","styleId":"fortune","grade":4,"variants":[{"d":["ty_fortune_atk4","ty_fortune_atk4","ty_fortune_atk4"],"save":0},
+{"d":["@箱2_ty_fortune_atk4+1","ty_fortune_atk4","ty_fortune_atk4"],"save":0},
+{"d":["@箱3_ty_fortune_atk4+2","ty_fortune_atk4","ty_fortune_atk4"],"save":0},
+{"d":["@箱4_ty_fortune_atk4+3","ty_fortune_atk4","ty_fortune_atk4"],"save":0},
+{"d":["@箱5_ty_fortune_atk4+4","ty_fortune_atk4","ty_fortune_atk4"],"save":0},
+{"d":["@箱6_ty_fortune_atk4+4","@箱6_ty_fortune_atk4+1","ty_fortune_atk4"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_fortune_armor4","name":"天赐偏心袍","slot":"armor","styleId":"fortune","grade":4,"variants":[{"d":["ty_fortune_def4","ty_fortune_def4"],"save":0},
+{"d":["@箱2_ty_fortune_def4+1","ty_fortune_def4"],"save":0},
+{"d":["@箱3_ty_fortune_def4+2","ty_fortune_def4"],"save":0},
+{"d":["@箱4_ty_fortune_def4+3","ty_fortune_def4"],"save":0},
+{"d":["@箱5_ty_fortune_def4+3","@箱5_ty_fortune_def4+1"],"save":0},
+{"d":["@箱6_ty_fortune_def4+3","@箱6_ty_fortune_def4+2"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_fortune_shoes4","name":"平步青云","slot":"shoes","styleId":"fortune","grade":4,"variants":[{"d":["ty_stride4"],"save":0},
+{"d":["ty_stride4"],"save":2},
+{"d":["ty_stride4"],"save":4},
+{"d":["ty_stride4"],"save":6},
+{"d":["ty_stride4"],"save":8},
+{"d":["ty_stride4"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_fortune_trinket4","name":"借天一运","slot":"trinket","styleId":"fortune","grade":4,"variants":[{"d":["ty_seek4"],"save":0},
+{"d":["ty_seek4"],"save":2},
+{"d":["ty_seek4"],"save":4},
+{"d":["ty_seek4"],"save":6},
+{"d":["ty_seek4"],"save":8},
+{"d":["ty_seek4"],"save":10}],"event":"","size":"","retry":0}],"special":[]}],"event":{"id":"ty_story_fish","name":"一双左脚","slot":"shoes","styleId":"fortune","grade":4,"variants":[{"d":["ty_stride4","ty_seek2"],"save":0}],"event":"第一位上岸客","size":"","retry":0},"art":{"name":"好事成双","desc":"至少 2 个星图标时加 2 盾。每战多 1 次重投，每趟多 1 次翻找重投。","area":"灵台","drops":[{"name":"点卯灯君","pc":65,"ring":"灵台"}]},"unit":"每轮计入星数","base":"每轮按有效星数累加攻击，第 1 至第 6 颗分别加 1、2、3、4、5、6 攻，每 2 颗再加 1 盾。","extra":["","",""],"note":"1 至 6 星依次合计 1、3、6、10、15、21 攻，另得 0、1、1、2、2、3 盾。星星不跨轮保留。","tips":["只提升上限。","只提升上限。","只提升上限。"],"eventNote":"保留四阶移动骰，另加 1 枚二阶搜集骰。"},
+{"id":"avatar","name":"降神","category":"增益","weapon":"令牌","color":"灵潮","desc":"攒满 3 星，下轮起换神骰，神临期间不攒星。3 件神临每轮为心法判定补 1 星，不计运势。4 件每 2 枚神骰加 1 攻 1 盾，每轮最多各 2。","caps":[[1,1],[1,2],[2,2],[2,3]],"sets":[{"g":1,"items":[{"id":"ty_avatar_weapon1","name":"门神请帖","slot":"weapon","styleId":"avatar","grade":1,"variants":[{"d":["ty_avatar_atk1"],"save":0},
+{"d":["@箱2_ty_avatar_atk1+1"],"save":0},
+{"d":["@箱3_ty_avatar_atk1+2"],"save":0},
+{"d":["@箱4_ty_avatar_atk1+3"],"save":0},
+{"d":["@箱5_ty_avatar_atk1+4"],"save":0},
+{"d":["@箱6_ty_avatar_atk1+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_avatar_armor1","name":"借来的道袍","slot":"armor","styleId":"avatar","grade":1,"variants":[{"d":["ty_avatar_def1"],"save":0},
+{"d":["@箱2_ty_avatar_def1+1"],"save":0},
+{"d":["@箱3_ty_avatar_def1+2"],"save":0},
+{"d":["@箱4_ty_avatar_def1+3"],"save":0},
+{"d":["@箱5_ty_avatar_def1+4"],"save":0},
+{"d":["@箱6_ty_avatar_def1+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_avatar_shoes1","name":"云底布鞋","slot":"shoes","styleId":"avatar","grade":1,"variants":[{"d":["ty_stride1"],"save":0},
+{"d":["ty_stride1"],"save":2},
+{"d":["ty_stride1"],"save":4},
+{"d":["ty_stride1"],"save":6},
+{"d":["ty_stride1"],"save":8},
+{"d":["ty_stride1"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_avatar_trinket1","name":"代班木鱼","slot":"trinket","styleId":"avatar","grade":1,"variants":[{"d":["ty_seek1"],"save":0},
+{"d":["ty_seek1"],"save":2},
+{"d":["ty_seek1"],"save":4},
+{"d":["ty_seek1"],"save":6},
+{"d":["ty_seek1"],"save":8},
+{"d":["ty_seek1"],"save":10}],"event":"","size":"","retry":0}],"special":["ty_avatar_bonus1","ty_avatar_guard1"]},
+{"g":2,"items":[{"id":"ty_avatar_weapon2","name":"香火换班签","slot":"weapon","styleId":"avatar","grade":2,"variants":[{"d":["ty_avatar_atk2","ty_avatar_atk2"],"save":0},
+{"d":["@箱2_ty_avatar_atk2+1","ty_avatar_atk2"],"save":0},
+{"d":["@箱3_ty_avatar_atk2+2","ty_avatar_atk2"],"save":0},
+{"d":["@箱4_ty_avatar_atk2+3","ty_avatar_atk2"],"save":0},
+{"d":["@箱5_ty_avatar_atk2+4","ty_avatar_atk2"],"save":0},
+{"d":["@箱6_ty_avatar_atk2+5","ty_avatar_atk2"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_avatar_armor2","name":"轮值仙衣","slot":"armor","styleId":"avatar","grade":2,"variants":[{"d":["ty_avatar_def2"],"save":0},
+{"d":["@箱2_ty_avatar_def2+1"],"save":0},
+{"d":["@箱3_ty_avatar_def2+2"],"save":0},
+{"d":["@箱4_ty_avatar_def2+3"],"save":0},
+{"d":["@箱5_ty_avatar_def2+4"],"save":0},
+{"d":["@箱6_ty_avatar_def2+5"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_avatar_shoes2","name":"登坛木屐","slot":"shoes","styleId":"avatar","grade":2,"variants":[{"d":["ty_stride2"],"save":0},
+{"d":["ty_stride2"],"save":2},
+{"d":["ty_stride2"],"save":4},
+{"d":["ty_stride2"],"save":6},
+{"d":["ty_stride2"],"save":8},
+{"d":["ty_stride2"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_avatar_trinket2","name":"天庭腰牌","slot":"trinket","styleId":"avatar","grade":2,"variants":[{"d":["ty_seek2"],"save":0},
+{"d":["ty_seek2"],"save":2},
+{"d":["ty_seek2"],"save":4},
+{"d":["ty_seek2"],"save":6},
+{"d":["ty_seek2"],"save":8},
+{"d":["ty_seek2"],"save":10}],"event":"","size":"","retry":0}],"special":["ty_avatar_bonus2","ty_avatar_guard2"]},
+{"g":3,"items":[{"id":"ty_avatar_weapon3","name":"仙班名册","slot":"weapon","styleId":"avatar","grade":3,"variants":[{"d":["ty_avatar_atk3","ty_avatar_atk3"],"save":0},
+{"d":["@箱2_ty_avatar_atk3+1","ty_avatar_atk3"],"save":0},
+{"d":["@箱3_ty_avatar_atk3+2","ty_avatar_atk3"],"save":0},
+{"d":["@箱4_ty_avatar_atk3+3","ty_avatar_atk3"],"save":0},
+{"d":["@箱5_ty_avatar_atk3+4","ty_avatar_atk3"],"save":0},
+{"d":["@箱6_ty_avatar_atk3+4","@箱6_ty_avatar_atk3+1"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_avatar_armor3","name":"香火法衫","slot":"armor","styleId":"avatar","grade":3,"variants":[{"d":["ty_avatar_def3","ty_avatar_def3"],"save":0},
+{"d":["@箱2_ty_avatar_def3+1","ty_avatar_def3"],"save":0},
+{"d":["@箱3_ty_avatar_def3+2","ty_avatar_def3"],"save":0},
+{"d":["@箱4_ty_avatar_def3+3","ty_avatar_def3"],"save":0},
+{"d":["@箱5_ty_avatar_def3+4","ty_avatar_def3"],"save":0},
+{"d":["@箱6_ty_avatar_def3+4","@箱6_ty_avatar_def3+1"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_avatar_shoes3","name":"踏星履","slot":"shoes","styleId":"avatar","grade":3,"variants":[{"d":["ty_stride3"],"save":0},
+{"d":["ty_stride3"],"save":2},
+{"d":["ty_stride3"],"save":4},
+{"d":["ty_stride3"],"save":6},
+{"d":["ty_stride3"],"save":8},
+{"d":["ty_stride3"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_avatar_trinket3","name":"上仙假条","slot":"trinket","styleId":"avatar","grade":3,"variants":[{"d":["ty_seek3"],"save":0},
+{"d":["ty_seek3"],"save":2},
+{"d":["ty_seek3"],"save":4},
+{"d":["ty_seek3"],"save":6},
+{"d":["ty_seek3"],"save":8},
+{"d":["ty_seek3"],"save":10}],"event":"","size":"","retry":0}],"special":["ty_avatar_bonus3","ty_avatar_guard3"]},
+{"g":4,"items":[{"id":"ty_avatar_weapon4","name":"请天代笔","slot":"weapon","styleId":"avatar","grade":4,"variants":[{"d":["ty_avatar_atk4","ty_avatar_atk4","ty_avatar_atk4"],"save":0},
+{"d":["@箱2_ty_avatar_atk4+1","ty_avatar_atk4","ty_avatar_atk4"],"save":0},
+{"d":["@箱3_ty_avatar_atk4+2","ty_avatar_atk4","ty_avatar_atk4"],"save":0},
+{"d":["@箱4_ty_avatar_atk4+3","ty_avatar_atk4","ty_avatar_atk4"],"save":0},
+{"d":["@箱5_ty_avatar_atk4+3","@箱5_ty_avatar_atk4+1","ty_avatar_atk4"],"save":0},
+{"d":["@箱6_ty_avatar_atk4+3","@箱6_ty_avatar_atk4+2","ty_avatar_atk4"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_avatar_armor4","name":"今日我当值","slot":"armor","styleId":"avatar","grade":4,"variants":[{"d":["ty_avatar_def4","ty_avatar_def4"],"save":0},
+{"d":["@箱2_ty_avatar_def4+1","ty_avatar_def4"],"save":0},
+{"d":["@箱3_ty_avatar_def4+2","ty_avatar_def4"],"save":0},
+{"d":["@箱4_ty_avatar_def4+3","ty_avatar_def4"],"save":0},
+{"d":["@箱5_ty_avatar_def4+3","@箱5_ty_avatar_def4+1"],"save":0},
+{"d":["@箱6_ty_avatar_def4+3","@箱6_ty_avatar_def4+2"],"save":0}],"event":"","size":"","retry":0},
+{"id":"ty_avatar_shoes4","name":"九霄一步","slot":"shoes","styleId":"avatar","grade":4,"variants":[{"d":["ty_stride4"],"save":0},
+{"d":["ty_stride4"],"save":2},
+{"d":["ty_stride4"],"save":4},
+{"d":["ty_stride4"],"save":6},
+{"d":["ty_stride4"],"save":8},
+{"d":["ty_stride4"],"save":10}],"event":"","size":"","retry":0},
+{"id":"ty_avatar_trinket4","name":"众神花名册","slot":"trinket","styleId":"avatar","grade":4,"variants":[{"d":["ty_seek4"],"save":0},
+{"d":["ty_seek4"],"save":2},
+{"d":["ty_seek4"],"save":4},
+{"d":["ty_seek4"],"save":6},
+{"d":["ty_seek4"],"save":8},
+{"d":["ty_seek4"],"save":10}],"event":"","size":"","retry":0}],"special":["ty_avatar_bonus4","ty_avatar_guard4"]}],"event":{"id":"ty_story_moon","name":"值夜兔印","slot":"trinket","styleId":"avatar","grade":4,"variants":[{"d":["ty_seek4","ty_avatar_atk2"],"save":0}],"event":"谁来签退","size":"","retry":0},"art":{"name":"神仙替班","desc":"有星时加 1 攻。每批主动重投另加 2 盾，无星也生效。","area":"灵台","drops":[{"name":"白虎将军","pc":75,"ring":"灵台"},
+{"name":"照错路的宫灯","pc":45,"ring":"灵台"}]},"unit":"每次神临回合数","base":"普通轮攒满 3 星后清空，从下一轮起把攻骰、守骰换成神骰。神临期间不再攒星，结束后重新积累。","extra":["","神临时每轮额外计 1 星，只供心法判定。","神临时每 2 枚神骰额外加 1 攻、1 盾，每轮最多各加 2。"],"note":"超过 3 星的部分不结转。神临期间的额外星不进入运势伤害，也不能用于再次降神。","special":["神临攻骰","神临守骰"],"tips":["基础上限不变，没有额外动作。","神临时每轮额外计 1 星，只供心法判定。","神临时每 2 枚神骰额外加 1 攻、1 盾，每轮最多各加 2。"],"eventNote":"保留四阶搜集骰，另加 1 枚二阶降神攻骰。"}],"bags":[{"id":"储物戒（暂无功能）","name":"储物戒","slot":"backpack","variants":[{"d":[],"save":0},
+{"d":[],"save":2},
+{"d":[],"save":4},
+{"d":[],"save":6},
+{"d":[],"save":8},
+{"d":[],"save":10}],"event":"","size":"5×5","retry":0},
+{"id":"ty_bag2","name":"仙班的云朵包袱","slot":"backpack","grade":2,"variants":[{"d":[],"save":0},
+{"d":[],"save":2},
+{"d":[],"save":4},
+{"d":[],"save":6},
+{"d":[],"save":8},
+{"d":[],"save":10}],"event":"","size":"6×5","retry":0},
+{"id":"ty_bag3","name":"随身小院","slot":"backpack","grade":3,"variants":[{"d":[],"save":0},
+{"d":[],"save":2},
+{"d":[],"save":4},
+{"d":[],"save":6},
+{"d":[],"save":8},
+{"d":[],"save":10}],"event":"","size":"6×6","retry":0},
+{"id":"ty_story_net","name":"捞星漏勺","slot":"backpack","grade":4,"variants":[{"d":["ty_seek3"],"save":0}],"event":"井里有人上夜班","size":"6×5","retry":1},
+{"id":"ty_story_egg","name":"蛋壳铺盖","slot":"backpack","grade":4,"variants":[{"d":["基础防御骰Lv.1"],"save":0}],"event":"给明天盖好被","size":"6×5","retry":0}],"used":{"ty_combo_bonus1":{"n":"连击·追1","t":"攻骰","f":["攻","攻","攻","攻","攻","空"]},"ty_combo_atk1":{"n":"连击·攻1","t":"攻骰","f":["攻","攻","攻","攻","空","空"]},"@箱2_ty_combo_atk1+1":{"n":"绿品·连击·攻1","t":"攻骰","f":["攻","攻","攻","攻","○攻","空"]},"@箱3_ty_combo_atk1+2":{"n":"蓝品·连击·攻1","t":"攻骰","f":["攻","攻","攻","攻","○攻","○攻"]},"@箱4_ty_combo_atk1+3":{"n":"紫品·连击·攻1","t":"攻骰","f":["攻攻","攻","攻","攻","○攻","○攻"]},"@箱5_ty_combo_atk1+4":{"n":"橙品·连击·攻1","t":"攻骰","f":["攻攻","攻攻","攻","攻","○攻","○攻"]},"@箱6_ty_combo_atk1+5":{"n":"红品·连击·攻1","t":"攻骰","f":["攻攻","攻攻","攻攻","攻","○攻","○攻"]},"ty_combo_def1":{"n":"连击·守1","t":"守骰","f":["盾攻","盾","盾攻","盾","空","空"]},"@箱2_ty_combo_def1+1":{"n":"绿品·连击·守1","t":"守骰","f":["盾攻","盾","盾攻","盾","○盾","空"]},"@箱3_ty_combo_def1+2":{"n":"蓝品·连击·守1","t":"守骰","f":["盾攻","盾","盾攻","盾","○盾","○盾"]},"@箱4_ty_combo_def1+3":{"n":"紫品·连击·守1","t":"守骰","f":["盾攻","盾盾","盾攻","盾","○盾","○盾"]},"@箱5_ty_combo_def1+4":{"n":"橙品·连击·守1","t":"守骰","f":["盾攻","盾盾","盾攻","盾盾","○盾","○盾"]},"@箱6_ty_combo_def1+5":{"n":"红品·连击·守1","t":"守骰","f":["盾攻","盾盾","盾攻","盾盾","○盾盾","○盾"]},"ty_stride1":{"n":"追风·1","t":"移动骰","f":["移","移","移","空","空","空"]},"ty_seek1":{"n":"寻珍·1","t":"搜集骰","f":["搜","搜","搜","空","空","空"]},"ty_combo_bonus2":{"n":"连击·追2","t":"攻骰","f":["攻","攻","攻","攻","攻","攻"]},"ty_combo_atk2":{"n":"连击·攻2","t":"攻骰","f":["攻","攻","攻","攻","攻","空"]},"@箱2_ty_combo_atk2+1":{"n":"绿品·连击·攻2","t":"攻骰","f":["攻","攻","攻","攻","攻","○攻"]},"@箱3_ty_combo_atk2+2":{"n":"蓝品·连击·攻2","t":"攻骰","f":["攻攻","攻","攻","攻","攻","○攻"]},"@箱4_ty_combo_atk2+3":{"n":"紫品·连击·攻2","t":"攻骰","f":["攻攻","攻攻","攻","攻","攻","○攻"]},"@箱5_ty_combo_atk2+4":{"n":"橙品·连击·攻2","t":"攻骰","f":["攻攻","攻攻","攻攻","攻","攻","○攻"]},"@箱6_ty_combo_atk2+5":{"n":"红品·连击·攻2","t":"攻骰","f":["攻攻","攻攻","攻攻","攻攻","攻","○攻"]},"ty_combo_def2":{"n":"连击·守2","t":"守骰","f":["盾攻","盾","盾","盾攻","盾","空"]},"@箱2_ty_combo_def2+1":{"n":"绿品·连击·守2","t":"守骰","f":["盾攻","盾","盾","盾攻","盾","○盾"]},"@箱3_ty_combo_def2+2":{"n":"蓝品·连击·守2","t":"守骰","f":["盾攻","盾盾","盾","盾攻","盾","○盾"]},"@箱4_ty_combo_def2+3":{"n":"紫品·连击·守2","t":"守骰","f":["盾攻","盾盾","盾盾","盾攻","盾","○盾"]},"@箱5_ty_combo_def2+4":{"n":"橙品·连击·守2","t":"守骰","f":["盾攻","盾盾","盾盾","盾攻","盾盾","○盾"]},"@箱6_ty_combo_def2+5":{"n":"红品·连击·守2","t":"守骰","f":["盾攻","盾盾","盾盾","盾攻","盾盾","○盾盾"]},"ty_stride2":{"n":"追风·2","t":"移动骰","f":["移","移","移","移","空","空"]},"ty_seek2":{"n":"寻珍·2","t":"搜集骰","f":["搜","搜","搜","搜","空","空"]},"ty_combo_bonus3":{"n":"连击·追3","t":"攻骰","f":["攻","攻","攻","攻","攻","攻攻"]},"ty_combo_atk3":{"n":"连击·攻3","t":"攻骰","f":["攻","攻","攻","攻","攻攻","空"]},"@箱2_ty_combo_atk3+1":{"n":"绿品·连击·攻3","t":"攻骰","f":["攻","攻","攻","攻","攻攻","○攻"]},"@箱3_ty_combo_atk3+2":{"n":"蓝品·连击·攻3","t":"攻骰","f":["攻攻","攻","攻","攻","攻攻","○攻"]},"@箱4_ty_combo_atk3+3":{"n":"紫品·连击·攻3","t":"攻骰","f":["攻攻","攻攻","攻","攻","攻攻","○攻"]},"@箱5_ty_combo_atk3+4":{"n":"橙品·连击·攻3","t":"攻骰","f":["攻攻","攻攻","攻攻","攻","攻攻","○攻"]},"@箱6_ty_combo_atk3+5":{"n":"红品·连击·攻3","t":"攻骰","f":["攻攻","攻攻","攻攻","攻攻","攻攻","○攻"]},"ty_combo_def3":{"n":"连击·守3","t":"守骰","f":["盾攻","盾","盾","盾","盾攻","空"]},"@箱2_ty_combo_def3+1":{"n":"绿品·连击·守3","t":"守骰","f":["盾攻","盾","盾","盾","盾攻","○盾"]},"@箱3_ty_combo_def3+2":{"n":"蓝品·连击·守3","t":"守骰","f":["盾攻","盾盾","盾","盾","盾攻","○盾"]},"@箱4_ty_combo_def3+3":{"n":"紫品·连击·守3","t":"守骰","f":["盾攻","盾盾","盾盾","盾","盾攻","○盾"]},"@箱5_ty_combo_def3+4":{"n":"橙品·连击·守3","t":"守骰","f":["盾攻","盾盾","盾盾","盾盾","盾攻","○盾"]},"@箱6_ty_combo_def3+5":{"n":"红品·连击·守3","t":"守骰","f":["盾攻","盾盾","盾盾","盾盾","盾攻","○盾盾"]},"ty_stride3":{"n":"追风·3","t":"移动骰","f":["移","移","移","移","移","空"]},"ty_seek3":{"n":"寻珍·3","t":"搜集骰","f":["搜","搜","搜","搜","搜","空"]},"ty_combo_bonus4":{"n":"连击·追4","t":"攻骰","f":["攻","攻","攻","攻","攻攻","攻攻"]},"ty_combo_atk4":{"n":"连击·攻4","t":"攻骰","f":["攻","攻","攻","攻攻","攻攻","空"]},"@箱2_ty_combo_atk4+1":{"n":"绿品·连击·攻4","t":"攻骰","f":["攻","攻","攻","攻攻","攻攻","○攻"]},"@箱3_ty_combo_atk4+2":{"n":"蓝品·连击·攻4","t":"攻骰","f":["攻攻","攻","攻","攻攻","攻攻","○攻"]},"@箱4_ty_combo_atk4+3":{"n":"紫品·连击·攻4","t":"攻骰","f":["攻攻","攻攻","攻","攻攻","攻攻","○攻"]},"@箱5_ty_combo_atk4+4":{"n":"橙品·连击·攻4","t":"攻骰","f":["攻攻","攻攻","攻攻","攻攻","攻攻","○攻"]},"@箱6_ty_combo_atk4+5":{"n":"红品·连击·攻4","t":"攻骰","f":["攻攻","攻攻","攻攻","攻攻","攻攻","○攻攻"]},"ty_combo_def4":{"n":"连击·守4","t":"守骰","f":["盾攻","盾","盾","盾攻","盾攻","空"]},"@箱2_ty_combo_def4+1":{"n":"绿品·连击·守4","t":"守骰","f":["盾攻","盾","盾","盾攻","盾攻","○盾"]},"@箱3_ty_combo_def4+2":{"n":"蓝品·连击·守4","t":"守骰","f":["盾攻","盾盾","盾","盾攻","盾攻","○盾"]},"@箱4_ty_combo_def4+3":{"n":"紫品·连击·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾攻","盾攻","○盾"]},"@箱5_ty_combo_def4+4":{"n":"橙品·连击·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾攻","盾攻","○盾盾"]},"@箱6_ty_combo_def4+4":{"n":"红品·连击·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾攻","盾攻","○盾盾"]},"@箱6_ty_combo_def4+1":{"n":"红品·连击·守4","t":"守骰","f":["盾攻","盾","盾","盾攻","盾攻","○盾"]},"ty_stride4":{"n":"追风·4","t":"移动骰","f":["移","移","移","移","移","移"]},"ty_seek4":{"n":"寻珍·4","t":"搜集骰","f":["搜","搜","搜","搜","搜","搜"]},"ty_crit_bonus1":{"n":"暴击·暴伤1","t":"攻骰","f":["伤","伤","空","空","空","空"]},"ty_crit_atk1":{"n":"暴击·攻1","t":"攻骰","f":["攻","攻","暴","空","空","空"]},"@箱2_ty_crit_atk1+1":{"n":"绿品·暴击·攻1","t":"攻骰","f":["攻","攻","暴","○攻","空","空"]},"@箱3_ty_crit_atk1+2":{"n":"蓝品·暴击·攻1","t":"攻骰","f":["攻","攻","暴","○攻","○攻","空"]},"@箱4_ty_crit_atk1+3":{"n":"紫品·暴击·攻1","t":"攻骰","f":["攻","攻","暴","○攻","○攻","○攻"]},"@箱5_ty_crit_atk1+4":{"n":"橙品·暴击·攻1","t":"攻骰","f":["攻攻","攻","暴","○攻","○攻","○攻"]},"@箱6_ty_crit_atk1+5":{"n":"红品·暴击·攻1","t":"攻骰","f":["攻攻","攻攻","暴","○攻","○攻","○攻"]},"ty_crit_def1":{"n":"暴击·守1","t":"守骰","f":["盾攻","盾","暴","盾","空","空"]},"@箱2_ty_crit_def1+1":{"n":"绿品·暴击·守1","t":"守骰","f":["盾攻","盾","暴","盾","○盾","空"]},"@箱3_ty_crit_def1+2":{"n":"蓝品·暴击·守1","t":"守骰","f":["盾攻","盾","暴","盾","○盾","○盾"]},"@箱4_ty_crit_def1+3":{"n":"紫品·暴击·守1","t":"守骰","f":["盾攻","盾盾","暴","盾","○盾","○盾"]},"@箱5_ty_crit_def1+4":{"n":"橙品·暴击·守1","t":"守骰","f":["盾攻","盾盾","暴","盾盾","○盾","○盾"]},"@箱6_ty_crit_def1+5":{"n":"红品·暴击·守1","t":"守骰","f":["盾攻","盾盾","暴","盾盾","○盾盾","○盾"]},"ty_crit_bonus2":{"n":"暴击·暴伤2","t":"攻骰","f":["伤","伤伤","空","空","空","空"]},"ty_crit_atk2":{"n":"暴击·攻2","t":"攻骰","f":["攻","攻","攻","暴","空","空"]},"@箱2_ty_crit_atk2+1":{"n":"绿品·暴击·攻2","t":"攻骰","f":["攻","攻","攻","暴","○攻","空"]},"@箱3_ty_crit_atk2+2":{"n":"蓝品·暴击·攻2","t":"攻骰","f":["攻","攻","攻","暴","○攻","○攻"]},"@箱4_ty_crit_atk2+3":{"n":"紫品·暴击·攻2","t":"攻骰","f":["攻攻","攻","攻","暴","○攻","○攻"]},"@箱5_ty_crit_atk2+4":{"n":"橙品·暴击·攻2","t":"攻骰","f":["攻攻","攻攻","攻","暴","○攻","○攻"]},"@箱6_ty_crit_atk2+5":{"n":"红品·暴击·攻2","t":"攻骰","f":["攻攻","攻攻","攻攻","暴","○攻","○攻"]},"ty_crit_def2":{"n":"暴击·守2","t":"守骰","f":["盾攻","盾","盾","暴","盾","空"]},"@箱2_ty_crit_def2+1":{"n":"绿品·暴击·守2","t":"守骰","f":["盾攻","盾","盾","暴","盾","○盾"]},"@箱3_ty_crit_def2+2":{"n":"蓝品·暴击·守2","t":"守骰","f":["盾攻","盾盾","盾","暴","盾","○盾"]},"@箱4_ty_crit_def2+3":{"n":"紫品·暴击·守2","t":"守骰","f":["盾攻","盾盾","盾盾","暴","盾","○盾"]},"@箱5_ty_crit_def2+4":{"n":"橙品·暴击·守2","t":"守骰","f":["盾攻","盾盾","盾盾","暴","盾盾","○盾"]},"@箱6_ty_crit_def2+5":{"n":"红品·暴击·守2","t":"守骰","f":["盾攻","盾盾","盾盾","暴","盾盾","○盾盾"]},"ty_crit_bonus3":{"n":"暴击·暴伤3","t":"攻骰","f":["伤","伤","伤伤","空","空","空"]},"ty_crit_atk3":{"n":"暴击·攻3","t":"攻骰","f":["攻","攻","攻","攻","暴","空"]},"@箱2_ty_crit_atk3+1":{"n":"绿品·暴击·攻3","t":"攻骰","f":["攻","攻","攻","攻","暴","○攻"]},"@箱3_ty_crit_atk3+2":{"n":"蓝品·暴击·攻3","t":"攻骰","f":["攻攻","攻","攻","攻","暴","○攻"]},"@箱4_ty_crit_atk3+3":{"n":"紫品·暴击·攻3","t":"攻骰","f":["攻攻","攻攻","攻","攻","暴","○攻"]},"@箱5_ty_crit_atk3+4":{"n":"橙品·暴击·攻3","t":"攻骰","f":["攻攻","攻攻","攻攻","攻","暴","○攻"]},"@箱6_ty_crit_atk3+5":{"n":"红品·暴击·攻3","t":"攻骰","f":["攻攻","攻攻","攻攻","攻攻","暴","○攻"]},"ty_crit_def3":{"n":"暴击·守3","t":"守骰","f":["盾攻","盾","盾","盾","暴","空"]},"@箱2_ty_crit_def3+1":{"n":"绿品·暴击·守3","t":"守骰","f":["盾攻","盾","盾","盾","暴","○盾"]},"@箱3_ty_crit_def3+2":{"n":"蓝品·暴击·守3","t":"守骰","f":["盾攻","盾盾","盾","盾","暴","○盾"]},"@箱4_ty_crit_def3+3":{"n":"紫品·暴击·守3","t":"守骰","f":["盾攻","盾盾","盾盾","盾","暴","○盾"]},"@箱5_ty_crit_def3+4":{"n":"橙品·暴击·守3","t":"守骰","f":["盾攻","盾盾","盾盾","盾盾","暴","○盾"]},"@箱6_ty_crit_def3+5":{"n":"红品·暴击·守3","t":"守骰","f":["盾攻","盾盾","盾盾","盾盾","暴","○盾盾"]},"ty_crit_bonus4":{"n":"暴击·暴伤4","t":"攻骰","f":["伤","伤伤","伤伤","空","空","空"]},"ty_crit_atk4":{"n":"暴击·攻4","t":"攻骰","f":["攻","攻","攻","暴","暴","空"]},"@箱2_ty_crit_atk4+1":{"n":"绿品·暴击·攻4","t":"攻骰","f":["攻","攻","攻","暴","暴","○攻"]},"@箱3_ty_crit_atk4+2":{"n":"蓝品·暴击·攻4","t":"攻骰","f":["攻攻","攻","攻","暴","暴","○攻"]},"@箱4_ty_crit_atk4+3":{"n":"紫品·暴击·攻4","t":"攻骰","f":["攻攻","攻攻","攻","暴","暴","○攻"]},"@箱5_ty_crit_atk4+4":{"n":"橙品·暴击·攻4","t":"攻骰","f":["攻攻","攻攻","攻攻","暴","暴","○攻"]},"@箱6_ty_crit_atk4+5":{"n":"红品·暴击·攻4","t":"攻骰","f":["攻攻","攻攻","攻攻","暴","暴","○攻攻"]},"ty_crit_def4":{"n":"暴击·守4","t":"守骰","f":["盾攻","盾","盾","暴","暴","空"]},"@箱2_ty_crit_def4+1":{"n":"绿品·暴击·守4","t":"守骰","f":["盾攻","盾","盾","暴","暴","○盾"]},"@箱3_ty_crit_def4+2":{"n":"蓝品·暴击·守4","t":"守骰","f":["盾攻","盾盾","盾","暴","暴","○盾"]},"@箱4_ty_crit_def4+3":{"n":"紫品·暴击·守4","t":"守骰","f":["盾攻","盾盾","盾盾","暴","暴","○盾"]},"@箱5_ty_crit_def4+4":{"n":"橙品·暴击·守4","t":"守骰","f":["盾攻","盾盾","盾盾","暴","暴","○盾盾"]},"@箱6_ty_crit_def4+5":{"n":"红品·暴击·守4","t":"守骰","f":["盾攻","盾盾","盾盾","暴盾","暴","○盾盾"]},"ty_ward_atk1":{"n":"叠盾·攻1","t":"攻骰","f":["攻","攻","盾","攻盾","空","空"]},"@箱2_ty_ward_atk1+1":{"n":"绿品·叠盾·攻1","t":"攻骰","f":["攻","攻","盾","攻盾","○攻","空"]},"@箱3_ty_ward_atk1+2":{"n":"蓝品·叠盾·攻1","t":"攻骰","f":["攻","攻","盾","攻盾","○攻","○攻"]},"@箱4_ty_ward_atk1+3":{"n":"紫品·叠盾·攻1","t":"攻骰","f":["攻攻","攻","盾","攻盾","○攻","○攻"]},"@箱5_ty_ward_atk1+4":{"n":"橙品·叠盾·攻1","t":"攻骰","f":["攻攻","攻攻","盾","攻盾","○攻","○攻"]},"@箱6_ty_ward_atk1+5":{"n":"红品·叠盾·攻1","t":"攻骰","f":["攻攻","攻攻","盾","攻盾","○攻攻","○攻"]},"ty_ward_def1":{"n":"叠盾·守1","t":"守骰","f":["盾","盾","盾","盾盾","空","空"]},"@箱2_ty_ward_def1+1":{"n":"绿品·叠盾·守1","t":"守骰","f":["盾","盾","盾","盾盾","○盾","空"]},"@箱3_ty_ward_def1+2":{"n":"蓝品·叠盾·守1","t":"守骰","f":["盾","盾","盾","盾盾","○盾","○盾"]},"@箱4_ty_ward_def1+3":{"n":"紫品·叠盾·守1","t":"守骰","f":["盾盾","盾","盾","盾盾","○盾","○盾"]},"@箱5_ty_ward_def1+4":{"n":"橙品·叠盾·守1","t":"守骰","f":["盾盾","盾盾","盾","盾盾","○盾","○盾"]},"@箱6_ty_ward_def1+5":{"n":"红品·叠盾·守1","t":"守骰","f":["盾盾","盾盾","盾盾","盾盾","○盾","○盾"]},"ty_ward_atk2":{"n":"叠盾·攻2","t":"攻骰","f":["攻","攻","盾","盾","攻盾","空"]},"@箱2_ty_ward_atk2+1":{"n":"绿品·叠盾·攻2","t":"攻骰","f":["攻","攻","盾","盾","攻盾","○攻"]},"@箱3_ty_ward_atk2+2":{"n":"蓝品·叠盾·攻2","t":"攻骰","f":["攻攻","攻","盾","盾","攻盾","○攻"]},"@箱4_ty_ward_atk2+3":{"n":"紫品·叠盾·攻2","t":"攻骰","f":["攻攻","攻攻","盾","盾","攻盾","○攻"]},"@箱5_ty_ward_atk2+4":{"n":"橙品·叠盾·攻2","t":"攻骰","f":["攻攻","攻攻","盾","盾","攻盾","○攻攻"]},"@箱6_ty_ward_atk2+5":{"n":"红品·叠盾·攻2","t":"攻骰","f":["攻攻","攻攻","盾攻","盾","攻盾","○攻攻"]},"ty_ward_def2":{"n":"叠盾·守2","t":"守骰","f":["盾","盾","盾","盾","盾盾","空"]},"@箱2_ty_ward_def2+1":{"n":"绿品·叠盾·守2","t":"守骰","f":["盾","盾","盾","盾","盾盾","○盾"]},"@箱3_ty_ward_def2+2":{"n":"蓝品·叠盾·守2","t":"守骰","f":["盾盾","盾","盾","盾","盾盾","○盾"]},"@箱4_ty_ward_def2+3":{"n":"紫品·叠盾·守2","t":"守骰","f":["盾盾","盾盾","盾","盾","盾盾","○盾"]},"@箱5_ty_ward_def2+4":{"n":"橙品·叠盾·守2","t":"守骰","f":["盾盾","盾盾","盾盾","盾","盾盾","○盾"]},"@箱6_ty_ward_def2+5":{"n":"红品·叠盾·守2","t":"守骰","f":["盾盾","盾盾","盾盾","盾盾","盾盾","○盾"]},"ty_ward_atk3":{"n":"叠盾·攻3","t":"攻骰","f":["攻","攻","盾","攻盾","攻盾","空"]},"@箱2_ty_ward_atk3+1":{"n":"绿品·叠盾·攻3","t":"攻骰","f":["攻","攻","盾","攻盾","攻盾","○攻"]},"@箱3_ty_ward_atk3+2":{"n":"蓝品·叠盾·攻3","t":"攻骰","f":["攻攻","攻","盾","攻盾","攻盾","○攻"]},"@箱4_ty_ward_atk3+3":{"n":"紫品·叠盾·攻3","t":"攻骰","f":["攻攻","攻攻","盾","攻盾","攻盾","○攻"]},"@箱5_ty_ward_atk3+4":{"n":"橙品·叠盾·攻3","t":"攻骰","f":["攻攻","攻攻","盾","攻盾","攻盾","○攻攻"]},"@箱6_ty_ward_atk3+5":{"n":"红品·叠盾·攻3","t":"攻骰","f":["攻攻","攻攻","盾攻","攻盾","攻盾","○攻攻"]},"ty_ward_def3":{"n":"叠盾·守3","t":"守骰","f":["盾","盾","盾","盾盾","盾盾","空"]},"@箱2_ty_ward_def3+1":{"n":"绿品·叠盾·守3","t":"守骰","f":["盾","盾","盾","盾盾","盾盾","○盾"]},"@箱3_ty_ward_def3+2":{"n":"蓝品·叠盾·守3","t":"守骰","f":["盾盾","盾","盾","盾盾","盾盾","○盾"]},"@箱4_ty_ward_def3+3":{"n":"紫品·叠盾·守3","t":"守骰","f":["盾盾","盾盾","盾","盾盾","盾盾","○盾"]},"@箱5_ty_ward_def3+4":{"n":"橙品·叠盾·守3","t":"守骰","f":["盾盾","盾盾","盾盾","盾盾","盾盾","○盾"]},"@箱6_ty_ward_def3+5":{"n":"红品·叠盾·守3","t":"守骰","f":["盾盾","盾盾","盾盾","盾盾","盾盾","○盾盾"]},"ty_ward_atk4":{"n":"叠盾·攻4","t":"攻骰","f":["攻","攻","攻盾","攻盾","盾盾","空"]},"@箱2_ty_ward_atk4+1":{"n":"绿品·叠盾·攻4","t":"攻骰","f":["攻","攻","攻盾","攻盾","盾盾","○攻"]},"@箱3_ty_ward_atk4+2":{"n":"蓝品·叠盾·攻4","t":"攻骰","f":["攻攻","攻","攻盾","攻盾","盾盾","○攻"]},"@箱4_ty_ward_atk4+3":{"n":"紫品·叠盾·攻4","t":"攻骰","f":["攻攻","攻攻","攻盾","攻盾","盾盾","○攻"]},"@箱5_ty_ward_atk4+4":{"n":"橙品·叠盾·攻4","t":"攻骰","f":["攻攻","攻攻","攻盾","攻盾","盾盾","○攻攻"]},"@箱6_ty_ward_atk4+4":{"n":"红品·叠盾·攻4","t":"攻骰","f":["攻攻","攻攻","攻盾","攻盾","盾盾","○攻攻"]},"@箱6_ty_ward_atk4+1":{"n":"红品·叠盾·攻4","t":"攻骰","f":["攻","攻","攻盾","攻盾","盾盾","○攻"]},"ty_ward_def4":{"n":"叠盾·守4","t":"守骰","f":["盾","盾","盾盾","盾盾","盾盾","空"]},"@箱2_ty_ward_def4+1":{"n":"绿品·叠盾·守4","t":"守骰","f":["盾","盾","盾盾","盾盾","盾盾","○盾"]},"@箱3_ty_ward_def4+2":{"n":"蓝品·叠盾·守4","t":"守骰","f":["盾盾","盾","盾盾","盾盾","盾盾","○盾"]},"@箱4_ty_ward_def4+3":{"n":"紫品·叠盾·守4","t":"守骰","f":["盾盾","盾盾","盾盾","盾盾","盾盾","○盾"]},"@箱5_ty_ward_def4+4":{"n":"橙品·叠盾·守4","t":"守骰","f":["盾盾","盾盾","盾盾","盾盾","盾盾","○盾盾"]},"@箱6_ty_ward_def4+4":{"n":"红品·叠盾·守4","t":"守骰","f":["盾盾","盾盾","盾盾","盾盾","盾盾","○盾盾"]},"@箱6_ty_ward_def4+1":{"n":"红品·叠盾·守4","t":"守骰","f":["盾","盾","盾盾","盾盾","盾盾","○盾"]},"ty_counter_atk1":{"n":"反击·攻1","t":"攻骰","f":["攻","攻","攻","盾","空","空"]},"@箱2_ty_counter_atk1+1":{"n":"绿品·反击·攻1","t":"攻骰","f":["攻","攻","攻","盾","○攻","空"]},"@箱3_ty_counter_atk1+2":{"n":"蓝品·反击·攻1","t":"攻骰","f":["攻","攻","攻","盾","○攻","○攻"]},"@箱4_ty_counter_atk1+3":{"n":"紫品·反击·攻1","t":"攻骰","f":["攻攻","攻","攻","盾","○攻","○攻"]},"@箱5_ty_counter_atk1+4":{"n":"橙品·反击·攻1","t":"攻骰","f":["攻攻","攻攻","攻","盾","○攻","○攻"]},"@箱6_ty_counter_atk1+5":{"n":"红品·反击·攻1","t":"攻骰","f":["攻攻","攻攻","攻攻","盾","○攻","○攻"]},"ty_counter_def1":{"n":"反击·守1","t":"守骰","f":["盾","盾","盾","攻","空","空"]},"@箱2_ty_counter_def1+1":{"n":"绿品·反击·守1","t":"守骰","f":["盾","盾","盾","攻","○盾","空"]},"@箱3_ty_counter_def1+2":{"n":"蓝品·反击·守1","t":"守骰","f":["盾","盾","盾","攻","○盾","○盾"]},"@箱4_ty_counter_def1+3":{"n":"紫品·反击·守1","t":"守骰","f":["盾盾","盾","盾","攻","○盾","○盾"]},"@箱5_ty_counter_def1+4":{"n":"橙品·反击·守1","t":"守骰","f":["盾盾","盾盾","盾","攻","○盾","○盾"]},"@箱6_ty_counter_def1+5":{"n":"红品·反击·守1","t":"守骰","f":["盾盾","盾盾","盾盾","攻","○盾","○盾"]},"ty_counter_atk2":{"n":"反击·攻2","t":"攻骰","f":["攻","攻","攻","盾","攻盾","空"]},"@箱2_ty_counter_atk2+1":{"n":"绿品·反击·攻2","t":"攻骰","f":["攻","攻","攻","盾","攻盾","○攻"]},"@箱3_ty_counter_atk2+2":{"n":"蓝品·反击·攻2","t":"攻骰","f":["攻攻","攻","攻","盾","攻盾","○攻"]},"@箱4_ty_counter_atk2+3":{"n":"紫品·反击·攻2","t":"攻骰","f":["攻攻","攻攻","攻","盾","攻盾","○攻"]},"@箱5_ty_counter_atk2+4":{"n":"橙品·反击·攻2","t":"攻骰","f":["攻攻","攻攻","攻攻","盾","攻盾","○攻"]},"@箱6_ty_counter_atk2+5":{"n":"红品·反击·攻2","t":"攻骰","f":["攻攻","攻攻","攻攻","盾","攻盾","○攻攻"]},"ty_counter_def2":{"n":"反击·守2","t":"守骰","f":["盾","盾","盾","攻","攻盾","空"]},"@箱2_ty_counter_def2+1":{"n":"绿品·反击·守2","t":"守骰","f":["盾","盾","盾","攻","攻盾","○盾"]},"@箱3_ty_counter_def2+2":{"n":"蓝品·反击·守2","t":"守骰","f":["盾盾","盾","盾","攻","攻盾","○盾"]},"@箱4_ty_counter_def2+3":{"n":"紫品·反击·守2","t":"守骰","f":["盾盾","盾盾","盾","攻","攻盾","○盾"]},"@箱5_ty_counter_def2+4":{"n":"橙品·反击·守2","t":"守骰","f":["盾盾","盾盾","盾盾","攻","攻盾","○盾"]},"@箱6_ty_counter_def2+5":{"n":"红品·反击·守2","t":"守骰","f":["盾盾","盾盾","盾盾","攻","攻盾","○盾盾"]},"ty_counter_atk3":{"n":"反击·攻3","t":"攻骰","f":["攻","攻","攻","攻盾","攻盾","空"]},"@箱2_ty_counter_atk3+1":{"n":"绿品·反击·攻3","t":"攻骰","f":["攻","攻","攻","攻盾","攻盾","○攻"]},"@箱3_ty_counter_atk3+2":{"n":"蓝品·反击·攻3","t":"攻骰","f":["攻攻","攻","攻","攻盾","攻盾","○攻"]},"@箱4_ty_counter_atk3+3":{"n":"紫品·反击·攻3","t":"攻骰","f":["攻攻","攻攻","攻","攻盾","攻盾","○攻"]},"@箱5_ty_counter_atk3+4":{"n":"橙品·反击·攻3","t":"攻骰","f":["攻攻","攻攻","攻攻","攻盾","攻盾","○攻"]},"@箱6_ty_counter_atk3+5":{"n":"红品·反击·攻3","t":"攻骰","f":["攻攻","攻攻","攻攻","攻盾","攻盾","○攻攻"]},"ty_counter_def3":{"n":"反击·守3","t":"守骰","f":["盾","盾","盾","攻盾","攻盾","空"]},"@箱2_ty_counter_def3+1":{"n":"绿品·反击·守3","t":"守骰","f":["盾","盾","盾","攻盾","攻盾","○盾"]},"@箱3_ty_counter_def3+2":{"n":"蓝品·反击·守3","t":"守骰","f":["盾盾","盾","盾","攻盾","攻盾","○盾"]},"@箱4_ty_counter_def3+3":{"n":"紫品·反击·守3","t":"守骰","f":["盾盾","盾盾","盾","攻盾","攻盾","○盾"]},"@箱5_ty_counter_def3+4":{"n":"橙品·反击·守3","t":"守骰","f":["盾盾","盾盾","盾盾","攻盾","攻盾","○盾"]},"@箱6_ty_counter_def3+5":{"n":"红品·反击·守3","t":"守骰","f":["盾盾","盾盾","盾盾","攻盾","攻盾","○盾盾"]},"ty_counter_atk4":{"n":"反击·攻4","t":"攻骰","f":["攻","攻","暴","攻盾","攻盾","空"]},"@箱2_ty_counter_atk4+1":{"n":"绿品·反击·攻4","t":"攻骰","f":["攻","攻","暴","攻盾","攻盾","○攻"]},"@箱3_ty_counter_atk4+2":{"n":"蓝品·反击·攻4","t":"攻骰","f":["攻攻","攻","暴","攻盾","攻盾","○攻"]},"@箱4_ty_counter_atk4+3":{"n":"紫品·反击·攻4","t":"攻骰","f":["攻攻","攻攻","暴","攻盾","攻盾","○攻"]},"@箱5_ty_counter_atk4+4":{"n":"橙品·反击·攻4","t":"攻骰","f":["攻攻","攻攻","暴","攻盾","攻盾","○攻攻"]},"@箱6_ty_counter_atk4+5":{"n":"红品·反击·攻4","t":"攻骰","f":["攻攻","攻攻","暴攻","攻盾","攻盾","○攻攻"]},"ty_counter_def4":{"n":"反击·守4","t":"守骰","f":["盾","盾","盾盾","攻盾","攻盾","空"]},"@箱2_ty_counter_def4+1":{"n":"绿品·反击·守4","t":"守骰","f":["盾","盾","盾盾","攻盾","攻盾","○盾"]},"@箱3_ty_counter_def4+2":{"n":"蓝品·反击·守4","t":"守骰","f":["盾盾","盾","盾盾","攻盾","攻盾","○盾"]},"@箱4_ty_counter_def4+3":{"n":"紫品·反击·守4","t":"守骰","f":["盾盾","盾盾","盾盾","攻盾","攻盾","○盾"]},"@箱5_ty_counter_def4+4":{"n":"橙品·反击·守4","t":"守骰","f":["盾盾","盾盾","盾盾","攻盾","攻盾","○盾盾"]},"@箱6_ty_counter_def4+4":{"n":"红品·反击·守4","t":"守骰","f":["盾盾","盾盾","盾盾","攻盾","攻盾","○盾盾"]},"@箱6_ty_counter_def4+1":{"n":"红品·反击·守4","t":"守骰","f":["盾","盾","盾盾","攻盾","攻盾","○盾"]},"ty_poison_atk1":{"n":"蚀伤·攻1","t":"攻骰","f":["攻","攻","蚀","攻蚀","空","空"]},"@箱2_ty_poison_atk1+1":{"n":"绿品·蚀伤·攻1","t":"攻骰","f":["攻","攻","蚀","攻蚀","○攻","空"]},"@箱3_ty_poison_atk1+2":{"n":"蓝品·蚀伤·攻1","t":"攻骰","f":["攻","攻","蚀","攻蚀","○攻","○攻"]},"@箱4_ty_poison_atk1+3":{"n":"紫品·蚀伤·攻1","t":"攻骰","f":["攻攻","攻","蚀","攻蚀","○攻","○攻"]},"@箱5_ty_poison_atk1+4":{"n":"橙品·蚀伤·攻1","t":"攻骰","f":["攻攻","攻攻","蚀","攻蚀","○攻","○攻"]},"@箱6_ty_poison_atk1+5":{"n":"红品·蚀伤·攻1","t":"攻骰","f":["攻攻","攻攻","蚀","攻蚀","○攻攻","○攻"]},"ty_poison_def1":{"n":"蚀伤·守1","t":"守骰","f":["盾攻","盾","盾","蚀","盾","空"]},"@箱2_ty_poison_def1+1":{"n":"绿品·蚀伤·守1","t":"守骰","f":["盾攻","盾","盾","蚀","盾","○盾"]},"@箱3_ty_poison_def1+2":{"n":"蓝品·蚀伤·守1","t":"守骰","f":["盾攻","盾盾","盾","蚀","盾","○盾"]},"@箱4_ty_poison_def1+3":{"n":"紫品·蚀伤·守1","t":"守骰","f":["盾攻","盾盾","盾盾","蚀","盾","○盾"]},"@箱5_ty_poison_def1+4":{"n":"橙品·蚀伤·守1","t":"守骰","f":["盾攻","盾盾","盾盾","蚀","盾盾","○盾"]},"@箱6_ty_poison_def1+5":{"n":"红品·蚀伤·守1","t":"守骰","f":["盾攻","盾盾","盾盾","蚀","盾盾","○盾盾"]},"ty_poison_atk2":{"n":"蚀伤·攻2","t":"攻骰","f":["攻","攻","攻","蚀","攻蚀","空"]},"@箱2_ty_poison_atk2+1":{"n":"绿品·蚀伤·攻2","t":"攻骰","f":["攻","攻","攻","蚀","攻蚀","○攻"]},"@箱3_ty_poison_atk2+2":{"n":"蓝品·蚀伤·攻2","t":"攻骰","f":["攻攻","攻","攻","蚀","攻蚀","○攻"]},"@箱4_ty_poison_atk2+3":{"n":"紫品·蚀伤·攻2","t":"攻骰","f":["攻攻","攻攻","攻","蚀","攻蚀","○攻"]},"@箱5_ty_poison_atk2+4":{"n":"橙品·蚀伤·攻2","t":"攻骰","f":["攻攻","攻攻","攻攻","蚀","攻蚀","○攻"]},"@箱6_ty_poison_atk2+5":{"n":"红品·蚀伤·攻2","t":"攻骰","f":["攻攻","攻攻","攻攻","蚀","攻蚀","○攻攻"]},"ty_poison_def2":{"n":"蚀伤·守2","t":"守骰","f":["盾攻","盾","盾","蚀","盾蚀","空"]},"@箱2_ty_poison_def2+1":{"n":"绿品·蚀伤·守2","t":"守骰","f":["盾攻","盾","盾","蚀","盾蚀","○盾"]},"@箱3_ty_poison_def2+2":{"n":"蓝品·蚀伤·守2","t":"守骰","f":["盾攻","盾盾","盾","蚀","盾蚀","○盾"]},"@箱4_ty_poison_def2+3":{"n":"紫品·蚀伤·守2","t":"守骰","f":["盾攻","盾盾","盾盾","蚀","盾蚀","○盾"]},"@箱5_ty_poison_def2+4":{"n":"橙品·蚀伤·守2","t":"守骰","f":["盾攻","盾盾","盾盾","蚀","盾蚀","○盾盾"]},"@箱6_ty_poison_def2+5":{"n":"红品·蚀伤·守2","t":"守骰","f":["盾攻","盾盾","盾盾","蚀盾","盾蚀","○盾盾"]},"ty_poison_atk3":{"n":"蚀伤·攻3","t":"攻骰","f":["攻","攻","蚀","攻蚀","攻蚀","空"]},"@箱2_ty_poison_atk3+1":{"n":"绿品·蚀伤·攻3","t":"攻骰","f":["攻","攻","蚀","攻蚀","攻蚀","○攻"]},"@箱3_ty_poison_atk3+2":{"n":"蓝品·蚀伤·攻3","t":"攻骰","f":["攻攻","攻","蚀","攻蚀","攻蚀","○攻"]},"@箱4_ty_poison_atk3+3":{"n":"紫品·蚀伤·攻3","t":"攻骰","f":["攻攻","攻攻","蚀","攻蚀","攻蚀","○攻"]},"@箱5_ty_poison_atk3+4":{"n":"橙品·蚀伤·攻3","t":"攻骰","f":["攻攻","攻攻","蚀","攻蚀","攻蚀","○攻攻"]},"@箱6_ty_poison_atk3+5":{"n":"红品·蚀伤·攻3","t":"攻骰","f":["攻攻","攻攻","蚀攻","攻蚀","攻蚀","○攻攻"]},"ty_poison_def3":{"n":"蚀伤·守3","t":"守骰","f":["盾攻","盾","盾","盾蚀","盾蚀","空"]},"@箱2_ty_poison_def3+1":{"n":"绿品·蚀伤·守3","t":"守骰","f":["盾攻","盾","盾","盾蚀","盾蚀","○盾"]},"@箱3_ty_poison_def3+2":{"n":"蓝品·蚀伤·守3","t":"守骰","f":["盾攻","盾盾","盾","盾蚀","盾蚀","○盾"]},"@箱4_ty_poison_def3+3":{"n":"紫品·蚀伤·守3","t":"守骰","f":["盾攻","盾盾","盾盾","盾蚀","盾蚀","○盾"]},"@箱5_ty_poison_def3+4":{"n":"橙品·蚀伤·守3","t":"守骰","f":["盾攻","盾盾","盾盾","盾蚀","盾蚀","○盾盾"]},"@箱6_ty_poison_def3+4":{"n":"红品·蚀伤·守3","t":"守骰","f":["盾攻","盾盾","盾盾","盾蚀","盾蚀","○盾盾"]},"@箱6_ty_poison_def3+1":{"n":"红品·蚀伤·守3","t":"守骰","f":["盾攻","盾","盾","盾蚀","盾蚀","○盾"]},"ty_poison_atk4":{"n":"蚀伤·攻4","t":"攻骰","f":["攻","攻","攻蚀","攻蚀","蚀蚀","空"]},"@箱2_ty_poison_atk4+1":{"n":"绿品·蚀伤·攻4","t":"攻骰","f":["攻","攻","攻蚀","攻蚀","蚀蚀","○攻"]},"@箱3_ty_poison_atk4+2":{"n":"蓝品·蚀伤·攻4","t":"攻骰","f":["攻攻","攻","攻蚀","攻蚀","蚀蚀","○攻"]},"@箱4_ty_poison_atk4+3":{"n":"紫品·蚀伤·攻4","t":"攻骰","f":["攻攻","攻攻","攻蚀","攻蚀","蚀蚀","○攻"]},"@箱5_ty_poison_atk4+4":{"n":"橙品·蚀伤·攻4","t":"攻骰","f":["攻攻","攻攻","攻蚀","攻蚀","蚀蚀","○攻攻"]},"@箱6_ty_poison_atk4+4":{"n":"红品·蚀伤·攻4","t":"攻骰","f":["攻攻","攻攻","攻蚀","攻蚀","蚀蚀","○攻攻"]},"@箱6_ty_poison_atk4+1":{"n":"红品·蚀伤·攻4","t":"攻骰","f":["攻","攻","攻蚀","攻蚀","蚀蚀","○攻"]},"ty_poison_def4":{"n":"蚀伤·守4","t":"守骰","f":["盾攻","盾","盾盾","盾蚀","盾蚀","空"]},"@箱2_ty_poison_def4+1":{"n":"绿品·蚀伤·守4","t":"守骰","f":["盾攻","盾","盾盾","盾蚀","盾蚀","○盾"]},"@箱3_ty_poison_def4+2":{"n":"蓝品·蚀伤·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾蚀","盾蚀","○盾"]},"@箱4_ty_poison_def4+3":{"n":"紫品·蚀伤·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾蚀","盾蚀","○盾盾"]},"@箱5_ty_poison_def4+3":{"n":"橙品·蚀伤·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾蚀","盾蚀","○盾盾"]},"@箱5_ty_poison_def4+1":{"n":"橙品·蚀伤·守4","t":"守骰","f":["盾攻","盾","盾盾","盾蚀","盾蚀","○盾"]},"@箱6_ty_poison_def4+3":{"n":"红品·蚀伤·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾蚀","盾蚀","○盾盾"]},"@箱6_ty_poison_def4+2":{"n":"红品·蚀伤·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾蚀","盾蚀","○盾"]},"ty_seal_atk1":{"n":"控制·攻1","t":"攻骰","f":["攻攻","攻","攻","封","空","空"]},"@箱2_ty_seal_atk1+1":{"n":"绿品·控制·攻1","t":"攻骰","f":["攻攻","攻","攻","封","○攻","空"]},"@箱3_ty_seal_atk1+2":{"n":"蓝品·控制·攻1","t":"攻骰","f":["攻攻","攻","攻","封","○攻","○攻"]},"@箱4_ty_seal_atk1+3":{"n":"紫品·控制·攻1","t":"攻骰","f":["攻攻","攻攻","攻","封","○攻","○攻"]},"@箱5_ty_seal_atk1+4":{"n":"橙品·控制·攻1","t":"攻骰","f":["攻攻","攻攻","攻攻","封","○攻","○攻"]},"@箱6_ty_seal_atk1+5":{"n":"红品·控制·攻1","t":"攻骰","f":["攻攻","攻攻","攻攻","封","○攻攻","○攻"]},"ty_seal_def1":{"n":"控制·守1","t":"守骰","f":["盾攻","盾","盾","封","盾","空"]},"@箱2_ty_seal_def1+1":{"n":"绿品·控制·守1","t":"守骰","f":["盾攻","盾","盾","封","盾","○盾"]},"@箱3_ty_seal_def1+2":{"n":"蓝品·控制·守1","t":"守骰","f":["盾攻","盾盾","盾","封","盾","○盾"]},"@箱4_ty_seal_def1+3":{"n":"紫品·控制·守1","t":"守骰","f":["盾攻","盾盾","盾盾","封","盾","○盾"]},"@箱5_ty_seal_def1+4":{"n":"橙品·控制·守1","t":"守骰","f":["盾攻","盾盾","盾盾","封","盾盾","○盾"]},"@箱6_ty_seal_def1+5":{"n":"红品·控制·守1","t":"守骰","f":["盾攻","盾盾","盾盾","封","盾盾","○盾盾"]},"ty_seal_atk2":{"n":"控制·攻2","t":"攻骰","f":["攻攻","攻","攻","封","攻封","空"]},"@箱2_ty_seal_atk2+1":{"n":"绿品·控制·攻2","t":"攻骰","f":["攻攻","攻","攻","封","攻封","○攻"]},"@箱3_ty_seal_atk2+2":{"n":"蓝品·控制·攻2","t":"攻骰","f":["攻攻","攻攻","攻","封","攻封","○攻"]},"@箱4_ty_seal_atk2+3":{"n":"紫品·控制·攻2","t":"攻骰","f":["攻攻","攻攻","攻攻","封","攻封","○攻"]},"@箱5_ty_seal_atk2+4":{"n":"橙品·控制·攻2","t":"攻骰","f":["攻攻","攻攻","攻攻","封","攻封","○攻攻"]},"@箱6_ty_seal_atk2+5":{"n":"红品·控制·攻2","t":"攻骰","f":["攻攻","攻攻","攻攻","封攻","攻封","○攻攻"]},"ty_seal_def2":{"n":"控制·守2","t":"守骰","f":["盾攻","盾","盾","封","盾封","空"]},"@箱2_ty_seal_def2+1":{"n":"绿品·控制·守2","t":"守骰","f":["盾攻","盾","盾","封","盾封","○盾"]},"@箱3_ty_seal_def2+2":{"n":"蓝品·控制·守2","t":"守骰","f":["盾攻","盾盾","盾","封","盾封","○盾"]},"@箱4_ty_seal_def2+3":{"n":"紫品·控制·守2","t":"守骰","f":["盾攻","盾盾","盾盾","封","盾封","○盾"]},"@箱5_ty_seal_def2+4":{"n":"橙品·控制·守2","t":"守骰","f":["盾攻","盾盾","盾盾","封","盾封","○盾盾"]},"@箱6_ty_seal_def2+5":{"n":"红品·控制·守2","t":"守骰","f":["盾攻","盾盾","盾盾","封盾","盾封","○盾盾"]},"ty_seal_atk3":{"n":"控制·攻3","t":"攻骰","f":["攻攻","攻","攻","攻封","攻封","空"]},"@箱2_ty_seal_atk3+1":{"n":"绿品·控制·攻3","t":"攻骰","f":["攻攻","攻","攻","攻封","攻封","○攻"]},"@箱3_ty_seal_atk3+2":{"n":"蓝品·控制·攻3","t":"攻骰","f":["攻攻","攻攻","攻","攻封","攻封","○攻"]},"@箱4_ty_seal_atk3+3":{"n":"紫品·控制·攻3","t":"攻骰","f":["攻攻","攻攻","攻攻","攻封","攻封","○攻"]},"@箱5_ty_seal_atk3+4":{"n":"橙品·控制·攻3","t":"攻骰","f":["攻攻","攻攻","攻攻","攻封","攻封","○攻攻"]},"@箱6_ty_seal_atk3+4":{"n":"红品·控制·攻3","t":"攻骰","f":["攻攻","攻攻","攻攻","攻封","攻封","○攻攻"]},"@箱6_ty_seal_atk3+1":{"n":"红品·控制·攻3","t":"攻骰","f":["攻攻","攻","攻","攻封","攻封","○攻"]},"ty_seal_def3":{"n":"控制·守3","t":"守骰","f":["盾攻","盾","盾","盾封","盾封","空"]},"@箱2_ty_seal_def3+1":{"n":"绿品·控制·守3","t":"守骰","f":["盾攻","盾","盾","盾封","盾封","○盾"]},"@箱3_ty_seal_def3+2":{"n":"蓝品·控制·守3","t":"守骰","f":["盾攻","盾盾","盾","盾封","盾封","○盾"]},"@箱4_ty_seal_def3+3":{"n":"紫品·控制·守3","t":"守骰","f":["盾攻","盾盾","盾盾","盾封","盾封","○盾"]},"@箱5_ty_seal_def3+4":{"n":"橙品·控制·守3","t":"守骰","f":["盾攻","盾盾","盾盾","盾封","盾封","○盾盾"]},"@箱6_ty_seal_def3+4":{"n":"红品·控制·守3","t":"守骰","f":["盾攻","盾盾","盾盾","盾封","盾封","○盾盾"]},"@箱6_ty_seal_def3+1":{"n":"红品·控制·守3","t":"守骰","f":["盾攻","盾","盾","盾封","盾封","○盾"]},"ty_seal_atk4":{"n":"控制·攻4","t":"攻骰","f":["攻攻","攻","攻攻","攻封","攻封","空"]},"@箱2_ty_seal_atk4+1":{"n":"绿品·控制·攻4","t":"攻骰","f":["攻攻","攻","攻攻","攻封","攻封","○攻"]},"@箱3_ty_seal_atk4+2":{"n":"蓝品·控制·攻4","t":"攻骰","f":["攻攻","攻攻","攻攻","攻封","攻封","○攻"]},"@箱4_ty_seal_atk4+3":{"n":"紫品·控制·攻4","t":"攻骰","f":["攻攻","攻攻","攻攻","攻封","攻封","○攻攻"]},"@箱5_ty_seal_atk4+3":{"n":"橙品·控制·攻4","t":"攻骰","f":["攻攻","攻攻","攻攻","攻封","攻封","○攻攻"]},"@箱5_ty_seal_atk4+1":{"n":"橙品·控制·攻4","t":"攻骰","f":["攻攻","攻","攻攻","攻封","攻封","○攻"]},"@箱6_ty_seal_atk4+3":{"n":"红品·控制·攻4","t":"攻骰","f":["攻攻","攻攻","攻攻","攻封","攻封","○攻攻"]},"@箱6_ty_seal_atk4+2":{"n":"红品·控制·攻4","t":"攻骰","f":["攻攻","攻攻","攻攻","攻封","攻封","○攻"]},"ty_seal_def4":{"n":"控制·守4","t":"守骰","f":["盾攻","盾","盾盾","盾封","盾封","空"]},"@箱2_ty_seal_def4+1":{"n":"绿品·控制·守4","t":"守骰","f":["盾攻","盾","盾盾","盾封","盾封","○盾"]},"@箱3_ty_seal_def4+2":{"n":"蓝品·控制·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾封","盾封","○盾"]},"@箱4_ty_seal_def4+3":{"n":"紫品·控制·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾封","盾封","○盾盾"]},"@箱5_ty_seal_def4+3":{"n":"橙品·控制·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾封","盾封","○盾盾"]},"@箱5_ty_seal_def4+1":{"n":"橙品·控制·守4","t":"守骰","f":["盾攻","盾","盾盾","盾封","盾封","○盾"]},"@箱6_ty_seal_def4+3":{"n":"红品·控制·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾封","盾封","○盾盾"]},"@箱6_ty_seal_def4+2":{"n":"红品·控制·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾封","盾封","○盾"]},"ty_fortune_atk1":{"n":"运势·攻1","t":"攻骰","f":["攻","攻","星","攻星","空","空"]},"@箱2_ty_fortune_atk1+1":{"n":"绿品·运势·攻1","t":"攻骰","f":["攻","攻","星","攻星","○攻","空"]},"@箱3_ty_fortune_atk1+2":{"n":"蓝品·运势·攻1","t":"攻骰","f":["攻","攻","星","攻星","○攻","○攻"]},"@箱4_ty_fortune_atk1+3":{"n":"紫品·运势·攻1","t":"攻骰","f":["攻攻","攻","星","攻星","○攻","○攻"]},"@箱5_ty_fortune_atk1+4":{"n":"橙品·运势·攻1","t":"攻骰","f":["攻攻","攻攻","星","攻星","○攻","○攻"]},"@箱6_ty_fortune_atk1+5":{"n":"红品·运势·攻1","t":"攻骰","f":["攻攻","攻攻","星","攻星","○攻攻","○攻"]},"ty_fortune_def1":{"n":"运势·守1","t":"守骰","f":["盾攻","盾","盾","星","盾","空"]},"@箱2_ty_fortune_def1+1":{"n":"绿品·运势·守1","t":"守骰","f":["盾攻","盾","盾","星","盾","○盾"]},"@箱3_ty_fortune_def1+2":{"n":"蓝品·运势·守1","t":"守骰","f":["盾攻","盾盾","盾","星","盾","○盾"]},"@箱4_ty_fortune_def1+3":{"n":"紫品·运势·守1","t":"守骰","f":["盾攻","盾盾","盾盾","星","盾","○盾"]},"@箱5_ty_fortune_def1+4":{"n":"橙品·运势·守1","t":"守骰","f":["盾攻","盾盾","盾盾","星","盾盾","○盾"]},"@箱6_ty_fortune_def1+5":{"n":"红品·运势·守1","t":"守骰","f":["盾攻","盾盾","盾盾","星","盾盾","○盾盾"]},"ty_fortune_atk2":{"n":"运势·攻2","t":"攻骰","f":["攻","攻","攻","星","攻星","空"]},"@箱2_ty_fortune_atk2+1":{"n":"绿品·运势·攻2","t":"攻骰","f":["攻","攻","攻","星","攻星","○攻"]},"@箱3_ty_fortune_atk2+2":{"n":"蓝品·运势·攻2","t":"攻骰","f":["攻攻","攻","攻","星","攻星","○攻"]},"@箱4_ty_fortune_atk2+3":{"n":"紫品·运势·攻2","t":"攻骰","f":["攻攻","攻攻","攻","星","攻星","○攻"]},"@箱5_ty_fortune_atk2+4":{"n":"橙品·运势·攻2","t":"攻骰","f":["攻攻","攻攻","攻攻","星","攻星","○攻"]},"@箱6_ty_fortune_atk2+5":{"n":"红品·运势·攻2","t":"攻骰","f":["攻攻","攻攻","攻攻","星","攻星","○攻攻"]},"ty_fortune_def2":{"n":"运势·守2","t":"守骰","f":["盾攻","盾","盾","星","盾星","空"]},"@箱2_ty_fortune_def2+1":{"n":"绿品·运势·守2","t":"守骰","f":["盾攻","盾","盾","星","盾星","○盾"]},"@箱3_ty_fortune_def2+2":{"n":"蓝品·运势·守2","t":"守骰","f":["盾攻","盾盾","盾","星","盾星","○盾"]},"@箱4_ty_fortune_def2+3":{"n":"紫品·运势·守2","t":"守骰","f":["盾攻","盾盾","盾盾","星","盾星","○盾"]},"@箱5_ty_fortune_def2+4":{"n":"橙品·运势·守2","t":"守骰","f":["盾攻","盾盾","盾盾","星","盾星","○盾盾"]},"@箱6_ty_fortune_def2+5":{"n":"红品·运势·守2","t":"守骰","f":["盾攻","盾盾","盾盾","星盾","盾星","○盾盾"]},"ty_fortune_atk3":{"n":"运势·攻3","t":"攻骰","f":["攻","攻","星","攻星","攻星","空"]},"@箱2_ty_fortune_atk3+1":{"n":"绿品·运势·攻3","t":"攻骰","f":["攻","攻","星","攻星","攻星","○攻"]},"@箱3_ty_fortune_atk3+2":{"n":"蓝品·运势·攻3","t":"攻骰","f":["攻攻","攻","星","攻星","攻星","○攻"]},"@箱4_ty_fortune_atk3+3":{"n":"紫品·运势·攻3","t":"攻骰","f":["攻攻","攻攻","星","攻星","攻星","○攻"]},"@箱5_ty_fortune_atk3+4":{"n":"橙品·运势·攻3","t":"攻骰","f":["攻攻","攻攻","星","攻星","攻星","○攻攻"]},"@箱6_ty_fortune_atk3+5":{"n":"红品·运势·攻3","t":"攻骰","f":["攻攻","攻攻","星攻","攻星","攻星","○攻攻"]},"ty_fortune_def3":{"n":"运势·守3","t":"守骰","f":["盾攻","盾","盾","盾星","盾星","空"]},"@箱2_ty_fortune_def3+1":{"n":"绿品·运势·守3","t":"守骰","f":["盾攻","盾","盾","盾星","盾星","○盾"]},"@箱3_ty_fortune_def3+2":{"n":"蓝品·运势·守3","t":"守骰","f":["盾攻","盾盾","盾","盾星","盾星","○盾"]},"@箱4_ty_fortune_def3+3":{"n":"紫品·运势·守3","t":"守骰","f":["盾攻","盾盾","盾盾","盾星","盾星","○盾"]},"@箱5_ty_fortune_def3+4":{"n":"橙品·运势·守3","t":"守骰","f":["盾攻","盾盾","盾盾","盾星","盾星","○盾盾"]},"@箱6_ty_fortune_def3+4":{"n":"红品·运势·守3","t":"守骰","f":["盾攻","盾盾","盾盾","盾星","盾星","○盾盾"]},"@箱6_ty_fortune_def3+1":{"n":"红品·运势·守3","t":"守骰","f":["盾攻","盾","盾","盾星","盾星","○盾"]},"ty_fortune_atk4":{"n":"运势·攻4","t":"攻骰","f":["攻","攻","攻星","攻星","星星","空"]},"@箱2_ty_fortune_atk4+1":{"n":"绿品·运势·攻4","t":"攻骰","f":["攻","攻","攻星","攻星","星星","○攻"]},"@箱3_ty_fortune_atk4+2":{"n":"蓝品·运势·攻4","t":"攻骰","f":["攻攻","攻","攻星","攻星","星星","○攻"]},"@箱4_ty_fortune_atk4+3":{"n":"紫品·运势·攻4","t":"攻骰","f":["攻攻","攻攻","攻星","攻星","星星","○攻"]},"@箱5_ty_fortune_atk4+4":{"n":"橙品·运势·攻4","t":"攻骰","f":["攻攻","攻攻","攻星","攻星","星星","○攻攻"]},"@箱6_ty_fortune_atk4+4":{"n":"红品·运势·攻4","t":"攻骰","f":["攻攻","攻攻","攻星","攻星","星星","○攻攻"]},"@箱6_ty_fortune_atk4+1":{"n":"红品·运势·攻4","t":"攻骰","f":["攻","攻","攻星","攻星","星星","○攻"]},"ty_fortune_def4":{"n":"运势·守4","t":"守骰","f":["盾攻","盾","盾盾","盾星","盾星","空"]},"@箱2_ty_fortune_def4+1":{"n":"绿品·运势·守4","t":"守骰","f":["盾攻","盾","盾盾","盾星","盾星","○盾"]},"@箱3_ty_fortune_def4+2":{"n":"蓝品·运势·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾星","盾星","○盾"]},"@箱4_ty_fortune_def4+3":{"n":"紫品·运势·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾星","盾星","○盾盾"]},"@箱5_ty_fortune_def4+3":{"n":"橙品·运势·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾星","盾星","○盾盾"]},"@箱5_ty_fortune_def4+1":{"n":"橙品·运势·守4","t":"守骰","f":["盾攻","盾","盾盾","盾星","盾星","○盾"]},"@箱6_ty_fortune_def4+3":{"n":"红品·运势·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾星","盾星","○盾盾"]},"@箱6_ty_fortune_def4+2":{"n":"红品·运势·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾星","盾星","○盾"]},"ty_avatar_bonus1":{"n":"降神·神剑1","t":"攻骰","f":["攻","攻","攻攻","暴","暴","攻盾"]},"ty_avatar_guard1":{"n":"降神·神盾1","t":"守骰","f":["盾","盾","盾盾","攻盾","攻盾","攻"]},"ty_avatar_atk1":{"n":"降神·攻1","t":"攻骰","f":["攻攻","攻","星","攻星","空","空"]},"@箱2_ty_avatar_atk1+1":{"n":"绿品·降神·攻1","t":"攻骰","f":["攻攻","攻","星","攻星","○攻","空"]},"@箱3_ty_avatar_atk1+2":{"n":"蓝品·降神·攻1","t":"攻骰","f":["攻攻","攻","星","攻星","○攻","○攻"]},"@箱4_ty_avatar_atk1+3":{"n":"紫品·降神·攻1","t":"攻骰","f":["攻攻","攻攻","星","攻星","○攻","○攻"]},"@箱5_ty_avatar_atk1+4":{"n":"橙品·降神·攻1","t":"攻骰","f":["攻攻","攻攻","星","攻星","○攻攻","○攻"]},"@箱6_ty_avatar_atk1+5":{"n":"红品·降神·攻1","t":"攻骰","f":["攻攻","攻攻","星","攻星","○攻攻","○攻攻"]},"ty_avatar_def1":{"n":"降神·守1","t":"守骰","f":["盾攻","盾","盾","星","盾","空"]},"@箱2_ty_avatar_def1+1":{"n":"绿品·降神·守1","t":"守骰","f":["盾攻","盾","盾","星","盾","○盾"]},"@箱3_ty_avatar_def1+2":{"n":"蓝品·降神·守1","t":"守骰","f":["盾攻","盾盾","盾","星","盾","○盾"]},"@箱4_ty_avatar_def1+3":{"n":"紫品·降神·守1","t":"守骰","f":["盾攻","盾盾","盾盾","星","盾","○盾"]},"@箱5_ty_avatar_def1+4":{"n":"橙品·降神·守1","t":"守骰","f":["盾攻","盾盾","盾盾","星","盾盾","○盾"]},"@箱6_ty_avatar_def1+5":{"n":"红品·降神·守1","t":"守骰","f":["盾攻","盾盾","盾盾","星","盾盾","○盾盾"]},"ty_avatar_bonus2":{"n":"降神·神剑2","t":"攻骰","f":["攻","攻攻","攻攻","暴","暴","攻盾"]},"ty_avatar_guard2":{"n":"降神·神盾2","t":"守骰","f":["盾","盾盾","盾盾","攻盾","攻盾","攻"]},"ty_avatar_atk2":{"n":"降神·攻2","t":"攻骰","f":["攻攻","攻","攻","星","攻星","空"]},"@箱2_ty_avatar_atk2+1":{"n":"绿品·降神·攻2","t":"攻骰","f":["攻攻","攻","攻","星","攻星","○攻"]},"@箱3_ty_avatar_atk2+2":{"n":"蓝品·降神·攻2","t":"攻骰","f":["攻攻","攻攻","攻","星","攻星","○攻"]},"@箱4_ty_avatar_atk2+3":{"n":"紫品·降神·攻2","t":"攻骰","f":["攻攻","攻攻","攻攻","星","攻星","○攻"]},"@箱5_ty_avatar_atk2+4":{"n":"橙品·降神·攻2","t":"攻骰","f":["攻攻","攻攻","攻攻","星","攻星","○攻攻"]},"@箱6_ty_avatar_atk2+5":{"n":"红品·降神·攻2","t":"攻骰","f":["攻攻","攻攻","攻攻","星攻","攻星","○攻攻"]},"ty_avatar_def2":{"n":"降神·守2","t":"守骰","f":["盾攻","盾","盾","星","盾星","空"]},"@箱2_ty_avatar_def2+1":{"n":"绿品·降神·守2","t":"守骰","f":["盾攻","盾","盾","星","盾星","○盾"]},"@箱3_ty_avatar_def2+2":{"n":"蓝品·降神·守2","t":"守骰","f":["盾攻","盾盾","盾","星","盾星","○盾"]},"@箱4_ty_avatar_def2+3":{"n":"紫品·降神·守2","t":"守骰","f":["盾攻","盾盾","盾盾","星","盾星","○盾"]},"@箱5_ty_avatar_def2+4":{"n":"橙品·降神·守2","t":"守骰","f":["盾攻","盾盾","盾盾","星","盾星","○盾盾"]},"@箱6_ty_avatar_def2+5":{"n":"红品·降神·守2","t":"守骰","f":["盾攻","盾盾","盾盾","星盾","盾星","○盾盾"]},"ty_avatar_bonus3":{"n":"降神·神剑3","t":"攻骰","f":["攻攻","攻攻","暴","暴","攻暴","攻盾"]},"ty_avatar_guard3":{"n":"降神·神盾3","t":"守骰","f":["盾","盾盾","盾盾","攻盾","攻盾","暴"]},"ty_avatar_atk3":{"n":"降神·攻3","t":"攻骰","f":["攻攻","攻","星","攻星","攻星","空"]},"@箱2_ty_avatar_atk3+1":{"n":"绿品·降神·攻3","t":"攻骰","f":["攻攻","攻","星","攻星","攻星","○攻"]},"@箱3_ty_avatar_atk3+2":{"n":"蓝品·降神·攻3","t":"攻骰","f":["攻攻","攻攻","星","攻星","攻星","○攻"]},"@箱4_ty_avatar_atk3+3":{"n":"紫品·降神·攻3","t":"攻骰","f":["攻攻","攻攻","星","攻星","攻星","○攻攻"]},"@箱5_ty_avatar_atk3+4":{"n":"橙品·降神·攻3","t":"攻骰","f":["攻攻","攻攻","星攻","攻星","攻星","○攻攻"]},"@箱6_ty_avatar_atk3+4":{"n":"红品·降神·攻3","t":"攻骰","f":["攻攻","攻攻","星攻","攻星","攻星","○攻攻"]},"@箱6_ty_avatar_atk3+1":{"n":"红品·降神·攻3","t":"攻骰","f":["攻攻","攻","星","攻星","攻星","○攻"]},"ty_avatar_def3":{"n":"降神·守3","t":"守骰","f":["盾攻","盾","盾","盾星","盾星","空"]},"@箱2_ty_avatar_def3+1":{"n":"绿品·降神·守3","t":"守骰","f":["盾攻","盾","盾","盾星","盾星","○盾"]},"@箱3_ty_avatar_def3+2":{"n":"蓝品·降神·守3","t":"守骰","f":["盾攻","盾盾","盾","盾星","盾星","○盾"]},"@箱4_ty_avatar_def3+3":{"n":"紫品·降神·守3","t":"守骰","f":["盾攻","盾盾","盾盾","盾星","盾星","○盾"]},"@箱5_ty_avatar_def3+4":{"n":"橙品·降神·守3","t":"守骰","f":["盾攻","盾盾","盾盾","盾星","盾星","○盾盾"]},"@箱6_ty_avatar_def3+4":{"n":"红品·降神·守3","t":"守骰","f":["盾攻","盾盾","盾盾","盾星","盾星","○盾盾"]},"@箱6_ty_avatar_def3+1":{"n":"红品·降神·守3","t":"守骰","f":["盾攻","盾","盾","盾星","盾星","○盾"]},"ty_avatar_bonus4":{"n":"降神·神剑4","t":"攻骰","f":["攻攻","攻攻","暴","攻暴","攻暴","攻盾"]},"ty_avatar_guard4":{"n":"降神·神盾4","t":"守骰","f":["盾盾","盾盾","盾盾","攻盾","攻盾","暴"]},"ty_avatar_atk4":{"n":"降神·攻4","t":"攻骰","f":["攻攻","攻","攻星","攻星","星星","空"]},"@箱2_ty_avatar_atk4+1":{"n":"绿品·降神·攻4","t":"攻骰","f":["攻攻","攻","攻星","攻星","星星","○攻"]},"@箱3_ty_avatar_atk4+2":{"n":"蓝品·降神·攻4","t":"攻骰","f":["攻攻","攻攻","攻星","攻星","星星","○攻"]},"@箱4_ty_avatar_atk4+3":{"n":"紫品·降神·攻4","t":"攻骰","f":["攻攻","攻攻","攻星","攻星","星星","○攻攻"]},"@箱5_ty_avatar_atk4+3":{"n":"橙品·降神·攻4","t":"攻骰","f":["攻攻","攻攻","攻星","攻星","星星","○攻攻"]},"@箱5_ty_avatar_atk4+1":{"n":"橙品·降神·攻4","t":"攻骰","f":["攻攻","攻","攻星","攻星","星星","○攻"]},"@箱6_ty_avatar_atk4+3":{"n":"红品·降神·攻4","t":"攻骰","f":["攻攻","攻攻","攻星","攻星","星星","○攻攻"]},"@箱6_ty_avatar_atk4+2":{"n":"红品·降神·攻4","t":"攻骰","f":["攻攻","攻攻","攻星","攻星","星星","○攻"]},"ty_avatar_def4":{"n":"降神·守4","t":"守骰","f":["盾攻","盾","盾盾","盾星","盾星","空"]},"@箱2_ty_avatar_def4+1":{"n":"绿品·降神·守4","t":"守骰","f":["盾攻","盾","盾盾","盾星","盾星","○盾"]},"@箱3_ty_avatar_def4+2":{"n":"蓝品·降神·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾星","盾星","○盾"]},"@箱4_ty_avatar_def4+3":{"n":"紫品·降神·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾星","盾星","○盾盾"]},"@箱5_ty_avatar_def4+3":{"n":"橙品·降神·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾星","盾星","○盾盾"]},"@箱5_ty_avatar_def4+1":{"n":"橙品·降神·守4","t":"守骰","f":["盾攻","盾","盾盾","盾星","盾星","○盾"]},"@箱6_ty_avatar_def4+3":{"n":"红品·降神·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾星","盾星","○盾盾"]},"@箱6_ty_avatar_def4+2":{"n":"红品·降神·守4","t":"守骰","f":["盾攻","盾盾","盾盾","盾星","盾星","○盾"]},"基础防御骰Lv.1":{"n":"基础防御骰Lv.1","t":"守骰","f":["○盾","○盾","○盾","空","空","空"]}},"slots":{"weapon":"武器","armor":"衣服","shoes":"鞋子","trinket":"饰品","backpack":"背包"},"upgrade":{"key":"technique","name":"心法","desc":"首门心法赠送第一槽，后续修行提升装配上限","max":3,"costs":[0,18,30],"needs":[[],[{"grade":2,"count":1}],[{"grade":3,"count":3},
+{"grade":4,"count":1}]]},"quality":["白","绿","蓝","紫","橙","红"],"hits":[1,1,2,3,4,5,6,6],"save":2,"shown":["","一阶","二阶","三阶","四阶"],"techLevels":[["未领悟","0 槽","未获得心法","家园和修行均不显示心法入口。"],["一重","1 槽","首次领悟免费开放","回家可装备 1 门已领悟的心法。"],["二重","2 槽","18 灵钱、云絮 1","同时装备 2 门。"],["三重","3 槽","30 灵钱、月片 3、桃核舍利 1","同时装备 3 门。"]],"grades":[["一阶","桃溪","1 枚攻骰","1 枚守骰",2,"3/6","3/6"],["二阶","云桥","2 枚攻骰","1 枚守骰",3,"4/6","4/6"],["三阶","灵台","2 枚攻骰","2 枚守骰",4,"5/6","5/6"],["四阶","灵台","3 枚攻骰","2 枚守骰",5,"6/6","6/6"]],"legend":"每行方括号里是 1 枚骰子的 6 个等概率面。攻为 1 攻，盾为 1 盾，暴为 2 攻，伤表示暴伤，蚀、封、星分别触发蚀伤、封印和星机制。攻盾等双字表示同一面同时给出两个图标。○ 表示补出的无色面。","common":["武器和衣服分别替换徒手攻骰和基础守骰。鞋子和饰品通常各提供 1 枚移动骰、搜集骰，也计入同流派装备件数。普通背包不占流派件数。","装备阶数影响骰数和骰面。同流派穿 1 件就能触发基础机制。件数决定上限，只有部分流派还有额外规则。相同流派中最高阶的一件决定追骰或神骰的阶数，鞋饰也参与。","心法要装上才生效。独立效果检查本轮实际骰面，符合条件即可触发。装备对应流派的心法，另使该流派机制上限提高一档，不额外算一件装备，也不提前开启凑件规则。","基础白品战斗骰的非空面带对应流派颜色。单个双图标面只计 1 个颜色，图标分开计数。品质补出的新面无色。移动与搜集骰不加入战斗。","移动、暗门和事件判定有 1 点基础值，开箱只数实际命中。装备搜集骰在固定的 3、5、7 个开箱骰位中替换基础骰，优先选择搜集面多的。"],"qualityNotes":["品质从白到红分别有 0、1、2、3、4、5 个强化点，每件装备单独计算，骰子数量不随品质变化。","按装备的战斗骰顺序，先填空面，再给单图标面补本骰类型的图标，优先补同类面。第一枚用完可补位置才轮到第二枚。填空面不附带流派颜色，原有非空面的颜色保留。","每个用不掉的强化点改为 2 个百分点省灵力概率。普通鞋、饰品和无战斗骰的背包按此规则提升，装备之间相加。奇遇专属物品不套用这六种宝箱品质。","0 至 1 个搜集面给白，2 绿，3 蓝，4 紫，5 橙，6 个及以上红。桃溪、云桥、灵台的开箱装备阶数上限分别是一、二、四阶。表中列出所有生成的品质版本，某一品质能否获得还要看当地箱子和掉落库。"],"learn":"云桥起，击败携带者时按标明概率直接领悟。只抽一次，不占行囊，阵亡也保留。已领悟不重复掉，回家装配后从下一趟生效。","source":[["一阶","桃溪战利品、桃溪高箱、桃溪低箱","桃溪低箱","桃溪战利品","桃溪中箱、桃溪战利品"],["二阶","云桥战利品、云桥中箱","桃溪战利品、云桥中箱、云桥高箱、云桥战利品","桃溪战利品、云桥战利品、云桥中箱","桃溪战利品、云桥高箱、云桥战利品"],["三阶","云桥战利品、灵台高箱","云桥战利品、灵台战利品、灵台高箱","云桥战利品、灵台战利品、灵台高箱","云桥战利品、灵台战利品"],["四阶","灵台高箱","灵台战利品、灵台高箱","灵台战利品、灵台高箱","灵台高箱、灵台战利品"]],"sourceMax":[[5,2,0,4],[4,5,4,5],[5,5,5,0],[5,5,5,5]],"supplyNote":"桃源地图的常规战利品给原款。低、中、高级箱按 3、5、7 颗搜集骰计算，最高分别出蓝、橙、红品。一阶鞋和三阶饰品仅见于常规战利品池，切换品质时可预览强化规则。下表列出掉落池，具体遭遇和结果会随探索变化。","trials":{"results":[[[[4660,4660],[2773,2773],[162,1238],[6684,7271]],[[5579,5579],[2726,2726],[270,1523],[5972,5972]],[[6356,6356],[5408,5408],[2566,2566],[7507,7507]],[[7819,7819],[7847,7847],[4847,4847],[7746,7746]],[[2690,4499],[1274,4096],[1095,2814],[5244,7171]],[[531,3141],[979,5259],[1100,1545],[3971,6883]],[[1589,4173],[531,4093],[387,1448],[6730,6730]],[[2428,4992],[222,3758],[267,901],[3919,6087]]],[[[3217,3217],[1003,1003],[3,111],[1600,2159]],[[4204,4204],[1648,1648],[21,424],[3649,3649]],[[6356,6356],[5406,5406],[1740,1740],[5754,5754]],[[7690,7690],[6758,6758],[1839,1839],[5691,5691]],[[2690,4499],[1256,4094],[469,1496],[2425,4486]],[[531,3141],[842,5096],[965,1302],[3159,6320]],[[1589,4173],[531,4093],[247,1030],[3900,3900]],[[268,3718],[1,2453],[0,222],[120,5448]]],[[[2387,2387],[457,457],[45,544],[3342,3757]],[[2674,2674],[272,272],[28,425],[2809,2809]],[[3402,3402],[2172,2172],[1535,1535],[3955,3955]],[[3806,3806],[2347,2347],[1937,1937],[3807,3807]],[[761,2163],[4,635],[82,903],[1941,3527]],[[70,1444],[15,1526],[618,882],[2457,3755]],[[395,1916],[2,633],[90,653],[3513,3513]],[[626,2573],[0,526],[62,522],[1962,3479]]]],"plan":[["沿用留金和四件加投。","沿用现有骰面。","每枚攻骰改 1 面「攻」为「攻攻」，每枚守骰改 1 面「盾」为「盾攻」。","守骰再将 1 面「盾」改为「盾盾」，保留换上高阶衣服的价值。"],["保留双件空追骰保底。","保留本阶暴击概率。","每枚攻骰将 1 面「攻」换成「暴」，每枚守骰将「暴」换成「暴盾」。","保留现有暴伤上限和暴击面。"],["保留盾转攻，作为持续防御的参照。","保留盾转攻，作为持续防御的参照。","保留盾转攻，作为持续防御的参照。","保留盾转攻，作为持续防御的参照。"],["保留蓄劲，单独观察前期全挡后的反击收益。","保留蓄劲，单独观察前期全挡后的反击收益。","保留蓄劲，单独观察前期全挡后的反击收益。","保留蓄劲，单独观察前期全挡后的反击收益。"],["衣服在本轮出蚀时给 1 盾，每轮一次。","衣服本轮出蚀加 1 盾。武器「蚀」改「蚀攻」，衣服「蚀」改「蚀盾」。","衣服每轮见蚀加 1 盾。保留原有叠层与衰减。","衣服见蚀加 1 盾，可与「隔夜香谱」叠加。"],["第 1 个封加 1 攻，衣服「封」改「封盾」。带「暂停营业」时仍按心法原值。","第 1 个封加 1 攻，衣服「封」改「封盾」。带「暂停营业」时仍按心法原值。","第 1、第 3 个封各加 1 攻，武器 1 面「攻」换「攻攻」。带「暂停营业」时仍按心法原值。","第 1、第 3 个封各加 1 攻，每轮合计最多 2 攻。带「暂停营业」时仍按心法原值。"],["武器 1 面「攻」改「攻星」，衣服 1 面「盾」改「盾盾」。","武器 1 面「攻」改「攻星」，单星改「星攻」。衣服单星改「星盾」。","武器每枚攻骰有 1 面「攻」改「攻星」。","保留双星面和现有伤害。"],["普通轮满星加 2 盾，两件起神临至少两轮，每轮加 1 攻、1 盾。","普通轮满星加 2 盾。两件起神临至少两轮，3 枚神骰起每轮加 2 攻、2 盾。","普通轮满星加 2 盾。两件起神临至少两轮，3 枚神骰起每轮加 2 攻、2 盾。","普通轮满星加 2 盾。两件起神临至少两轮，3 枚神骰起每轮加 2 攻、2 盾。"]],"explain":[["控制最需要一个能早点打出伤害的武器。石狮前没有心法，封住敌骰时也要让玩家看见进攻收益。","重点看云桥。蚀伤和运势把图标改成复合面后，能一边积累效果一边打伤害或减伤，降神也能熬到第一轮神临。","三阶先解决难出手的问题，给四阶留出多一枚攻骰的价值。降神仍需较好的装备、心法或更高的进场血量。","这组与三阶面对同一只白虎。四阶大多已很强，控制的武器加攻与心法只取高值，避免叠加。"],["只穿武器和衣服就能看出流派的雏形。降神把首段神临攻盾提前，能够直接改善第一趟的两件体验。","武器和衣服直接决定了云桥的起点。降神不再要求凑齐鞋饰才拥有神临的基础攻盾。","三阶只穿两件直接挑战白虎，仙剑和降神仍然很吃力。这一组用于看未成形的短板。","降神原有的神临攻盾只在四件时生效。把收益拆给武器和衣服后，两件也可以稳定获益。"],["蚀伤需要时间叠层。让衣服在出蚀的回合提供格挡，能让更多队伍带着足够气血走到石狮面前。","这组要打完四场才算成功。两支八卦镜仍更擅长长线续航，蚀伤和运势能把更多气血带进关主战。","两支仙剑从三阶获得更稳定的攻防。实际路线可以绕行、补给、换装，这组只考验四场间的资源损耗。","后期需要留意叠盾、反击与控制的长线优势。四战结果只涵盖指定敌人序列，未计算路程开销或撤离成功率。"]]}}
+</script>
+<script>
+const $=id=>document.getElementById(id),db=JSON.parse($('data').textContent);
+const {styles,shown,used,slots}=db;
+const ink=['#9f3928','#136454','#58407c','#824812'],pastel=['#ffede5','#dff2ec','#f3edff','#fff1d4'];
+const colors=['#ffffff','#4ec881','#48a6ee','#c190fa','#ff9e33','#ed433f'];
+const start=new URLSearchParams(location.search);
+let i=Math.max(0,styles.findIndex(s=>s.id===start.get('style'))),g=2,q=0;
+const table=(h,rows)=>`<table class="list"><thead><tr>${h.map(v=>'<th>'+v+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')}</tbody></table>`;
+function dice(ids,override){
+ const groups=new Map();
+ for(const id of ids)groups.set(id,(groups.get(id)||0)+1);
+ return `<div class="pips">${[...groups].map(([id,k])=>{
+  const {t,f}=used[id];
+  const row=f.map(x=>{
+   const plain=x.startsWith('○'),val=plain?x.substring(1):x;
+   const cls=x==='空'?'empty':plain?'plain':x==='移'||x==='搜'?'resource':'';
+   return `<i class="${cls}" title="${plain?'无色':''}${val}">${val}</i>`;
+  }).join('');
+  return `<div class="die"><b>${override||t}</b>${row}<span>${override?'':'×'+k}</span></div>`;
+ }).join('')}</div>`;
+}
+function drop(s){return s.art.drops.map(e=>e.name+' '+e.pc+'%').join('、')}
+function display(){
+ const s=styles[i],a=s.art,set=s.sets[g],ev=s.event;
+ document.documentElement.style.setProperty('--accent',ink[i>>1]);
+ document.documentElement.style.setProperty('--pale',pastel[i>>1]);
+ $('nav').querySelectorAll('button').forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
+ $('grade').querySelectorAll('button').forEach((b,n)=>b.setAttribute('aria-pressed',String(n===g)));
+ $('quality').querySelectorAll('button').forEach((b,n)=>b.setAttribute('aria-pressed',String(n===q)));
+ $('school').textContent=s.name+' · '+shown[g+1]+db.quality[q]+'品';
+ $('styleMeta').textContent=s.weapon+'形象　'+s.color+'骰面';
+ $('intro').textContent=s.base;
+ $('equipment').innerHTML=set.items.map(t=>{
+  const v=t.variants[q],kind=used[v.d[0]].t;
+  const brief=v.d.length+' 枚'+kind+(v.save?'，省灵 '+v.save+'%':'');
+  return `<div class="tile"><div class="name">${t.name}<small>${slots[t.slot]} · ${brief}</small></div>${dice(v.d)}</div>`;
+ }).join('');
+ $('special').innerHTML=set.special.length?`<div class="special"><h3>${s.id==='avatar'?'神临替换骰':'触发后追投'}　<small>按已穿同门最高阶，品质不改变此骰</small></h3>${set.special.map((x,k)=>dice([x],s.special[k].replace('连击追骰','连击骰').replace('暴伤追骰','暴伤骰'))).join('')}</div>`:'';
+ $('explanation').innerHTML=`<span class="tag">合计 ${g+2} 枚基础战斗骰</span>　同阶武衣穿齐，鞋饰不增加战斗骰。${q>0?'宝箱品质会改变骰面或省灵概率。':'白品与原款使用相同骰面。'}`;
+ const previews=set.items.filter((_,k)=>q>db.sourceMax[g][k]).map(t=>slots[t.slot]);
+ $('preview').textContent=previews.length?'仅作规则预览 · 本阶的'+previews.join('、')+'在默认地图常规箱池中没有所选品质。':'';
+ $('rare').innerHTML=`<div class="spread"><h3>专属装备 · ${ev.name}</h3><small>${shown[ev.grade]+slots[ev.slot]}</small></div><p>${s.eventNote}</p>${dice(ev.variants[0].d)}<p class="muted">来自奇遇「${ev.event}」。专属装备有固定阶数和骰面。</p>`;
+ const caps=j=>s.caps.map(v=>'<td>'+v[j]+'</td>').join('');
+ $('effects').innerHTML=`<h3 class="tone">${s.unit}</h3>
+ <table class="cap"><tr><th>同门件数</th><th>1 件</th><th>2 件</th><th>3 件</th><th>4 件</th></tr>
+ <tr><th>基础</th>${caps(0)}</tr><tr><th>装心法</th>${caps(1)}</tr></table>
+ <p class="aside-note">数字是上限。心法提高对应机制的上限，不算额外一件装备。</p>
+ <div id="more">${s.extra.map((x,n)=>x?`<p class="set"><b>${n+2} 件</b>${x}</p>`:'').join('')}</div>
+ <p class="note">${s.note}</p>
+ <div class="art"><h3>${a.name}</h3><p>${a.desc}</p><p class="muted">${a.area} · ${drop(s)}</p></div>`;
+ $('allgear').firstElementChild.textContent=s.name+' · 四阶装备一览';
+ $('gearlist').innerHTML=table(['阶数','武器','衣服','鞋子','饰品','基础战斗骰'],s.sets.map(x=>[shown[x.g],...x.items.map(t=>t.name),x.g+1]));
+}
+$('nav').innerHTML=[0,1,2,3].map(j=>{
+ const pair=styles.slice(j*2,j*2+2);
+ return `<section style="--tone:${ink[j]}"><h3>${pair[0].category} · ${pair[0].weapon}<small>${pair[0].color}</small></h3><div class="pair">${pair.map((s,k)=>`<button data-style="${j*2+k}">${s.name}</button>`).join('')}</div></section>`;
+}).join('');
+$('grade').innerHTML='<span class="label">阶数</span>'+shown.slice(1).map((n,k)=>`<button data-grade="${k}">${n}</button>`).join('');
+$('quality').innerHTML='<span class="label">品质</span>'+db.quality.map((n,k)=>`<button data-qual="${k}" style="--quality:${colors[k]}">${n}</button>`).join('');
+$('levels').innerHTML=db.techLevels.slice(1).map(([lv,slots,cost])=>`<p class="set"><b>${lv} · ${slots}</b>${cost}</p>`).join('');
+$('learn').textContent=db.learn+' 跨流派也可以按实际骰面触发心法的独立效果。';
+$('heartlist').innerHTML=table(['流派','心法','直接效果','地区与携带者'],styles.map(s=>[s.name,s.art.name,s.art.desc,s.art.area+' · '+drop(s)]));
+$('gradelist').innerHTML=table(['阶数','最早开箱','武器','衣服','基础战斗骰','移动面','搜集面'],db.grades);
+$('qualityinfo').innerHTML=[...db.common,...db.qualityNotes].map(n=>'<p>'+n+'</p>').join('');
+$('where').innerHTML='<p>'+db.supplyNote+'</p><div class="wrap">'+table(['阶数','武器','衣服','鞋子','饰品'],db.source)+'</div>';
+$('baglist').innerHTML=table(['背包','容量','来源','原款效果'],db.bags.map(b=>[b.name,b.size,b.event||'地区宝箱',b.variants[0].d.map(x=>used[x].t+' '+used[x].f.join(' ')+(b.retry?'，每趟首次穿上多 1 次翻找重投。':'')).join('、')||'只替换容量']));
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.closest('#balance'))return;
+ if(b.hasAttribute('data-style'))i=Number(b.dataset.style);
+ if(b.hasAttribute('data-grade'))g=Number(b.dataset.grade);
+ if(b.hasAttribute('data-qual'))q=Number(b.dataset.qual);
+ display();
+});
+$('gotoarts').onclick=()=>{$('allarts').open=true};
+$('gotorules').onclick=()=>{$('rules').open=true};
+display();
+const trials=db.trials,phases=['一阶 · 石狮','二阶 · 仙鹤','三阶 · 白虎','四阶 · 白虎'],views=['四件单挑','武器＋衣服','四战连胜'];
+let stage=1,view=0;
+function tabs(id,label,data,index){
+ $(id).innerHTML='<span>'+label+'</span>'+data.map((s,k)=>`<button type="button" data-result="${k}" aria-pressed="${index===k}">${s}</button>`).join('');
+}
+function metric(win,n){
+ if(win===0||win===n)return (win?'100':'0')+'%';
+ if(n>1000*win)return '<0.1%';
+ if(n>1000*(n-win))return '>99.9%';
+ return (win*100/n).toFixed(1)+'%';
+}
+function compare(){
+ tabs('stages','装备与关主',phases,stage);
+ tabs('scenarios','战斗条件',views,view);
+ const n=view===2?4096:8192;
+ function bar(x,cls,title){
+  return `<div class="${cls}" title="${title} · ${x} / ${n} 胜"><b>${metric(x,n)}</b><i class="meter"><span style="width:${x*100/n}%"></span></i></div>`;
+ }
+ $('charts').innerHTML=styles.map((s,k)=>{
+  const [a,b]=trials.results[view][k][stage],text=trials.plan[k][stage]+(k===7&&view!==1?'四件开场带 1 星。':'');
+  const d=(b-a)*100/n;
+  return `<div class="case"><strong>${s.name}</strong>${bar(a,'before','现行')}${bar(b,'after','试算')}<span class="diff ${d>0?'plus':''}">${!d?'不变':(d>0?'+':'')+d.toFixed(1)}</span><span class="advice">${text}</span></div>`;
+ }).join('');
+ $('insight').textContent=trials.explain[view][stage];
+ const setup=['桃溪不带心法','云桥等量抽取一门当地心法','灵台从云桥与灵台各取一门，16 组等量','灵台从云桥与灵台各取一门，16 组等量'][stage];
+ const rule=view===2?'同门四件，满血起步，依次挑战两只普通怪、精英和关主，前三场按修行回血。':'以 '+(stage<2?'17 / 23':'20 / 26')+' 气血单挑关主。';
+ $('notes').textContent=rule+setup+'。每组 '+n.toLocaleString('zh-CN')+' 次，原款装备，每轮最多补投一批空面。差值按未舍入的比例计算。模拟结果用于比较方案，无法直接推算真人胜率或撤离率。';
+}
+for(const key of ['stages','scenarios'])$(key).onclick=e=>{
+ const b=e.target.closest('[data-result]');if(!b)return;
+ if(key==='stages')stage=+b.dataset.result;else view=+b.dataset.result;
+ compare();
+ $(key).querySelector('[aria-pressed=true]').focus({preventScroll:true});
+};
+compare();
+</script></body></html>

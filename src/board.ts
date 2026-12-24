@@ -1,10 +1,10 @@
 import {
-  BASE, BARE_DICE, BOARD, DICE_COLOR_MAP, ENEMY_MAP, EQUIP_SLOTS, FACE_ICON, GHOST_MAP,
+  BASE, BARE_DICE, BOARD, DICE_MAP, DICE_COLOR_MAP, ENEMY_MAP, EQUIP_SLOTS, FACE_ICON, GHOST_MAP,
   ITEM_MAP, RINGS, activeMap, diceByIds, diceCategory,
 } from './config';
 import {
   G, addLog, defOf, discoveredDoorKeys, emptyEquipped, equippedInstances, exploredIds, markExplored, markObserved,
-  activeTechniques, observedIds, openedDoorKeys, startingHp, startingMana, equippedTechniqueIds,
+  activeSpirits, observedIds, openedDoorKeys, startingHp, startingMana, equippedTechniqueIds,
 } from './state';
 import { unopened } from './loot';
 import { dealContents } from './expedition';
@@ -228,8 +228,7 @@ export function instantiateBoard(startRing: number): RunState {
     lastRoll: null,
   };
   G.run = run;
-  run.searchRetries = (G.save.upgrades.search || 0) +
-    activeTechniques().reduce((n,t) => n + (t.chestRerolls || 0), 0);
+  run.searchRetries = G.save.upgrades.search || 0;
 
   // 局外「传送」：直接落到配置里为该圈层指定的格子
   if (startRing > 0) {
@@ -330,19 +329,25 @@ export function blockedOptions(): BlockedOption[] {
 // ---------------------------------------------------------------- 骰子池与投掷
 /** 已装备道具提供的全部骰子（一件装备可以带多枚） */
 export function equippedDice(): DiceDef[] {
-  const out: DiceDef[] = [];
-  for (const slot of EQUIP_SLOTS) {
-    const inst = G.run.equipped[slot];
-    if (inst) out.push(...diceByIds(defOf(inst).diceIds));
+  return equippedInstances().flatMap(inst=>diceByIds(defOf(inst).diceIds));
+}
+
+/** 按钮和路签按第一颗主骰显示。器灵只追加，不替换主骰。 */
+export function primaryDie(type:DiceType):DiceDef {
+  for(const it of equippedInstances()){
+    for(const id of defOf(it).diceIds||[]){
+      const d=DICE_MAP[id];
+      if(d?.type===type)return d;
+    }
   }
-  return out;
+  return BARE_DICE[type];
 }
 
 /** 取某类骰子，没有可用骰时使用对应基础骰。只计与行动匹配的图标。 */
 export function dicePool(type: DiceType, gearDice: DiceDef[] = equippedDice()): DiceDef[] {
   const out = gearDice.filter(d => d.type === type);
   if (!out.length) out.push(BARE_DICE[type]);
-  return out;
+  return out.concat(activeSpirits().filter(d=>d.type===type));
 }
 
 /** 试穿与实战共用。武器提供攻击骰、衣服提供防御骰时，分别替换对应的徒手骰。 */
@@ -359,7 +364,7 @@ export function combatDicePool(gear: ItemDef[] = equippedInstances().map(defOf))
   }
   if(!armed)out.push(BARE_DICE.attack);
   if(!clothed)out.push(BARE_DICE.defense);
-  return out;
+  return out.concat(activeSpirits().filter(d=>diceCategory(d.type)==='combat'));
 }
 
 /** 投一串骰子，统计「命中某个图标」的面数。骰面只有图标，没有数字 */

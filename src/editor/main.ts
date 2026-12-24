@@ -1,6 +1,6 @@
 import './editor.css';
 import {
-  state, map, subscribe, touch, setPage, draftStatus, errCount,
+  state, map, subscribe, touch, setFocus, setPage, draftStatus, errCount,
   exportFinal, importText, resetDraft, saveNow,
 } from './store';
 import { SECTIONS } from './schema';
@@ -12,6 +12,7 @@ import {
   clientToSvg, selectInRect, setSelection, selectionIds, notifyPropsOnly,
   deleteSelectedLink, cancelLink, clearCanvasSelection, focusTile,
 } from './mapview';
+import { renderDuel } from './duel';
 import { renderGlobal, handleGlobalClick } from './global';
 import { renderStoryEditor, selectStoryTab } from './story';
 import { validateConfig } from '../data/validate';
@@ -26,6 +27,7 @@ const $ = (id: string) => document.getElementById(id)!;
 const NAV = [
   { key: 'map', label: '地图', group: '关卡' },
   { key: 'story', label: '主线', group: '关卡' },
+  { key: 'duel', label: '斗法与器灵', group: '内容' },
   ...SECTIONS.map(s => ({ key: s.key, label: s.label, group: '内容' })),
   { key: 'assets', label: '资源', group: '系统' },
   { key: 'global', label: '全局', group: '系统' },
@@ -35,6 +37,7 @@ function currentConfig(): string {
   const p = state.page;
   if (p === 'map') return renderMapPage();
   if (p === 'story') return renderStoryEditor();
+  if (p === 'duel') return renderDuel();
   if (p === 'global') return renderGlobal();
   if (p === 'assets') return renderAssets();
   return renderTable(p);
@@ -174,7 +177,7 @@ $('ed-reset').onclick = () => {
   resetDraft(); toast('已回到随包默认配置');
 };
 $('ed-clear-save').onclick = () => {
-  if (!confirm('清除当前游戏进度存档？\n\n探索过的格子、背包与仓库、已开的门、心法与养成进度都会重置，且不可撤销。\n（配置草稿不受影响；若游戏页已打开，请关掉重开，否则内存里的存档会被写回）')) return;
+  if (!confirm('清除当前游戏进度存档？\n\n探索过的格子、背包与仓库、已开的门、器灵与养成进度都会重置，且不可撤销。\n（配置草稿不受影响；若游戏页已打开，请关掉重开，否则内存里的存档会被写回）')) return;
   try {
     localStorage.removeItem(SAVE_KEY);
     toast('已清除游戏存档 · 重新打开游戏页即可从零开始');
@@ -191,8 +194,21 @@ $('ed-issues').onclick = e => {
   const it = (e.target as Element).closest('[data-scope]') as HTMLElement | null;
   if (!it) return;
   const s = it.dataset.scope || '';
-  const key = s.includes('地图') ? 'map'
+  const key = s.includes('地图') ? 'map' : s.startsWith('斗法') ? 'duel'
     : SECTIONS.find(x => s.includes(x.label))?.key || 'global';
+  if(key==='duel'){
+    const [,label,field]=s.split(' · ');
+    const branch=state.config.styles.find(row=>row.name===label);
+    if(branch){
+      setFocus('duel',branch.id);
+      const input=Array.from(main.querySelectorAll<HTMLTextAreaElement>('.branch[open] textarea')).find(el=>el.getAttribute('aria-label')===field);
+      if(input)requestAnimationFrame(()=>{
+        input.focus();
+        input.scrollIntoView({block:'center',inline:'center'});
+      });
+      return;
+    }
+  }
   setPage(key);
 };
 
@@ -235,7 +251,7 @@ main.addEventListener('change', e => {
   // 名称 / 备注 / 门的通行提示是纯编辑器元数据：只局部刷新画布节点，不整页重绘，
   // 否则失焦的 change 会把「紧接着点下一个输入框」的点击吞掉。
   const bind = el.dataset.bind;
-  const pureText = bind==='tile.label'||bind==='tile.sign'||bind.endsWith('.hint')||bind === 'tile.name' || bind === 'tile.note' || /^tile\.doors\.\d+\.message$/.test(bind);
+  const pureText = state.page==='duel'||bind==='tile.label'||bind==='tile.sign'||bind.endsWith('.hint')||bind === 'tile.name' || bind === 'tile.note' || /^tile\.doors\.\d+\.message$/.test(bind);
   if (pureText || (bind.startsWith('map.mainStory.') && !bind.startsWith('map.mainStory.paths.'))) {
     state.issues = validateConfig(state.config);
     try { saveDraft(state.config); } catch { /* ignore */ }

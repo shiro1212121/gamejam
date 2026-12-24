@@ -138,11 +138,14 @@ export interface UpgradeDefData {
 }
 
 /** 随包发布 / 编辑器导出的唯一配置事实来源 */
+/** 每组四个数依次对应一到四阶。结构从随包配置推导，数值允许编辑器覆盖。 */
+export type DuelRules = typeof import('./game.json')['duel'];
 export interface GameConfig {
+  duel:DuelRules;
   schemaVersion: number;
   meta: { title: string; activeMapId: string };
   balance: {
-    /** 领悟第一门后，在修行等级以外增加的槽位。 */
+    /** 开启器灵后，在修行等级以外增加的槽位。 */
     techniqueSlots: number;
     /** 留足剩余修行后，解锁小灶需额外持有的桃丝。只检查，不额外扣。 */
     cookingSurplus: number;
@@ -156,7 +159,7 @@ export interface GameConfig {
     manaStarveDamage: number;
     fleeMoveBase: number; fleeMovePerTier: number;
     moveRollBase: number; searchRollBase: number;
-    /** 下标为 0~7 个搜集面，值为 1~6 的开箱品质。 */
+    /** 按命中数索引，品质值为 1 白、3 蓝、5 金。超过表尾使用末档。 */
     chestQualityByHits:number[];
     /** 无战斗骰的开箱装备每提升一品增加的省灵力概率（百分点）。 */
     qualityManaSave:number;

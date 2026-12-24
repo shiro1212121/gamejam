@@ -21,60 +21,60 @@ try {
   const {ITEM_MAP,DICE_MAP,BARE_DICE,FACE_ICON,LOOT_POOL_MAP,RINGS,STYLES}=await load('config');
   const {G,makeItem,hasDoorCost,consumeDoorCost,exhaustedLootKeys,mapLocks,receiveKey,hasKey,markDoorOpened,
     equipFromBag,unequipSlot,migrateTraining,markExplored}=await load('state');
-  const {chestCap,chestTiers,qualityId}=await load('data/chestRules');
+  const {chestCap,chestTiers,qualityId,qualityBands}=await load('data/chestRules');
   const {makeChest,openTileChest,chestEntries,victoryDrops}=await load('loot');
   const {instantiateBoard,searchTarget,combatDicePool,rollResource,entryCost,canRollMove}=await load('board');
   const {ChestRoll,SearchRoll,chestRetries,chestDice}=await load('chestRoll');
   const {checkDice}=await load('encounters');
 
-  const config=defaultConfig(),map=activeMap(),tiers={low:3,medium:5,high:7};
+  const config=defaultConfig(),map=activeMap(),tiers={low:8,medium:8,high:8};
   const issues=c=>validateConfig(c).filter(x=>x.level==='error');
   assert.deepEqual(issues(config),[]);
+  assert.deepEqual(qualityBands(config.balance.chestQualityByHits,11).at(-1),{range:'3–11',level:5});
+  const legacy=structuredClone(config);
+  delete legacy.duel;
+  legacy.balance.chestQualityByHits=[1,1,2,3,4,5,6,6];
+  legacy.enemies.find(e=>e.id==='ty_foe_a19').hp=45;
+  const modern=parseConfig(JSON.stringify(legacy));
+  assert.deepEqual(modern.duel,config.duel);
+  assert.deepEqual(modern.balance.chestQualityByHits,config.balance.chestQualityByHits);
+  assert.equal(modern.enemies.find(e=>e.id==='ty_foe_a19').hp,45);
+  assert.deepEqual(issues(modern),[]);
+  const invalid=structuredClone(config);
+  invalid.duel.faces.combo.attack.blue[2]='攻 攻 盾攻 空 空';
+  assert.ok(issues(invalid).some(e=>e.scope==='斗法 · 连击 · 攻击骰 蓝 三阶'&&e.msg.includes('六面')));
   assert.deepEqual(RINGS.map((r,i)=>chestCap(r,i)),[1,2,4]);
   let run=instantiateBoard(0);
   assert.equal(chestRetries(),0);
-  const pips=d=>d.faces.reduce((n,f)=>n+Number(!!f.icon)+Number(!!f.extra),0);
   const gear=(s,slot,g,q)=>ITEM_MAP[qualityId('ty_'+s.id+'_'+slot+g,q)];
   const slots=['weapon','armor','shoes','trinket'];
-  for(const s of STYLES)for(let g=1;g<=4;g++)for(let q=1;q<=6;q++){
+  for(const s of STYLES)for(let g=1;g<=4;g++)for(const q of [1,3,5]){
     const set=slots.map(slot=>gear(s,slot,g,q));
     const [w,b,shoes,trinket]=set;
     assert.ok(set.every(Boolean));
-    assert.equal(w.diceIds.length,[1,2,2,3][g-1]);
-    assert.equal(b.diceIds.length,[1,1,2,2][g-1]);
-    assert.ok(shoes.diceIds.every(id=>DICE_MAP[id].type==='move'));
-    assert.ok(trinket.diceIds.every(id=>DICE_MAP[id].type==='search'));
-    assert.equal(combatDicePool(set).length,g+1);
-    assert.equal(combatDicePool([w,b]).length,g+1);
-    if(g===1){
-      for(const one of [w,b])assert.equal(combatDicePool([one]).length,2);
-      assert.ok(!combatDicePool(set).some(d=>d===BARE_DICE.attack||d===BARE_DICE.defense));
-    }
+    const n=g+Number(q===5);
+    assert.equal(combatDicePool(set).length,2*n);
+    assert.equal(combatDicePool([w,b]).length,2*n);
+    for(const one of [w,b])assert.equal(combatDicePool([one]).length,n+1);
+    assert.ok(!combatDicePool(set).some(d=>d===BARE_DICE.attack||d===BARE_DICE.defense));
+    assert.equal(chestDice('medium',trinket.diceIds.map(id=>DICE_MAP[id])).length,n);
     for(const item of set)verifyQuality(ITEM_MAP[item.baseId],item,q);
   }
   function verifyQuality(base,variant,level){
-    const ids=base.diceIds||[];
-    assert.equal(variant.diceIds?.length||0,ids.length);
-    let added=0,room=0;
-    for(const [i,id] of ids.entries()){
-      const original=DICE_MAP[id],next=DICE_MAP[variant.diceIds[i]];
-      assert.equal(next.type,original.type);
-      assert.equal(next.faces.length,6);
-      if(original.type==='move'||original.type==='search'){
-        assert.equal(next,original);
-        continue;
-      }
-      room+=12-pips(original);
-      added+=pips(next)-pips(original);
-      for(const [j,f] of original.faces.entries()){
-        const after=next.faces[j];
-        if(f.icon)assert.equal(f.icon,after.icon);
-        if(f.extra)assert.equal(f.extra,after.extra);
-        assert.equal(f.color,after.color);
-      }
+    if(!base.styleId)return;
+    const ids=variant.diceIds,grade=base.grade;
+    assert.equal(new Set(ids).size,1);
+    assert.equal(ids.length,grade+Number(level===5));
+    const die=DICE_MAP[ids[0]];
+    assert.equal(die.type,({weapon:'attack',armor:'defense',shoes:'move',trinket:'search'})[base.slot]);
+    assert.equal(die.quality,level);
+    assert.equal(die.color,config.duel.colors[({1:'white',3:'blue',5:'gold'})[level]]);
+    assert.equal(die.faces.length,6);
+    if(level===5)assert.deepEqual(die.faces,DICE_MAP[base.diceIds[0]].faces);
+    if(['move','search'].includes(die.type)){
+      assert.ok(die.faces.every(f=>!f.icon||f.icon===die.type));
+      assert.equal(die.faces.filter(f=>f.icon).length,(grade<3?3:4)+Number(level===3));
     }
-    assert.equal(added,Math.min(level-1,room));
-    assert.equal(variant.qualityManaSave||0,(level-1-added)*config.balance.qualityManaSave);
   }
   for(const die of [BARE_DICE.move,...Object.values(DICE_MAP).filter(d=>d.type==='move')]){
     assert.ok(die.faces.every(f=>(f.icon===null||f.icon==='move')&&!f.extra));
@@ -85,17 +85,24 @@ try {
       assert.ok(views[0].faces.every(k=>k===FACE_ICON.move||k===FACE_ICON.blank));
     }
   }
-  console.log('八流派四阶六品、徒手替换和移动骰六面通过');
+  console.log('八流派四阶白蓝金、徒手替换和移动骰六面通过');
+  assert.equal(chestDice('low').length,1);
+  const sources=['ty_combo_trinket1','ty_seal_trinket1','ty_crit_trinket2'];
+  G.save.upgrades.technique=3;
+  G.save.unlockedTechniques=[...sources];
+  run.techniques=sources;
+  run.equipped.trinket=makeItem(qualityId('ty_ward_trinket4',5));
   const makeRoll=(tier,hits)=>{
     let index=0;
     const roll=fixed(()=>index++<hits?0:.999,()=>new ChestRoll(tier));
-    assert.equal(index,tiers[tier]);
+    assert.equal(index,chestDice(tier).length);
     assert.equal(roll.hits,hits);
-    assert.equal(roll.quality,[1,1,2,3,4,5,6,6][hits]);
+    assert.equal(roll.quality,[1,3,3,5,5,5,5,5,5][hits]);
     return roll;
   };
   for(const [tier,n] of Object.entries(tiers)){
-    assert.equal(chestTiers[tier].dice,n);
+    assert.ok(!('dice' in chestTiers[tier]));
+    assert.equal(chestDice(tier).length,n);
     for(let hits=0;hits<=n;hits++)assert.equal(makeRoll(tier,hits).reroll(),false);
   }
   const counts={low:0,medium:0,high:0};
@@ -116,7 +123,7 @@ try {
         for(const e of entries){
           const base=ITEM_MAP[e.itemId];
           assert.ok(!base.exclusiveEventId&&(base.grade??1)<=cap,def.id+' '+base.id);
-          for(let level=1;level<=6;level++){
+          for(const level of [1,3,5]){
             const variant=ITEM_MAP[qualityId(base.id,level)];
             assert.equal(variant.baseId,base.id);
             assert.equal(variant.styleId,base.styleId);
@@ -152,11 +159,19 @@ try {
   console.log('桃源箱数',counts,'实际结算',results,'次，候选品质校验',variants,'项');
 
   assert.equal(chestRetries(),0);
-  assert.equal(chestDice('low').length,3);
+  assert.equal(chestDice('low').length,8);
+  const selected=makeRoll('low',3),initial=[...selected.views];
+  run.searchRetries=1;
+  for(const bad of [[],[-1],[8],[0,0],[1.5]])assert.equal(selected.reroll(bad),false);
+  assert.equal(chestRetries(),1);
+  assert.ok(fixed(()=>0,()=>selected.reroll([3,4])));
+  assert.equal(selected.hits,5);
+  assert.equal(selected.quality,5);
+  for(const i of [0,1,2,5,6,7])assert.equal(selected.views[i],initial[i]);
+  assert.equal(chestRetries(),0);
   const stale=makeRoll('low',1);
   Object.assign(G.save.upgrades,{technique:1,search:2,health:3,mana:3});
-  G.save.unlockedTechniques=['art_fortune'];
-  G.save.techniques=['art_fortune'];
+  G.save.techniques=sources.slice(0,1);
   for(const id of ['a21','b3','c1'])markExplored(map.id,id);
   run=instantiateBoard(2);
   assert.deepEqual([run.hp,run.maxHp,run.mana,run.maxMana],[30,30,29,29]);
@@ -182,29 +197,31 @@ try {
   console.log('桃源上限、跨趟价格、折返、补投与修钟撤离路线通过');
 
   assert.equal(stale.reroll(),false);
-  const session=makeRoll('high',3);
-  assert.equal(session.remaining,3);
+  const session=makeRoll('high',2);
+  assert.equal(session.remaining,2);
   let rolls=0;
   assert.ok(fixed(()=>{rolls++;return .999;},()=>session.reroll()));
-  assert.equal(rolls,7);
+  assert.equal(rolls,2);
   assert.equal(session.hits,0);assert.equal(session.quality,1);
   assert.equal(session.reroll(),false);
   assert.equal(session.used,1);
-  assert.equal(chestRetries(),2);
+  assert.equal(chestRetries(),1);
   const door=fixed(()=>.999,()=>new SearchRoll());
   assert.equal(door.total,1);
   assert.ok(fixed(()=>0,()=>door.reroll()));
-  assert.equal(door.total,2);assert.equal(door.reroll(),false);
+  assert.equal(door.total,3);assert.equal(door.reroll(),false);
+  assert.equal(chestRetries(),0);
+  run.searchRetries=1;
   const event=fixed(()=>0,()=>new SearchRoll(checkDice({type:'search',need:3,loanDieId:'ty_seek2'})));
-  assert.equal(event.total,3);
+  assert.equal(event.total,4);
   assert.ok(fixed(()=>.999,()=>event.reroll()));
-  assert.equal(event.views.length,2);assert.equal(event.total,1);
+  assert.equal(event.views.length,3);assert.equal(event.total,1);
   assert.equal(chestRetries(),0);assert.equal(run.mana,29);
   const net=makeItem('ty_story_net');
   run.bag.push(net);
   assert.ok(equipFromBag(net.uid,'backpack').ok);
-  assert.equal(chestRetries(),1);assert.equal(chestDice('low')[0].id,'ty_seek3');
-  assert.equal(chestDice('high').length,7);
+  assert.equal(chestRetries(),1);assert.equal(chestDice('low')[0],BARE_DICE.search);
+  assert.equal(chestDice('high').length,2);
   assert.ok(new ChestRoll('medium').reroll());
   assert.ok(unequipSlot('backpack').ok);
   assert.ok(equipFromBag(net.uid,'backpack').ok);
@@ -219,9 +236,11 @@ try {
   const tile={...one,chest:makeChest(one,map.id)};
   assert.ok(makeChest(one,map.id));
   assert.ok(!exhaustedLootKeys(map.id).includes('check#0'));
-  const [weapon]=openTileChest(tile,6);
+  assert.deepEqual(openTileChest(tile,6),[]);
+  assert.equal(tile.chest.opened,false);
+  const [weapon]=openTileChest(tile,5);
   assert.equal(ITEM_MAP[weapon.id].grade,1);
-  assert.equal(ITEM_MAP[weapon.id].lootLevel,6);
+  assert.equal(ITEM_MAP[weapon.id].lootLevel,5);
   assert.equal(makeChest(one,map.id),undefined);
   assert.equal(makeChest({...one,id:'late',lootRolls:[{poolId:'ty_weapon_IV',chance:100,refresh:true}]},map.id),undefined);
   // 材料门仍按原款消耗。持钥精英只在首次打赢时把钥匙交给钥匙库。
@@ -247,12 +266,12 @@ try {
   assert.equal(G.save.keyring[map.id].length,mapLocks.length);
   run.active=false;
   assert.ok(!config.items.some(i=>'upgradeTo' in i));
-  console.log('基础骰、翻找共用次数、整组重骰、漏勺防刷、地区回退、钥匙通过');
+  console.log('基础骰、翻找共用次数、开箱自选和探查整组重骰、漏勺防刷、地区回退、钥匙通过');
 
   const priorSave={...G.save,version:15,materials:3,upgrades:{bag:1,rare:2,technique:1,vault:4}};
   const migrated=migrateTraining(priorSave);
   assert.deepEqual(migrated.upgrades,{bag:1,health:2,recovery:0,rare:2,technique:1,search:0,mana:0,cooking:0});
-  assert.equal(migrated.version,18);
+  assert.equal(migrated.version,19);
   assert.deepEqual(migrated.worn,[]);
   assert.equal(migrated.materials,3+10+17+24+31);
   assert.deepEqual(migrateTraining(migrated),migrated);
@@ -305,6 +324,21 @@ try {
     c=>c.diceDefs.find(d=>d.type==='move').faces[1].extra='attack',
     c=>c.balance.qualityManaSave=-1,
     c=>c.balance.chestQualityByHits[0]=7,
+    c=>c.balance.chestQualityByHits[1]=5,
+    c=>c.duel.rerollCap=0,
+    c=>c.duel.effects.seal.chancePct[2]=101,
+    c=>c.duel.effects.combo.need[0]=2,
+    c=>delete c.duel.effects.fortune.refundPct,
+    c=>c.duel.colors.red='#xxDDDD',
+    c=>c.duel.resourceHits.blue[3]=7,
+    c=>c.duel.counts.red[1]=4,
+    c=>c.duel.dummy.diceIds=['ty_combo_move1'],
+    c=>c.duel.dummy.diceIds=[],
+    c=>c.duel.faces.counter.riposte.red='攻 盾 攻 攻 空 空',
+    c=>c.duel.faces.crit.damage.blue[0]='1 2 3 数值 空 1',
+    c=>c.duel.faces.combo.attack.red='神符 神符 神符 攻 空 空',
+    c=>c.duel.faces.avatar.divineDefense.white[1]='神符 盾 神符 神符 神符 神符',
+    c=>delete c.duel.faces.ward.attack,
     c=>c.rings[0].chestGradeMax=0,
     c=>c.techniques[0].chestRerolls=-1,
     c=>c.items.find(i=>i.id==='ty_story_net').chestRerolls=-1,

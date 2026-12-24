@@ -10,12 +10,13 @@ import { esc, inputHtml, selectHtml, bindGet, bindSet } from './fields';
 import { conditionLabel, formulaLabel } from '../technique';
 import { iconCellHtml } from './assets';
 import { STYLE_IDS } from '../types';
+import { diceSlot, diceTitle, styledGear } from '../data/gearDice';
 import type { FormulaTerm, TechniqueCondition, TechniqueEffect } from '../types';
 
 const SELECT_LABELS: Record<string, Record<string, string>> = {
   kind: { equipment: '装备', material: '材料', consumable: '消耗', '': '—' },
   rarity: { common: '普通', rare: '稀有', epic: '史诗' },
-  slot: { '': '—', weapon: '武器', armor: '衣服', shoes: '鞋子', trinket: '饰品', backpack: '背包' },
+  slot: { '': '—', weapon: '武器', armor: '衣服', shoes: '鞋子', trinket: '头冠', backpack: '背包' },
   type: { attack: '攻击骰', defense: '防御骰', move: '移动骰', search: '搜集骰', damage: '伤害提升', shield: '护盾提升' },
 };
 const FACE_LABELS: Record<string, string> = { ...FACE_LABEL, blank: '空（无图标）' };
@@ -51,7 +52,7 @@ function usage(key: string, id: string): string {
   if(key==='events')n+=(c.eventPools||[]).filter(p=>p.events.includes(id)).length+c.events.filter(e=>e.after===id).length+c.items.filter(it=>it.exclusiveEventId===id).length;
   if(key==='lootPools')n+=tabs.flatMap(t=>t.rewardRolls||[]).filter(r=>r.poolId===id).length+c.events.flatMap(e=>e.options).filter(o=>o.poolId===id).length;
   if(key==='items')n+=c.events.flatMap(e=>e.options).filter(o=>o.items?.includes(id)).length+c.items.filter(it=>it.afterUnlock===id).length+tabs.flatMap(t=>t.doors||[]).flatMap(d=>d.cost).filter(k=>k.id===id).length+[...c.enemies,...c.ghosts].filter(e=>e.rewards?.includes(id)).length;
-  if(key==='diceDefs')n+=(c.styles||[]).filter(s=>s.bonusDice?.includes(id)||s.guardDice?.includes(id)).length;
+  if(key==='diceDefs')n+=c.duel.dummy.diceIds.filter(k=>k===id).length;
   return n ? `${n} 处引用` : '—';
 }
 function countColorInCondition(n: TechniqueCondition | undefined, id: string, depth = 0): number {
@@ -252,7 +253,15 @@ function cellHtml(def: any, row: any, path: string, rowIdx: number): string {
       }
       return selectHtml(path, v ?? '', def.options || [], 'optional', SELECT_LABELS[def.key]);
     case 'idlist': return inputHtml(path, v, 'idlist', 'style="min-width:180px"');
-    case 'dicelist': return diceIdsCell(v, path);
+    case 'dicelist': {
+      if(styledGear(row)&&def.key==='diceIds'){
+        const type=diceTitle[diceSlot[row.slot]],counts=state.config.duel.counts;
+        const g=row.grade-1;
+        return `<span class="ed-hint">${esc(type)}骰 · 白 ${counts.white[g]}，蓝 ${counts.blue[g]}，金 ${counts.gold[g]}<br>由「斗法与器灵」生成</span>`;
+      }
+      if(row.kind==='equipment'&&row.slot==='backpack')return '—';
+      return diceIdsCell(v,path);
+    }
     case 'icon': return iconCellHtml(path, v);
     case 'diceFaces': return diceFacesCell(v || [], path, row.type==='move');
     case 'condition': return condHtml(v, path) + `<div class="ed-hint ed-cond-summary">当前：${esc(conditionLabel(v))}</div>`;
@@ -277,15 +286,15 @@ export function renderTable(key: string): string {
       <td><button class="ed-btn" style="padding:2px 7px" data-ed-act="dup-row" data-i="${i}" ${key==='styles'&&rows.length>=STYLE_IDS.length?'disabled':''}>复制</button>
       <button class="del" data-ed-act="del-row" data-i="${i}" title="删除">✕</button></td></tr>`;
   }).join('');
-  const hint = key==='styles'?'流派机制 ID 固定。依次设置一至四件的效果上限和配套心法上限。追投骰和神骰按阶填写四个骰子 ID。':
+  const hint = key==='styles'?'流派名称和介绍用于搜集偏好。各部位的骰面、技能和上限在「斗法与器灵」页配置。':
     key==='events'?'同一系列的后续集填写前一集事件 ID。回顾每行对应前集一项。选「上集选了」可限定前情。已发布的选项请只在末尾追加，保留旧档编号。':
     key==='eventPools'?'格子引用事件池。前置未满足的集数不会抽中，同次出发不会抽到重复事件。':
     key === 'lootPools' ? '一个道具库可配多组道具信息：按权重随机抽中一组，一次产出该组的「个数」件；格子在「地图」页的搜集配置里按顺序引用这些库。'
-    : key === 'diceDefs' ? '每个骰面先选图标、再选预设颜色；颜色在「颜色预设」页里定义，心法按颜色 id 统计。骰子显示的美术图在「资源」页按图标类型统一映射。'
-    : key==='enemies'?'从全局数值设置的圈层起，怪物用自己的骰面发动携带心法。战胜领悟率填 1 至 100。没有心法时请留空。'
+    : key === 'diceDefs' ? '本页用于怪物、借骰与普通道具。八支流派的装备骰在「斗法与器灵」页配置。'
+    : key==='enemies'?'从全局设置的圈层起，怪物用自己的骰面发动携带的招式。战胜怪物不会解锁玩家器灵。'
     : (key === 'items' || key === 'ghosts') ? '道具可选「桃源」内置图标。下拉也可选「资源」页导入的图片（art/ 路径）。改动即时写入本地草稿。引用列显示被地图、道具库与构筑引用的次数。'
     : key === 'techniques' ? '条件支持 与 / 或 / 非 任意嵌套；效果的提升量可以填数值，也可以填「本次掷骰中的图标 / 颜色数量」并用加减乘除组合。'
-      : key === 'diceColors' ? '这里预设的颜色既能刷在骰面上，也能被心法的条件与公式按 id 引用。'
+      : key === 'diceColors' ? '这里预设的颜色既能刷在骰面上，也能被怪物招式的条件与公式按 id 引用。'
         : '改动即时写入本地草稿；id 被地图或其它表引用时，「引用」列显示次数。id 列表用逗号分隔；<b>表格在视口内双向滚动，表头与 id 列固定，Shift + 滚轮可横向滑</b>。';
   const lists=key==='lootPools'?`<datalist id="ed-item-list">${state.config.items.filter(i=>!i.exclusiveEventId).map(it=>`<option value="${esc(it.id)}">${esc(it.name)}</option>`).join('')}</datalist>`:
     key==='events'?`<datalist id="ed-reward-pools">${state.config.lootPools.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</datalist>`:'';

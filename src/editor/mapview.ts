@@ -448,7 +448,7 @@ export function renderProps(): string {
       ${rewards}`:''}
     <div style="margin-top:10px;color:var(--ed-dim);font-size:11px">搜集配置 · 当地原款最高 ${chestCap(state.config.rings[t.ring],t.ring)} 阶</div>
     <label class="ed-f"><span>宝箱等级</span>${selectHtml('tile.chestTier',t.chestTier??defaultTier(t.ring),Object.keys(chestTiers),'text',
-      Object.fromEntries(Object.entries(chestTiers).map(([id,d])=>[id,d.name+' · '+d.dice+' 骰'])))}</label>
+      Object.fromEntries(Object.entries(chestTiers).map(([id,d])=>[id,d.name])))}</label>
     <label class="ed-f"><span>每箱最多抽取次数</span>${inputHtml('tile.lootMax', t.lootMax ?? 0, 'number', 'style="width:70px"')}</label>
     <div class="ed-hint" style="margin:2px 0 6px;line-height:1.5">进图按顺序判定各库是否出现和抽取次数。「本库上限」留空会占满剩余额度。<br>投完骰子后才在地区上限内抽物品，全箱共用最终品质。低级箱就地翻找，中高级箱播放特写。</div>
     <div style="color:var(--ed-dim);font-size:11px">道具库引用（按顺序）<button class="ed-btn" style="margin-left:6px;padding:3px 8px" data-ed-act="add-loot-roll">＋ 库</button></div>

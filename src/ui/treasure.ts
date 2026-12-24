@@ -40,11 +40,11 @@ export function treasureRoll(host:HTMLElement,session:ChestRoll,reduced:boolean,
     phase='rolling';
     host.classList.remove('choosing');
     stage.hidden=true;
-    const dice=session.views.map(art.cube);
+    const dice=session.views.map((d,i)=>retry&&!session.changed.includes(i)?art.face(d):art.cube(d,i));
     const delay=(dice.length-1)*37;
     stage.style.setProperty('--count',String(dice.length));
     stage.style.setProperty('--wait',590+delay+'ms');
-    stage.innerHTML=`<div class="roll-name">${chestTiers[session.tier].name} · ${retry?'整组重骰':'投 '+dice.length+' 颗'}</div>
+    stage.innerHTML=`<div class="roll-name">${chestTiers[session.tier].name} · ${retry?'重投 '+session.changed.length+' 颗':'投 '+dice.length+' 颗'}</div>
       <div class="roll-dice">${dice.join('')}</div>
       <div class="roll-total" id="roll-total">${hitLabel(session)}</div><small>点击跳过</small>`;
     tossAt=performance.now()+(reduced||retry?0:local?355:465);

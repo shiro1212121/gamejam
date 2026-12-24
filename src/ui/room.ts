@@ -1,5 +1,7 @@
 import { roomMission } from './story';
 import { assetUrl } from '../config';
+import { complete, strawman } from '../art/strawman';
+import { practiceLevels } from '../progression';
 import { roomArt } from '../art/refs';
 import { G, homeUnlocked, temporaryProgress } from '../state';
 import { CONFIG_SOURCE } from '../data/load';
@@ -28,16 +30,20 @@ const objects={
   practice:['修行','训练稻草人 · 强化角色'],
   desk:['任务','书桌 · 查看当前和已完成任务'],
   meals:['备餐','备餐 · 小灶制作与携带食物'],
-  build:['心法','心法 · 经卷架装配心法'],
+  build:['器灵','器灵 · 献祭金装与装配器灵骰'],
 } as const;
 type Place=keyof typeof objects;
 function hotspot(id:Place){
   const [name,label]=objects[id];
   const added=id==='meals'||id==='build';
   if(added&&!homeUnlocked(id))return '';
-  return `<button class="room-spot spot-${id}" data-act="camp-tab" data-val="${id}" aria-label="${label}" aria-haspopup="dialog">
+  const levels=id==='practice'?practiceLevels():null;
+  const figure=levels&&Object.values(levels).some(Boolean)?
+    `<span class="room-figure" aria-hidden="true">${strawman('room',levels,G.save.dummyDefeated?'lost':'calm')}</span>`:'';
+  const title=levels&&complete(levels)?'镇宅小天将 · 修行':label;
+  return `<button class="room-spot spot-${id}" data-act="camp-tab" data-val="${id}" aria-label="${title}" aria-haspopup="dialog">
     ${added?`<img class="room-furniture" draggable="false" alt="" src="${esc(assetUrl(roomArt[id]))}">`:''}
-    <span class="spot-tag">${glyph(id)}${name}</span>
+    ${figure}<span class="spot-tag">${glyph(id)}${name}</span>
   </button>`;
 }
 

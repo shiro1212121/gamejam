@@ -1,9 +1,10 @@
+import { canOffer, foundGold, spiritDie } from './spirits';
 import { keyLocks } from './data/keyLocks';
 import { readStory } from './data/story';
 import { planFloorPickups } from './packing';
 import { setStack, stackCount, stackIds, stackKey, stackLimit } from './stacks';
-import { BAG, BASE, INITIAL_STASH, EQUIP_SLOTS, ITEM_MAP, TECHNIQUE_MAP, UPGRADE_DEFS, itemSize, levelGain } from './config';
-import type { DoorCost, EquipSlot, ItemDef, ItemInstance, RunState, SaveData, TechniqueDef } from './types';
+import { BAG, BASE, INITIAL_STASH, EQUIP_SLOTS, ITEM_MAP, UPGRADE_DEFS, itemSize, levelGain } from './config';
+import type { DoorCost, EquipSlot, ItemDef, ItemInstance, RunState, SaveData, DiceDef } from './types';
 import { GUIDE_IDS, STYLE_IDS } from './types';
 import { SAVE_KEY } from './data/keys';
 import { CONFIG_SOURCE, activeMap } from './data/load';
@@ -22,7 +23,7 @@ export function defOf(inst: ItemInstance): ItemDef {
 
 function defaultSave(): SaveData {
   return {
-    version: 18,
+    version: 19, spiritSeen:false, dummyDefeated:false,
     keyring: {},
     story: readStory(),
     exploredTiles: {},
@@ -55,7 +56,7 @@ export function temporaryProgress(){return !!trialKey;}
 function incompatible(data:SaveData) {
   const missing=(ids:unknown,defs:object)=>Array.isArray(ids)&&ids.some(id=>typeof id==='string'&&id&&!Object.hasOwn(defs,id));
   return [data.stash,data.vault,data.worn].some(arr=>Array.isArray(arr)&&missing(arr.map(i=>i?.defId),ITEM_MAP))
-    ||missing(data.techniques,TECHNIQUE_MAP)||missing(data.unlockedTechniques,TECHNIQUE_MAP);
+    ||data.version>=19&&Array.isArray(data.unlockedTechniques)&&data.unlockedTechniques.some(id=>!spiritDie(id));
 }
 
 function readProgress():SaveData | null {
@@ -86,8 +87,15 @@ function migrateEquipment(data:SaveData):SaveData {
   }};
 }
 
-/** 已装配的旧心法按已领悟处理。旧版已支付的首槽按原价退还，扩槽与小灶保留。 */
+/** 保留实付的槽位数。v16/17 退还旧首槽的费用，v18 已处理过退款。 */
 export function migrateTraining(previous:SaveData):SaveData {
+  const s=migrateLegacyTraining(previous);
+  if(!s?.upgrades||s.version!==18)return s;
+  // 玩家保留旧槽位。已领悟的敌方招式不能充当已献祭的装备。
+  return {...s,version:19,techniques:[],unlockedTechniques:[],dummyDefeated:false,
+    spiritSeen:s.upgrades.technique>0||[s.vault,s.worn,s.stash].some(list=>Array.isArray(list)&&list.some(i=>canOffer(ITEM_MAP[i?.defId])))};
+}
+function migrateLegacyTraining(previous:SaveData):SaveData {
   let data=migrateEquipment(previous);
   // 自动存档和床边存档都可能早于新手引导。保留已读项，不推测玩家是否搜过箱子。
   if(data?.upgrades){
@@ -103,7 +111,6 @@ export function migrateTraining(previous:SaveData):SaveData {
   const unlockedTechniques=[...new Set(data.techniques)];
   const upgrades={...data.upgrades};
   if(unlockedTechniques.length)upgrades.technique=Math.max(1,upgrades.technique);
-  else if(upgrades.technique===1)upgrades.technique=0;
   return {...data,version:18,unlockedTechniques,upgrades,
     materials:paid?data.materials+12:data.materials,
     stock:paid?{...data.stock,1:(data.stock?.[1]||0)+1}:data.stock};
@@ -126,9 +133,10 @@ function loadSave(): SaveData {
     const stock = Object.fromEntries(Object.entries(parsed.stock || {}).filter(([grade,n]) =>
       /^[1-4]$/.test(grade) && Number.isSafeInteger(n) && n >= 0));
     const knownArts=Array.isArray(parsed.unlockedTechniques)?[...new Set(parsed.unlockedTechniques
-      .filter(id=>typeof id==='string'&&Object.hasOwn(TECHNIQUE_MAP,id)))]:[];
+      .filter(id=>typeof id==='string'&&!!spiritDie(id)))]:[];
     const save:SaveData={
       ...base,
+      spiritSeen:parsed.spiritSeen===true,dummyDefeated:parsed.dummyDefeated===true,
       keyring:Object.fromEntries(Object.entries(parsed.keyring||{}).filter(([,v])=>Array.isArray(v))
         .map(([id,v])=>[id,[...new Set(v.filter(k=>typeof k==='string'&&k))]])),
       introSeen: parsed.introSeen ?? (parsed.quizDone===true || parsed.runs>0),
@@ -144,7 +152,7 @@ function loadSave(): SaveData {
         .map(([key,ids])=>[key,[...new Set(ids.filter(id=>typeof id==='string' && id))]])),
       focus: STYLE_IDS.includes(parsed.focus) ? parsed.focus : undefined,
       revisit: typeof parsed.revisit === 'string' ? parsed.revisit : undefined,
-      // v6 新增：局外装配的心法。旧存档没有这个字段时回到空数组
+      // 已献祭原款与器灵槽分开保存。
       unlockedTechniques:knownArts,
       techniques:Array.isArray(parsed.techniques)?[...new Set(parsed.techniques.filter(id=>knownArts.includes(id)))]:[],
       // v5 新增：跨局已探索记录。旧存档没有这个字段，或字段被写坏，都要回到空对象
@@ -215,6 +223,7 @@ function loadSave(): SaveData {
       if(d.kind==='equipment'&&EQUIP_SLOTS.includes(d.slot)&&!save.worn.some(x=>defOf(x).slot===d.slot))save.worn.push(it);
       else save.vault.push(it);
     }
+    save.spiritSeen=foundGold(save);
     restoreKeyring(save);
     return save;
   } catch {
@@ -273,11 +282,11 @@ export const G: { save: SaveData; run: RunState } = {
 
 // ---------------------------------------------------------------- 派生数值
 export function homeUnlocked(page:'meals'|'build') {
-  return page==='meals'?G.save.upgrades.cooking>0:G.save.unlockedTechniques.length>0;
+  return page==='meals'?G.save.upgrades.cooking>0:G.save.upgrades.technique>0;
 }
 /** 未解锁时配置中的额外槽位也不生效。 */
 export function techniqueSlots(s:SaveData=G.save):number {
-  return s.unlockedTechniques.length?(BASE.techniqueSlots||0)+Math.max(1,s.upgrades.technique):0;
+  return s.upgrades.technique>0?(BASE.techniqueSlots||0)+s.upgrades.technique:0;
 }
 
 export function equippedTechniqueIds():string[] {
@@ -298,10 +307,11 @@ export function bagCells(): number { return bagCols() * bagRows(); }
 /** 兼容旧调用：现在表示「背包总格数」而非「物品件数上限」 */
 export function bagSlots(): number { return bagCells(); }
 
-/** 本局生效的心法（局外装配、局内不可换），超出的槽位自动忽略 */
-export function activeTechniques(): TechniqueDef[] {
-  const list = G.run.active ? G.run.techniques : equippedTechniqueIds();
-  return (list || []).slice(0, techniqueSlots()).map(id => TECHNIQUE_MAP[id]).filter(Boolean);
+/** 出发时锁定本趟器灵。阵亡不影响家里的器灵图册。 */
+export function activeSpirits():DiceDef[]{
+  const list=G.run.active?G.run.techniques:equippedTechniqueIds();
+  return [...new Set(list||[])].filter(id=>G.save.unlockedTechniques.includes(id))
+    .slice(0,techniqueSlots()).map(spiritDie).filter(Boolean);
 }
 
 export function startingHp(lv=G.save.upgrades.health){return BASE.maxHp+levelGain('health',lv);}
@@ -424,6 +434,10 @@ export function canFitItem(defId:string){return !!bagSpot(defId);}
 export function placeInBag(defId: string, uid?: string, prefer?:BagPoint): ItemInstance | null {
   const inst=storeInBag({uid:uid||newUid(),defId},prefer);
   if(!inst)return null;
+  if(!G.save.spiritSeen&&canOffer(ITEM_MAP[defId])){
+    G.save.spiritSeen=true;
+    saveGame();
+  }
   if(!uid){
     const unread=G.run.unreadBag??=[];
     if(!unread.includes(inst.uid))unread.push(inst.uid);

@@ -39,7 +39,7 @@ try {
   const oldSave={...s,version:16,upgrades:{...s.upgrades,technique:1},vault:[makeItem('ty_ward_weapon1')]};
   delete oldSave.worn;delete oldSave.upgrades.cooking;
   const migrated=migrateTraining(oldSave);
-  assert.deepEqual([migrated.version,migrated.upgrades.cooking,migrated.upgrades.technique],[18,0,0]);
+  assert.deepEqual([migrated.version,migrated.upgrades.cooking,migrated.upgrades.technique],[19,0,1]);
   assert.deepEqual(migrated.unlockedTechniques,[]);
   assert.equal(migrated.materials,oldSave.materials+12);
   assert.equal(migrated.stock[1],1);
@@ -58,7 +58,7 @@ try {
   assert.ok(homeUnlocked('meals')&&!homeUnlocked('build'));
   s.stock={1:1};s.materials=0;
   assert.equal(payUpgrade('technique'),false);
-  s.unlockedTechniques=['art_ward'];s.upgrades.technique=1;
+  s.spiritSeen=true;s.upgrades.technique=1;
   assert.ok(homeUnlocked('build'));
 
   // 在家能从两侧穿上装备，替换件回行囊。小背包无法容纳时原样保留。

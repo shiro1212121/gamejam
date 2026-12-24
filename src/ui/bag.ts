@@ -4,12 +4,15 @@ import { carriedHaul } from '../haul';
 import { stackCount, stackIds, stackKey, stackLimit } from '../stacks';
 import { foodRestore, materialReturn } from './loot';
 import { compareGear, departurePlan, vaultExchange } from '../equipment';
+import { gearText } from '../gearText';
+import { pieceDie } from '../schools';
+import { diceTitle, type DieRole } from '../data/gearDice';
 import { gradeName, stockSummary, styleName } from '../progression';
-import { diceByIds, DICE_TYPE_LABEL, EVENT_MAP, ITEM_MAP, STYLE_MAP, SLOT_LABEL, itemSize } from '../config';
+import { diceByIds, DUEL, DICE_TYPE_LABEL, EVENT_MAP, ITEM_MAP, STYLE_MAP, SLOT_LABEL, itemSize } from '../config';
 import { G, bagCells, bagCols, bagRows, bagSpot, bagUsedCells, floorPlan, defOf, equippedInstances } from '../state';
 import { combatDicePool, curTile } from '../board';
 import { bagMeter, emblem, esc, itemIcon, itemSummary, rarityName } from './shared';
-import { buildSummary, compareBuild } from './buildAdvice';
+import { buildSummary, compareBuild, skillMarkup } from './buildAdvice';
 import { faceStrips } from './dice';
 import type { BoardLootItem, EquipSlot, ItemDef, ItemInstance } from '../types';
 import type { UIActions } from '../ui';
@@ -62,9 +65,27 @@ function diceDetail(d:ItemDef) {
     const rows=same?group.slice(0,1):group;
     return `<div class="tip-die${type==='move'?' move-faces':''}"><div><b>${DICE_TYPE_LABEL[type]} ×${group.length}</b>
       ${same?`<small>${esc(group[0].name)}</small>`:''}</div>
-      <div class="die-lines">${rows.map(die=>`<span title="${esc(die.name)}">${faceStrips(die.faces)}</span>`).join('')}</div>
+      <div class="die-lines">${rows.map(die=>`<span title="${esc(die.name)}">${faceStrips(die.faces,die.color)}</span>`).join('')}</div>
     </div>`;
   }).join('');
+}
+/** 特殊骰不属于常规骰池，单列实际六面，不能把它算进穿戴时的骰数。 */
+function effectDice(d:ItemDef) {
+  if(!d.styleId||!d.diceIds?.length)return '';
+  const dice=diceByIds(d.diceIds);
+  const has=(icon:string)=>dice.some(die=>die.faces.some(f=>f.icon===icon||f.extra===icon));
+  const note=has('crit')?`每个暴击图标造成 ${DUEL.critHit} 点伤害。`:
+    has('seal')?`封印令敌骰本轮失效，关主每轮最多封 ${DUEL.seal.bossMax} 颗。`:
+    has('poison')?'敌骰用于攻防时，按火层造成伤害，再减一层。护盾可挡。':
+    has('star')?'星可留到下回合，战斗结束清空。':'';
+  const role:DieRole=d.slot==='weapon'&&gearText(d)?
+    ({combo:'chase',crit:'damage',counter:'riposte',avatar:'divineAttack'} as const)[d.styleId]:undefined;
+  const die=role&&pieceDie(d,role);
+  if(!note&&!die)return '';
+  return `<details class="special-dice"><summary>${die?(role==='divineAttack'?'降神后本武器的骰面':diceTitle[role]+'骰面'):'骰面说明'}</summary>
+    ${note?`<p>${note}</p>`:''}
+    ${die?`<div class="tip-die"><div class="die-lines"><span>${faceStrips(die.faces,die.color)}</span></div></div>`:''}
+  </details>`;
 }
 function portions(it:ItemInstance){
   const counts=new Map<string,number>();
@@ -87,10 +108,12 @@ function tooltipBody(d:ItemDef,inst?:ItemInstance,expanded=false) {
     d.slot==='backpack'?`基础行囊替换为 ${d.bagCols}×${d.bagRows} 格`:'';
   return `<div data-rarity="${d.rarity}"><h3>${itemIcon(d)}${esc(name)}</h3>
     ${diceDetail(d)}
+    ${gearText(d)?`<p class="gear-skill"><b>${esc(style?.name)}</b>　${skillMarkup(d)}</p>`:''}
+    ${expanded?effectDice(d):''}
     ${details?`<p><b>${details}</b></p>`:''}
     ${d.chestRerolls?`<p><b>${G.run.active&&G.run.searchGearBonuses?.includes(stackKey(d.id))?'本趟已获得同款翻找次数。':`本趟首次穿戴同款，翻找 +${d.chestRerolls} 次。`}</b></p>`:''}
     ${d.qualityManaSave?`<p>行动有 <b>${d.qualityManaSave}%</b> 概率不耗灵力。</p>`:''}
-    ${style?`<p><b>${esc(styleName(d))}</b>　${esc(style.desc)}</p>`:''}
+    ${style&&!gearText(d)?`<p><b>${esc(styleName(d))}</b> · ${rarityName(d)}</p>`:''}
     ${comparison(d,expanded)}
     <small>${d.grade?gradeName(d.grade):rarityName(d)} · ${kind} · ${applied?'已穿戴':size}</small>
     ${d.exclusiveEventId?`<small class="exclusive">仅出自《${esc(EVENT_MAP[d.exclusiveEventId]?.title)}》</small>`:''}

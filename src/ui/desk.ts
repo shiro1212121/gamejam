@@ -1,17 +1,19 @@
 import '../styles/desk.css';
 import { missionDesk, missionCount } from './story';
 import { storyMap } from '../story';
-import { RINGS, UPGRADE_DEFS, activeMap } from '../config';
+import { RINGS, activeMap } from '../config';
 import { eventPlaceLabel, eventPlaces } from '../encounters';
 import { G } from '../state';
+import { practicePaths } from '../progression';
 import { progress } from '../trails';
 import { journalContent, journalEntries } from './journal';
+import { actionDie } from './dice';
 import { artImg, esc } from './shared';
 import type { ArtKey } from '../art/refs';
 
 type Page = 'desk' | 'done' | 'journal';
 type Task = {
-  icon: ArtKey;
+  icon: ArtKey|'attack'|'move';
   name: string;
   detail: string;
   done: boolean;
@@ -33,14 +35,14 @@ function tasks({all,watched,serials}:ReturnType<typeof journalEntries>) {
       detail:s.wins?`已成功撤离 ${s.wins} 次。`:'找到撤离点，成功撤离一次。',
     });
   }
-  const upgrades=UPGRADE_DEFS.filter(u=>u.max>0);
+  const upgrades=practicePaths();
   if(upgrades.length){
     const levels=upgrades.reduce((n,u)=>n+(s.upgrades[u.key]||0),0);
     const maximum=upgrades.reduce((n,u)=>n+u.max,0);
     list.push({
-      icon:'dice/jade-atk', name:'小试身手', done:levels>0,
-      detail:levels?`稻草人修行已完成 ${levels} / ${maximum} 级。`:'在房间里找稻草人，完成一次强化。',
-      link:['camp-tab','practice','去强化'],
+      icon:'attack', name:'小试身手', done:levels>0,
+      detail:levels?`练功桩已练 ${levels} / ${maximum} 重。`:'在小筑找到练功桩，练成第一重。',
+      link:['camp-tab','practice','去修行'],
     });
   }
   for(let ring=0;ring<RINGS.length && ring<=s.unlockedRing;ring++){
@@ -56,7 +58,7 @@ function tasks({all,watched,serials}:ReturnType<typeof journalEntries>) {
       });
     }
     list.push({
-      icon:'dice/jade-move', name:`走遍${area}`, done:complete, tally:`${n} / ${total} 格`,
+      icon:'move', name:`走遍${area}`, done:complete, tally:`${n} / ${total} 格`,
       detail:complete?`已走过${area}的全部地块。`:`还有 ${total-n} 格没走过，可以分几趟探索。`,
       link:['ring',ring,`去${area}`],
     });
@@ -86,7 +88,7 @@ function tasks({all,watched,serials}:ReturnType<typeof journalEntries>) {
 }
 
 function entry({icon,name,tally,detail,done,link}:Task){
-  return `<li>${artImg(icon)}
+  return `<li>${icon==='attack'||icon==='move'?actionDie(icon):artImg(icon)}
     <div><strong>${esc(name)}</strong>${tally?`<small>${esc(tally)}</small>`:''}<p>${esc(detail)}</p></div>
     ${done?'<span class="task-stamp">完成</span>':link?
       `<button class="text-btn" data-act="${link[0]}" data-val="${esc(link[1])}">${esc(link[2])} ›</button>`:''}

@@ -23,7 +23,7 @@ export interface SectionDef {
 export const FACE_KINDS = ['', 'attack', 'defense', 'move', 'search', 'heal', 'crit', 'energy', 'critUp','poison','seal','star'];
 export const FACE_LABEL: Record<string, string> = {
   '': '空', attack: '攻击 ⚔', defense: '防御 ⛨', move: '移动 ➜', search: '搜集 ⌕',
-  heal: '治疗 ✚', crit: '暴击 ✦', energy: '能量 ◇', critUp:'暴伤', poison:'蚀', seal:'封', star:'星',
+  heal: '治疗 ✚', crit: '暴击 ✦', energy: '能量 ◇', critUp:'暴伤', poison:'火', seal:'封', star:'星',
 };
 export const DICE_TYPES = ['attack', 'defense', 'move', 'search'];
 export const TILE_KINDS = ['start', 'empty', 'enemy', 'ghost', 'event', 'gate', 'extract'];
@@ -113,31 +113,24 @@ export const SECTIONS: SectionDef[] = [
       {key:'name',label:'名称',type:'text'},
       {key:'colorId',label:'颜色',type:'ref'},
       {key:'unit',label:'单位',type:'text'},
-      {key:'threshold',label:'触发阈值',type:'number'},
-      {key:'caps',label:'各档上限 · 1 / 2 / 3 / 4 件 / 第五档',type:'caps',wide:true},
-      {key:'trainingSteps',label:'心法加档 · 1–4，空为 4',type:'number'},
-      {key:'techniqueId',label:'配套心法',type:'ref'},
-      {key:'bonusDice',label:'追投或神攻骰 · 一至四阶',type:'dicelist',wide:true},
-      {key:'guardDice',label:'神防骰 · 一至四阶',type:'dicelist',wide:true},
       {key:'desc',label:'效果',type:'text',wide:true},
     ],
     create:()=>({id:'',name:'新流派',colorId:'',unit:'次',threshold:1,caps:[1,2,3,4,5],trainingSteps:1,techniqueId:'',desc:''}),
   },
   {
-    key: 'techniques', label: '心法', unit: '门心法',
+    key: 'techniques', label: '怪物招式', unit: '个招式',
     fields: [
       { key: 'id', label: 'id', type: 'text' },
       { key: 'name', label: '名称', type: 'text' },
       { key: 'color', label: '颜色', type: 'color' },
       { key: 'desc', label: '描述', type: 'text', wide: true },
-      { key: 'chestRerolls', label: '装配后每趟搜集重骰', type: 'number' },
       { key: 'combatRerolls', label: '每场斗法额外重投', type: 'number' },
       { key: 'rerollShield', label: '每次重投当轮加盾', type: 'number' },
       { key: 'condition', label: '触发条件（与 / 或 / 非 可嵌套）', type: 'condition', wide: true },
       { key: 'effects', label: '额外效果（公式）', type: 'effects', wide: true },
     ],
     create: () => ({
-      id: '', name: '新心法', color: '#b79bff', desc: '',
+      id: '', name: '新招式', color: '#b79bff', desc: '',
       condition: { kind: 'always' },
       effects: [{ type: 'damage', terms: [{ op: '+', kind: 'const', value: 1 }] }],
     }),
@@ -150,8 +143,7 @@ export const SECTIONS: SectionDef[] = [
       { key: 'icon', label: '图标', type: 'icon' },
       { key: 'hp', label: '生命', type: 'number' },
       { key: 'retreatDamage', label: '撤退扣血', type: 'number' },
-      { key: 'techniqueId', label: '携带心法', type: 'ref' },
-      { key: 'techniqueChance', label: '战胜领悟率 %', type: 'number' },
+      { key: 'techniqueId', label: '携带招式', type: 'ref' },
       { key: 'tier', label: '等级', type: 'number' },
       { key: 'boss', label: 'Boss', type: 'bool' },
       { key: 'elite', label: '精英', type: 'bool' },

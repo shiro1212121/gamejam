@@ -13,7 +13,7 @@ const load=name=>vite.ssrLoadModule('/src/'+name+'.ts');
 try {
   const {ITEM_MAP,MEALS,UPGRADE_DEFS,activeMap,EVENTS}=await load('config');
   const {G,startingHp,startingMana,techniqueSlots,placeInBag,makeItem,createEmptyRun,saveGame,watchSaveStatus}=await load('state');
-  const {payUpgrade,upgradeQuote,combatRetries,trainingBonus,victoryRecovery,recoveryOnClaim}=await load('progression');
+  const {payUpgrade,upgradeQuote,upgradeConflict,practiceLevels,practicePaths,combatRetries,trainingBonus,victoryRecovery,recoveryOnClaim}=await load('progression');
   const {instantiateBoard}=await load('board');
   const {startCombat,previewCombatRoll}=await load('combat');
   const {qualityId}=await load('data/chestRules');
@@ -24,9 +24,11 @@ try {
   const {victoryDrops}=await load('loot');
   const {validateConfig}=await load('data/validate');
   const {defaultConfig}=await load('data/load');
+  const {complete,ornaments,strawman}=await load('art/strawman');
+  const {readCourses,renderTree}=await load('ui/practiceTree');
   const s=G.save;
 
-  assert.equal(s.version,18);
+  assert.equal(s.version,19);
   assert.equal(victoryRecovery(),0);
   assert.deepEqual([startingHp(),startingMana(),combatRetries(),techniqueSlots()],[20,20,2,0]);
   assert.ok(cookFood('meal_peach',1));
@@ -42,10 +44,39 @@ try {
   };
   assert.deepEqual(UPGRADE_DEFS.map(u=>u.key).sort(),[...Object.keys(order),'cooking'].sort());
   assert.equal(payUpgrade('cooking'),false);
+
+  // 新档首次拿到金装显示器灵，旧档原有槽位可直接使用。
+  const fresh=structuredClone(s);
+  const tree=(small=false)=>renderTree(readCourses(),{key:'recovery',rank:1},small,false,false).body;
+  assert.equal(practicePaths().length,7);
+  assert.equal(tree().match(/class="bead /g).length,19);
+  assert.doesNotMatch(tree(),/technique/);
+  assert.equal(readCourses().cooking.states[1],'wait');
+  assert.equal(readCourses().recovery.states[1],'ready');
+  assert.equal(readCourses().recovery.states[4],'wait');
+  assert.equal(readCourses().health.states[1],'need');
+  s.upgrades.technique=2;
+  assert.equal(practiceLevels().technique,2);
+  assert.match(strawman('room',practiceLevels()),/data-part="technique" data-level="2"/);
+  s.upgrades.technique=0;
+
+  // 看第四重、比较剩余灵钱、跳级请求都不能改变任何存档字段。
+  assert.deepEqual(upgradeQuote('recovery',s,3).payment,{2:3,3:2});
+  const conflict=upgradeConflict('recovery');
+  assert.equal(conflict.u.key,'bag');
+  assert.deepEqual(conflict.other.missing,[{grade:0,count:2}]);
+  assert.equal(payUpgrade('recovery',2),false);
+  assert.deepEqual(s,fresh);
   s.materials=320;
   s.stock={1:7,2:13,3:12,4:2};
   assert.equal(payUpgrade('technique'),false);
-  s.unlockedTechniques=['art_ward'];s.upgrades.technique=1;
+  s.spiritSeen=true;
+  assert.ok(payUpgrade('technique'));
+  assert.equal(tree().match(/class="bead /g).length,22);
+  assert.equal(tree(true).match(/class="plaque /g).length,8);
+  assert.equal(readCourses().technique.states[1],'done');
+  assert.match(strawman('practice',practiceLevels()),/data-part="technique" data-level="1"/);
+  for(const u of UPGRADE_DEFS)assert.equal(ornaments[u.key].length,u.max,u.key);
   const balances=()=>[s.materials,...[1,2,3,4].map(g=>s.stock[g])];
   for(const [key,prices] of Object.entries(order)){
     for(const [i,price] of prices.entries()){
@@ -67,7 +98,10 @@ try {
         fail();
         s.stock[grade]=before[grade];
       }
-      assert.equal(payUpgrade(key),true,key+' '+(i+1));
+      const next=s.upgrades[key]+1;
+      assert.equal(payUpgrade(key,next),true,key+' '+next);
+      assert.equal(payUpgrade(key,next),false,'旧按钮重复触发不能再扣费');
+      assert.ok(strawman('practice',practiceLevels()).includes(`data-part="${key}" data-level="${next}"`));
       assert.deepEqual(balances(),before.map((n,k)=>n-(price[k]||0)));
       if(key==='health')assert.equal(startingHp(),[23,26,30][i]);
       if(key==='recovery')assert.equal(victoryRecovery(),i+1);
@@ -111,9 +145,9 @@ try {
     const c=startCombat(run.board.find(t=>t.defId==='c22'));
     assert.equal(c.rerollsLeft,[2,3,4,4][lv]);
     assert.equal(trainingBonus(0).atk,0);
-    c.pending.hero=['attack','crit','attack'].map(icon=>({face:{icon}}));
-    assert.equal(previewCombatRoll(c).power,lv===3?5:4);
-    c.pending.hero=[{face:{icon:'defense'}}];
+    c.pending.hero=['attack','crit','attack'].map(icon=>({face:{icon},die:c.dice[0]}));
+    assert.equal(previewCombatRoll(c).power,lv===3?6:5);
+    c.pending.hero=[{face:{icon:'defense'},die:c.dice[1]}];
     assert.equal(previewCombatRoll(c).power,0);
   }
   assert.ok(cookFood('meal_tea',1));
@@ -122,7 +156,17 @@ try {
   assert.ok(cookFood('meal_peach',1));
   assert.equal(payUpgrade('cooking'),false);
   s.stock[1]=1;
+  assert.equal(complete(practiceLevels()),false);
+  assert.doesNotMatch(strawman('practice',practiceLevels()),/data-complete/);
   assert.equal(payUpgrade('cooking'),true);
+  assert.equal(complete(practiceLevels()),true);
+  assert.deepEqual(balances(),[0,1,0,0,0]);
+  for(const tag of ['practice','room']){
+    const model=strawman(tag,practiceLevels());
+    assert.match(model,/data-complete="true"/);
+    for(const u of UPGRADE_DEFS)assert.ok(model.includes(`data-part="${u.key}" data-level="${u.max}"`));
+  }
+  console.log('练功桩 7 / 8 项、22 重、只读预览、花费冲突、重复提交、满修金轮和家园造型通过');
   assert.equal(payUpgrade('cooking'),false);
   s.stock={1:2,2:16,3:3,4:1};
   assert.deepEqual(MEALS.map(d=>[d.grade,d.hpRestore,d.manaRestore]),[[1,4,0],[2,6,3],[3,8,5],[4,10,7]]);

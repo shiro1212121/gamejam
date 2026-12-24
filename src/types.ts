@@ -5,7 +5,7 @@ export type EquipSlot = 'weapon' | 'armor' | 'shoes' | 'trinket' | 'backpack';
 
 /** 骰面图标类型。null / 空面 = 什么都没有 */
 export type FaceKind = 'attack' | 'defense' | 'move' | 'search' | 'heal' | 'crit' | 'energy'
-  | 'critUp' | 'poison' | 'seal' | 'star';
+  | 'critUp' | 'poison' | 'seal' | 'star' | 'divine';
 /**
  * 骰子分两大类：
  *   战斗骰 combat  → attack 攻击骰 / defense 防御骰
@@ -24,6 +24,8 @@ export interface DiceColorDef { id: string; name: string; hex: string; }
 export interface DiceFace {
   icon: FaceKind | null;
   extra?: FaceKind;
+  /** 同一图标超过两点及暴伤、神符的点数。没有 value 时每个图标算一点。 */
+  value?: number;
   /** DiceColorDef.id；空面也可以带颜色（心法按颜色统计时仍然算数） */
   color?: string;
 }
@@ -34,6 +36,12 @@ export interface DiceDef {
   /** 骰子本体的展示色（hex），与骰面预设颜色是两回事 */
   color: string;
   type: DiceType;
+  quality?: number;
+  grade?: number;
+  styleId?: StyleId;
+  /** 器灵保留原装备的稳定 ID，独立于当前穿戴。 */
+  spirit?: string;
+  special?: 'chase'|'damage'|'riposte'|'divineAttack'|'divineDefense'|'forcedCrit';
   /** 通常 6 面。哪几面有图标、是什么图标、什么颜色，全部可配置 */
   faces: DiceFace[];
 }
@@ -365,7 +373,9 @@ export interface SaveData {
   encounters: Record<string,EventMemory>;
   revisit?: string;
   upgrades: Record<UpgradeKey,number>;
-  /** 领悟永久保存，装配列表仅包含其中选用的部分。 */
+  /** v19 起沿用旧槽位，内容是已献祭的原款 ID 与选用的子集。 */
+  spiritSeen?: boolean;
+  dummyDefeated?: boolean;
   unlockedTechniques: string[];
   techniques: string[];
   stash: ItemInstance[];
@@ -431,7 +441,7 @@ export interface RunState {
   broughtIds?: string[];
   /** 已穿戴的装备（不占背包格；卸下 / 拖出时再处理去留） */
   equipped: Record<EquipSlot, ItemInstance | null>;
-  /** 本局带入的心法 id（局外装配，局内不可换） */
+  /** 本局带入的器灵原款 id（局外装配，局内不可换） */
   techniques: string[];
   log: LogLine[];
   eventIds?: string[];
@@ -453,6 +463,8 @@ export interface RunState {
 /** 投骰时记录真实索引。演出只读本回合报告，不依赖战报文字或下一回合状态。 */
 export interface FaceResult {
   bonus?: 'combo'|'crit';
+  fire?: number;
+  ignited?: number;
   upgraded?: boolean;
   guaranteed?: boolean;
   sealed?: boolean;
@@ -464,6 +476,9 @@ export interface FaceResult {
 }
 export type ContactKind='block'|'break'|'hit'|'finish';
 export interface Impact {
+  /** 降神消耗的星、超出星数且一并挡掉的伤害。 */
+  starsLost?:number;
+  spared?:number;
   raw: number;
   guard: number;
   absorbed: number;
@@ -483,7 +498,19 @@ export interface CombatBreakdown {
   critUpgraded: boolean;
   techniqueStar: boolean;
 }
+export type HitKind='normal'|'combo'|'crit'|'ward'|'counter'|'poison'|'seal'|'divine';
+export interface StrikeBeat {kind:HitKind; impact:Impact; die?:number}
 export interface TurnReport {
+  hits?:StrikeBeat[];
+  starsBefore?:number;
+  starsAfter?:number;
+  gainedStars?:number;
+  entered?:string;
+  exited?:string;
+  deity?:string;
+  deityGrade?:number;
+  startFire?:boolean;
+  rerollGain?:number;
   breakdown?: CombatBreakdown;
   rerolls?: number;
   enemyTechnique?: {name:string;detail:string};
@@ -497,8 +524,6 @@ export interface TurnReport {
   energyGain: number;
   burst: number;
   triggered: {name:string;detail:string}[];
-  /** 普通攻击穿盾结算以后单独生效的蚀伤 */
-  venom?: { stacks:number; loss:number; hpAfter:number };
   effects?: {name:string;detail:string}[];
   strike: Impact;
   counter: Impact;
@@ -527,11 +552,11 @@ export interface ResultReport {
 export interface GuardRecord {
   turn:number; signature?:string;
   hero:Impact; foe:Impact;
-  icons:number; technique:number;
-  venom:number; spent:number; charge:number;
+  sources:{name:string;value:number}[];
+  spent:number; charge:number;
 }
 
-/** 掷骰只改变待定的手牌。确认出手后才追投、计入心法和战斗状态。 */
+/** 掷骰只改变待定的手牌。确认出手后才追投、计入装备效果和战斗状态。 */
 export interface CombatRoll {
   hero: FaceResult[];
   foe: FaceResult[];
@@ -540,6 +565,25 @@ export interface CombatRoll {
   changed: number[];
 }
 export interface CombatState {
+  gear?: Partial<Record<EquipSlot,ItemDef>>;
+  /** 以下记录只用于本场，回合预览复制可变数据，不消耗随机数。 */
+  dummy?:boolean;
+  opening?:{divine?:string; fire?:number; seals?:number; rerolls?:number; flipped?:boolean};
+  divine?:boolean;
+  fires?:number[];
+  targets?:number[];
+  sparks?:number[];
+  ignite?:boolean;
+  refund?:boolean;
+  sealedTotal?:number;
+  crownCount?:number;
+  shoeUses?:number;
+  counterDice?:number;
+  hitDice?:number;
+  carry?:number;
+  lastDamage?:number;
+  returnGuard?:number;
+  rerollGain?:number;
   /** 只属于当前遭遇。不写入探索或营地存档。 */
   rerollsLeft: number;
   pending?: CombatRoll;

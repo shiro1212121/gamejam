@@ -9,7 +9,7 @@ import { gradeName, stockSummary } from '../progression';
 import { doorCostLabel, locationLabel } from '../board';
 import { G, lockFor, hasDoorCost } from '../state';
 import { actionPrice, artImg, emblem, esc, itemSummary } from './shared';
-import { resourceFace, settled } from './dice';
+import { actionDie, resourceFace, settled } from './dice';
 import type { BoardDoor, DeathCause, EventDef, EventOption, FleeCheckState, ResultReport } from '../types';
 
 export function doorContent(d:BoardDoor){
@@ -72,8 +72,8 @@ export function eventContent(ev:EventDef){
 }
 export function fleeContent(s:FleeCheckState,name:string){
   const title=s.resolved?(s.success?'绕行成功':'绕行失败'):`绕开${esc(name)}`;
-  return `<div class="dialog-head">${artImg('dice/jade-move')}<div>${s.resolved?`<small>${esc(name)}</small>`:''}<h2>${title}</h2></div></div>
-    <div class="quote"><b>需要 ${s.need} 移动力</b>${s.resolved?` · 实得 <b>${s.total}</b><div class="escape-dice">${s.roll.map(d=>settled(resourceFace(d))).join('')}</div>`:` · 限投一次 · ${actionPrice(BASE.manaCostMove)}`}</div>
+  return `<div class="dialog-head">${actionDie('move')}<div>${s.resolved?`<small>${esc(name)}</small>`:''}<h2>${title}</h2></div></div>
+    <div class="quote"><b>需要 ${s.need} 移动力</b>${s.resolved?` · 实得 <b>${s.total}</b><div class="escape-dice">${s.roll.map(d=>settled(resourceFace(d),false,d.color)).join('')}</div>`:` · 限投一次 · ${actionPrice(BASE.manaCostMove)}`}</div>
     ${!s.resolved&&bypassWarning()?`<p class="quest-clue">${esc(bypassWarning())}</p>`:''}
     <div class="row end">${s.resolved?(s.success?'<button class="btn primary" data-act="flee-continue">继续前进</button>':'<button class="btn danger" data-act="flee-fight">被迫迎战</button>'):
       `<button class="btn" data-act="flee-fight">直接迎战</button>
@@ -114,7 +114,6 @@ export function resultContent(outcome:'success'|'dead',s:ResultReport,cause?:Dea
     <div class="result-head">${artImg(ok?'props/bag':'cast/girl')}<div><small>第 ${G.save.runs} 次出发 · 走过 ${G.run.step} 步</small>
       <h1>${ok?(s.summit?'闯关归来':'撤离成功'):cause==='starve'?'灵力燃尽':'此行折返'}</h1><p>${why}</p></div></div>
     ${storyResult()}
-    ${G.run.newTechniques?.length?`<p class="gain">已领悟　${esc(G.run.newTechniques.map(id=>TECHNIQUE_MAP[id].name).join('、'))} · 回家可装配</p>`:''}
     <div class="receipt">
       <div><small>${ok?'保留穿戴':'穿戴损失'}</small><strong>${s.wornIds.length} 件</strong></div>
       <div><small>${ok?'随身行囊':'行囊损失'}</small><strong>${(ok?s.brought:s.lost)-s.wornIds.length} 件</strong></div>

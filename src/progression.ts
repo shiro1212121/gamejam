@@ -1,34 +1,20 @@
-import { BAG, BASE, DICE_COLOR_MAP, ITEM_MAP, STYLES, STYLE_MAP, UPGRADE_DEFS, activeMap, levelGain } from './config';
-import { G, activeTechniques, defOf, equippedInstances, startingHp, startingMana } from './state';
-import type { ItemDef, StyleDef, StyleRank } from './types';
+import { foundGold } from './spirits';
+import { BASE, DUEL, ITEM_MAP, STYLES, STYLE_MAP, UPGRADE_DEFS, activeMap, levelGain } from './config';
+import { G, defOf, equippedInstances } from './state';
+import type { ItemDef, SaveData, StyleDef, StyleRank, UpgradeKey } from './types';
 
 export const gradeName = (grade:number) => ['','一阶','二阶','三阶','四阶'][grade] || '';
 export function styleName(d:ItemDef) {
   const s = STYLE_MAP[d.styleId];
-  return s ? (DICE_COLOR_MAP[s.colorId]?.name || '') + '·' + s.name : '';
+  return s?.name||'';
 }
 export const worn = () => equippedInstances().map(defOf).filter(Boolean);
-/** 一件即可发动。关联心法加档，独立的心法触发仍按骰面条件判断。 */
-export function styleLimit(def:StyleDef, pieces:number, trained:boolean) {
-  if (pieces<=0) return 0;
-  const extra=trained ? (def.trainingSteps ?? 4) : 0;
-  return def.caps[Math.min(4,pieces-1+extra)];
-}
-export const trainedLimits=(s:StyleDef)=>[1,2,3,4].map(n=>styleLimit(s,n,true)).join(' / ');
-
-export function styleRanks(gear:ItemDef[] = worn(), techniques=activeTechniques()):StyleRank[] {
-  const out:StyleRank[] = [];
-  for (const def of STYLES) {
-    const pieces = gear.filter(item => item.styleId === def.id);
-    if (!pieces.length) continue;
-    const trained = techniques.some(t=>t.id===def.techniqueId);
-    out.push({
-      def, pieces:pieces.length, trained,
-      grade:Math.max(...pieces.map(it=>it.grade || 1)),
-      limit:styleLimit(def,pieces.length,trained),
-    });
-  }
-  return out;
+/** 穿戴件数只用于归类，不发放套装加成。具体技能由每个槽位独立读取。 */
+export function styleRanks(gear:ItemDef[]=worn()):StyleRank[]{
+  return STYLES.flatMap(def=>{
+    const pieces=gear.filter(d=>d.styleId===def.id);
+    return pieces.length?[{def,pieces:pieces.length,grade:Math.max(...pieces.map(d=>d.grade||1)),trained:false,limit:0}]:[];
+  });
 }
 export function resourcesIn(ids:string[]):Record<string,number> {
   const stock:Record<string,number> = {};
@@ -45,13 +31,11 @@ export function stockSummary(stock:Record<string,number> = {}) {
   return Object.entries(stock).filter(([,n])=>n>0).map(([k,n])=>`${supplyName(+k)} ×${n}`).join('、');
 }
 
-type UpgradeKey=keyof typeof G.save.upgrades;
-
 export function combatRetries(lv=G.save.upgrades.rare) {
-  return BASE.combatRerolls+Math.min(2,lv);
+  return Math.min(DUEL.rerollCap,BASE.combatRerolls+Math.min(2,lv));
 }
 
-/** 总伤害只结算一次，空面、心法独立伤害和爆发不触发。 */
+/** 总伤害只结算一次，空面、灼烧、封印和蓄能爆发不触发。 */
 export function trainingBonus(weight:number,lv=G.save.upgrades.rare) {
   return {lv,atk:lv>=3&&weight>0?1:0};
 }
@@ -67,59 +51,77 @@ export function recoveryOnClaim(){
   return Math.min(victoryRecovery(),Math.max(0,G.run.maxHp-G.run.hp));
 }
 
-export function upgradeEffect(key:UpgradeKey,lv:number) {
-  switch(key){
-    case 'bag': return '基础行囊 '+BAG.cols+' × '+(BAG.rows+lv);
-    case 'health': return '出发气血 '+startingHp(lv);
-    case 'recovery': return '斗法获胜后恢复 '+victoryRecovery(lv)+' 点气血，不超过上限';
-    case 'rare': return trainingLabel(lv);
-    case 'technique': return (lv===1?'开启家园经卷架，':'')+'可装配 '+(BASE.techniqueSlots+lv)+' 门心法';
-    case 'cooking': return '开启家园小灶，用修行材料制作食物';
-    case 'search': return '每趟可整组重骰 '+lv+' 次，每次搜集限一次';
-    case 'mana': return '满灵出发 · 灵力上限 '+startingMana(lv);
-  }
+/** 第一次获得金装解锁修行方向。旧档保留已经开启的槽位。 */
+export function practiceLevels() {
+  const lv=G.save.upgrades;
+  return foundGold(G.save) ? lv : {...lv,technique:0};
 }
 
+export function practicePaths() {
+  return UPGRADE_DEFS.filter(u=>u.key!=='technique'||foundGold(G.save));
+}
+
+type Budget = Pick<SaveData,'upgrades'|'stock'|'materials'>;
+
 /** 按尚未购买的各级配方求和，修行花掉的材料不会再被预留一次。 */
-export function remainingStockNeed(grade:number) {
+export function remainingStockNeed(grade:number,levels=G.save.upgrades) {
   if(!activeMap().useStock)return 0;
-  return UPGRADE_DEFS.reduce((total,u)=>total+u.needs.slice(G.save.upgrades[u.key]).flat()
+  return UPGRADE_DEFS.reduce((total,u)=>total+u.needs.slice(levels[u.key]).flat()
     .reduce((n,it)=>n+(it.grade===grade?it.count:0),0),0);
 }
 
-export function cookingThreshold() {
-  const held=G.save.stock[1]||0,reserve=remainingStockNeed(1);
+export function cookingThreshold(budget:Budget=G.save) {
+  const held=budget.stock[1]||0,reserve=remainingStockNeed(1,budget.upgrades);
   const surplus=activeMap().useStock?BASE.cookingSurplus:0;
   return {held,reserve,surplus,short:Math.max(0,reserve+surplus-held)};
 }
 
-/** 同阶库存才能支付，灵钱和所有用料校验通过后一起扣。 */
-export function upgradeQuote(key:UpgradeKey) {
+/** lv 是购买前的等级。远期预览和练后余量都只报价，不改存档。 */
+export function upgradeQuote(key:UpgradeKey,budget:Budget=G.save,lv=budget.upgrades[key]||0) {
   const u=UPGRADE_DEFS.find(x=>x.key===key);
   if (!u) return null;
-  const lv=G.save.upgrades[key]||0, cost=u.cost(lv);
-  const need=activeMap().useStock ? u.needs[lv]||[] : [];
+  const cost=u.cost(lv), need=activeMap().useStock ? u.needs[lv]||[] : [];
   const payment:Record<string,number>={};
-  const missing:string[]=[];
+  const missing:{grade:number,count:number}[]=[];
+  if(budget.materials<cost)missing.push({grade:0,count:cost-budget.materials});
   for(const {grade,count} of need){
     payment[grade]=count;
-    const short=count-(G.save.stock[grade]||0);
-    if(short>0)missing.push(supplyName(grade)+' ×'+short);
+    const short=count-(budget.stock[grade]||0);
+    if(short>0)missing.push({grade,count:short});
   }
-  if(G.save.materials<cost)missing.unshift((cost-G.save.materials)+' 灵钱');
   const needsSoy=key==='cooking'&&activeMap().mainStory&&!G.save.story.done.includes('soy');
-  const short=key==='cooking'?cookingThreshold().short:0;
-  const why=lv>=u.max?'已满级':key==='technique'&&!G.save.unlockedTechniques.length?'尚未领悟心法':
-    needsSoy?'先带回酱油':short?'还差 '+short+' 桃丝':missing.length?'还差 '+missing.join('、'):'';
-  return {lv,cost,need,payment,why};
+  const reserve=key==='cooking'?cookingThreshold(budget):null;
+  const why=lv>=u.max?'已满级':key==='technique'&&!foundGold(G.save)?'先获得一件金色装备':
+    needsSoy?'先带回酱油':reserve?.short?'还差 '+reserve.short+' 桃丝':
+    missing.length?'还差 '+missing.map(m=>m.grade?supplyName(m.grade)+' ×'+m.count:m.count+' 灵钱').join('、'):'';
+  return {lv,cost,need,payment,why,missing,needsSoy,reserve};
 }
 
-export function payUpgrade(key:UpgradeKey) {
+function applyUpgrade(budget:Budget,key:UpgradeKey,q:ReturnType<typeof upgradeQuote>){
+  budget.materials-=q.cost;
+  for(const [grade,n] of Object.entries(q.payment)) budget.stock[grade]-=n;
+  budget.upgrades[key]=q.lv+1;
+}
+
+/** 只提示本来能练、这笔花销之后会缺料的功课，优先显示缺料种类多和品阶高的。 */
+export function upgradeConflict(key:UpgradeKey) {
+  const q=upgradeQuote(key);
+  if(!q||q.why)return;
+  const {materials,stock,upgrades}=G.save;
+  const after={materials,stock:{...stock},upgrades:{...upgrades}};
+  applyUpgrade(after,key,q);
+  return practicePaths().filter(u=>u.key!==key&&!upgradeQuote(u.key).why).map(u=>{
+    const other=upgradeQuote(u.key,after);
+    const score=other.missing.reduce((n,m)=>n+200+m.grade*10+m.count,0)+(other.reserve?.short||0);
+    return {u,other,score};
+  }).filter(c=>c.score).sort((a,b)=>b.score-a.score)[0];
+}
+
+/** 只接受当前可练的下一重，灵钱和同阶库存校验通过后一起扣。 */
+export function payUpgrade(key:UpgradeKey,rank?:number) {
   if(G.run.active)return false;
   const q=upgradeQuote(key);
-  if (!q || q.why) return false;
-  G.save.materials-=q.cost;
-  for(const [grade,n] of Object.entries(q.payment)) G.save.stock[grade]-=n;
-  G.save.upgrades[key]=q.lv+1;
+  if(!q || q.why || (rank!==undefined&&rank!==q.lv+1))return false;
+  applyUpgrade(G.save,key,q);
   return true;
 }

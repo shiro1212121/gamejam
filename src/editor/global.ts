@@ -10,8 +10,8 @@ import { assetSelectHtml, assetPreviewHtml } from './assets';
 const BALANCE_LABEL: Record<string, string> = {
   combatRerolls: '每场斗法重投次数',
   cookingSurplus: '备餐解锁 · 预留修行后富余桃丝',
-  techniqueStartRing: '怪物心法起始圈层（桃溪 0、云桥 1、灵台 2）',
-  techniqueSlots: '首门心法解锁后的额外槽位',
+  techniqueStartRing: '怪物招式起始圈层（桃溪 0、云桥 1、灵台 2）',
+  techniqueSlots: '开启器灵后额外赠送的槽位',
   qualityManaSave: '无战斗骰装备每品省灵力（%）',
   maxHp: '最大生命', manaMax: '初始灵力', manaCostMove: '移动耗灵力', manaCostSearch: '搜集耗灵力',
   manaCostCombat: '战斗耗灵力', manaCostFlee: '撤退耗灵力', manaStarveDamage: '燃尽掉血',
@@ -29,7 +29,7 @@ const LAYOUT_LABEL: Record<string, string> = {
 
 function kvCard(title: string, prefix: string, obj: any, labels: Record<string, string>): string {
   return `<div class="ed-card"><h3>${title}</h3><div class="ed-kv">${Object.keys(obj || {})
-    .filter(k => typeof obj[k] === 'number')
+    .filter(k => typeof obj[k] === 'number'&&k!=='qualityManaSave')
     .map(k => `<label class="ed-f"><span>${esc(labels[k] || k)}</span>${inputHtml(`${prefix}.${k}`, obj[k], 'number')}</label>`).join('')}</div></div>`;
 }
 
@@ -68,7 +68,7 @@ export function renderGlobal(): string {
     const field=(key:string,n:number)=>inputHtml(base+key,n,'number','min="0" style="width:58px"');
     return `<tr data-global-id="${esc(u.key)}"><td>${esc(u.key)}</td>
       <td>${inputHtml(base+'name',u.name,'text')}</td><td class="wide">${inputHtml(base+'desc',u.desc,'text')}</td>
-      <td>${u.costs.map((n,k)=>u.key==='technique'&&!k?'<div class="ed-pool-row">第 1 级　初次领悟自动开启</div>':`<div class="ed-pool-row">第 ${k+1} 级　${field('costs.'+k,n)} 灵钱
+      <td>${u.costs.map((n,k)=>u.key==='technique'&&!k?'<div class="ed-pool-row">第 1 级　获得金装后免费开启</div>':`<div class="ed-pool-row">第 ${k+1} 级　${field('costs.'+k,n)} 灵钱
         ${u.gains?' 增量 '+field('gains.'+k,u.gains[k]):''}
         ${u.needs[k].map((need,j)=>`　${field('needs.'+k+'.'+j+'.grade',need.grade)}阶 × ${field('needs.'+k+'.'+j+'.count',need.count)}`).join('')}
         <button class="ed-btn" data-ed-act="stock-cost" data-i="${i}" data-k="${k}" title="追加用料">＋</button>
@@ -117,15 +117,15 @@ export function renderGlobal(): string {
       <div class="ed-hint" style="margin-top:6px">道具 id，逗号分隔。初次进入房间时发给玩家。</div></div>
     <div class="ed-card"><h3>宝箱 · 命中搜集面数与品质</h3>
       <div class="ed-row">${defaultQuality.map((fallback,i)=>`<label class="ed-f"><span>${i} 面</span>${selectHtml('global.balance.chestQualityByHits.'+i,
-        c.balance.chestQualityByHits?.[i]??fallback,lootLights.map((_,n)=>String(n+1)),'number',
+        c.balance.chestQualityByHits?.[i]??fallback,['1','3','5'],'number',
         Object.fromEntries(lootLights.map((v,n)=>[n+1,v.name+'品'])))}</label>`).join('')}</div>
-      <div class="ed-hint">低、中、高级箱分别投 3、5、7 颗骰子。默认一次。翻找、装备和心法增加每趟重骰次数。搜集只能整组重骰一次。物品原款由当地候选库和圈层上限决定。每升一品多一个战斗图标，没有可强化的战斗骰时改为省灵力。</div>
+      <div class="ed-hint">头冠和器灵决定搜集骰数，未戴头冠时使用一颗基础骰。箱型使用当地掉落池，超过表尾按末档发奖。红装由练功桩挑战独占。</div>
     </div>
     <div class="ed-card"><h3>圈层</h3><div class="ed-table-wrap"><table class="ed-table">
       <thead><tr><th>序</th><th>名称</th><th>倍率</th><th>宝箱最高品阶</th><th>Boss 名</th><th>底色</th><th>辉光</th></tr></thead>
       <tbody>${rings}</tbody></table></div></div>
     <div class="ed-card"><h3>基础骰面（每类 6 面）</h3>${dice}
-      <div class="ed-hint" style="margin-top:6px">空面显示为空；配置到面上的图标即生效。颜色从「颜色预设」里选，心法按颜色统计时也会算上基础骰。</div></div>
+      <div class="ed-hint" style="margin-top:6px">空面显示为空；配置到面上的图标即生效。装备骰的品质色与各阶六面在「斗法与器灵」页设置。</div></div>
     <div class="ed-card"><h3>局外升级项</h3><div class="ed-table-wrap"><table class="ed-table">
       <thead><tr><th>key</th><th>名称</th><th>描述</th><th>逐级价格与指定用料　1 桃丝 · 2 云絮 · 3 月片 · 4 桃核舍利</th></tr></thead>
       <tbody>${upg}</tbody></table></div></div>

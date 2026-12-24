@@ -99,7 +99,8 @@ export const unopened=(tile:BoardTile)=>tile.chest&&!tile.chest.opened?tile.ches
 /** 最终确认后才查库。品质改变当地原款的附加效果，永远不用于选择更高地区。 */
 export function openTileChest(tile:BoardTile,level:number):BoardLootItem[]{
   const chest=unopened(tile);
-  if(!chest)return [];
+  // 彩蛋红装不属于任何宝箱。非法品质不吞掉当次开箱机会。
+  if(!chest||![1,3,5].includes(level))return [];
   chest.opened=true;
   const out:BoardLootItem[]=[],spent=new Set<string>();
   for(const r of chest.draws){

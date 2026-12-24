@@ -89,14 +89,14 @@
   box-shadow:inset 0 0 0 3px #fff4bd,inset 0 -7px 0 #ef983b,0 5px 0 var(--shadow),0 9px 14px #6d3b2033
 }
 #map-actions .map-button:enabled:active{transform:translateY(3px);box-shadow:inset 0 0 0 3px #ffe4a0,0 2px 0 var(--shadow)}
-#map-actions .map-button img{width:2em;height:2em}
+#map-actions .map-button>.settled{--die:1.7em;pointer-events:none}
 #map-actions .map-button>span{text-align:center}
 #map-actions .map-button b{line-height:1.12;font-weight:900;letter-spacing:.06em}
 #map-actions .map-button small{font-size:max(.47em,13px);margin-top:2px;color:#593719;font-weight:750}
 .retry-count{white-space:nowrap}
 .retry-count::before{content:" · "}
 #btn-search:has(.retry-count) small{font-size:clamp(12px,calc(var(--move-height)*.45),15px)}
-#btn-search:has(.retry-count):has(.hazard) img{display:none}
+#btn-search:has(.retry-count):has(.hazard)>.settled{display:none}
 #map-actions .map-button:has(.hazard){gap:.2em}
 #map-actions .map-button .hazard{--red:#8b2230;font-size:min(1em,15px);white-space:nowrap}
 #map-actions .map-button kbd{vertical-align:middle;font-size:.44em;letter-spacing:0;border:1.5px solid;border-bottom-width:3px;border-radius:7px;padding:.12em .34em;background:#ffefb0}
@@ -179,11 +179,11 @@
  #btn-focus{top:24%}
 }
 @media(max-width:385px){
- #map-actions .map-button:has(.hazard) img{display:none}
+ #map-actions .map-button:has(.hazard)>.settled{display:none}
  #map-actions .map-button .hazard{font-size:13px}
 }
 @media(max-width:415px),(max-height:520px) and (min-width:480px){
- #btn-search:has(.retry-count) img{display:none}
+ #map-actions #btn-search:has(.retry-count)>.settled{--die:1.2em}
  #map-actions #btn-search:has(.retry-count) small{font-size:12px}
  #btn-search:has(.hazard) .retry-count{
    position:absolute;top:10%;right:10px;line-height:1.15;color:var(--jade);font-size:11px
@@ -256,7 +256,7 @@
  #map-actions .map-button{padding:0 5px;gap:.16em}
  .mp-meter{min-width:85%}
  #btn-action-switch{font-size:14px;min-height:36px;padding-inline:.75em}
- #map-actions .map-button kbd,#map-actions .map-button:has(.hazard) img{display:none}
+ #map-actions .map-button kbd,#map-actions .map-button:has(.hazard)>.settled{display:none}
  #map-actions .map-button .hazard{font-size:clamp(11px,1.9vw,14px)}
  #btn-bag{grid-area:3 / 1;align-self:end;margin:0 0 var(--gap);font-size:16px}
  #hud:has(#btn-action-switch:not([hidden])) #btn-bag{margin-bottom:calc(var(--gap) + 36px + var(--meter-gap))}

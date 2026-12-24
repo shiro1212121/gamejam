@@ -24,14 +24,14 @@ try {
     run.hp=run.maxHp;
     return startCombat({refId:id,kind:'gate',ring:ENEMY_MAP[id].ring});
   }
-  // 先检查实际掷出的骰子，再指定面。排期、重投、蚀伤和击杀全部由战斗逻辑处理。
+  // 先检查实际掷出的骰子，再指定面。排期、重投、灼烧和击杀全部由战斗逻辑处理。
   function checkPool(s,ids){
     prepareCombatRoll(s);
     assert.deepEqual(s.pending.foe.map(x=>x.die.id),ids);
     assert.deepEqual(foePool(s).map(d=>d.id),ids);
   }
   function fixedTurn(s,attack=0,incoming=0){
-    const hits=n=>Array.from({length:n},()=>({face:{icon:'attack'}}));
+    const hits=n=>Array.from({length:n},()=>({face:{icon:'attack'},die:s.dice[0]}));
     s.pending={hero:hits(attack),foe:hits(incoming),rerolls:0,changed:[]};
     return rollTurn(s);
   }
@@ -45,12 +45,12 @@ try {
       if(id===crane)assert.match(hint,special?/本轮双翅 · 下轮收翅/:/收翅验票 · 下轮补票双翅/);
       if(id===lion&&turn===1)assert.match(hint,/下轮狮子拍门 · 留一次重投补盾/);
       if(id===lion&&turn===2){
-        const threat={power:11,enemyShield:1,playerShield:2,incoming:4};
-        assert.match(signatureHint(s,{...threat,power:12}),/石狮不会还手/);
-        assert.match(signatureHint(s,{...threat,poison:1}),/石狮不会还手/);
+        const threat={power:s.enemyHp,enemyShield:1,playerShield:2,incoming:4};
+        assert.match(signatureHint(s,{...threat,power:s.enemyHp+1}),/石狮不会还手/);
+        assert.doesNotMatch(signatureHint(s,threat),/石狮不会还手/);
         const {hp,mana}=run;
         run.hp=1;run.mana=0;
-        assert.doesNotMatch(signatureHint(s,{...threat,power:12}),/可击倒/);
+        assert.doesNotMatch(signatureHint(s,{...threat,power:s.enemyHp+1}),/可击倒/);
         Object.assign(run,{hp,mana});
         assert.equal(signatureHint({...s,rerollsLeft:0},threat),'狮子拍门 · 本轮可挡 2');
       }
@@ -63,7 +63,7 @@ try {
   assert.deepEqual(tigerDef.signature.halfHp.diceIds,waitDice);
   console.log('三关基础节拍、实际换池、石狮教学、仙鹤攻守提示通过');
 
-  // 第四轮打到 17，第五轮仅靠蚀伤越线。原定第六轮的强招必须取消。
+  // 第四轮打到 17，第五轮仅靠灼烧越线。原定第六轮的强招必须取消。
   const s=start(tiger);
   assert.equal(signatureRange(s),'0–15');
   for(let turn=1;turn<=4;turn++){
@@ -74,10 +74,14 @@ try {
   assert.equal(s.warningTurn,undefined);
   assert.equal(signatureTurn(s),6);
   prepareCombatRoll(s);
-  s.poison=1;
-  assert.match(signatureHint(s,{...previewCombatRoll(s),power:0}),/下轮改为伏身/);
+  s.fires=[1];
+  s.pending.hero=[];
+  s.pending.foe=[{...s.pending.foe[0],face:{icon:'attack'}}];
+  const preview=previewCombatRoll(s);
+  assert.equal(preview.fire.burn,1);
+  assert.match(signatureHint(s,preview),/下轮改为伏身/);
   assert.equal(signatureTurn(s),6,'预览不能提前改写排期');
-  assert.equal(fixedTurn(s).venom.hpAfter,16);
+  assert.equal(rollTurn(s).hits[0].impact.hpAfter,16);
   assert.equal(s.turn,6);
   assert.ok(isWarningTurn(s));
   assert.equal(signatureTurn(s),7);
@@ -108,7 +112,7 @@ try {
   }
   assert.deepEqual(ENEMY_MAP[tiger],tigerDef);
   assert.equal(signatureTurn(start(tiger)),3);
-  console.log('白虎蚀伤越线、取消旧强招、伏身反击、预览重投、提前结束与重开通过');
+  console.log('白虎灼烧越线、取消旧强招、伏身反击、预览重投、提前结束与重开通过');
 
   const errors=c=>validateConfig(c).filter(x=>x.level==='error');
   const cfg=defaultConfig();

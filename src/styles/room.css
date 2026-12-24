@@ -64,7 +64,12 @@
 }
 .spot-travel svg{color:var(--gold);order:1}
 .spot-practice{z-index:4}
-.spot-practice .spot-tag{left:49%}
+.spot-practice .spot-tag{left:49%;z-index:1}
+/* 三套房间底图都画有素桩。按底图锚定覆盖层，只扩展实际画到的剑和冠的命中范围。 */
+.room-figure{position:absolute;display:block;pointer-events:none;translate:-50% -50%}
+.room-figure svg{width:100%;height:100%;overflow:visible}
+.room-figure svg :is(path,circle,ellipse,rect){pointer-events:visiblePainted}
+.room-figure svg>ellipse:first-of-type{visibility:hidden;pointer-events:none}
 .room-spot:is(:hover,:focus-visible) .spot-tag{
   outline:3px solid var(--gold);transform:translateY(-2px) scale(1.05)
 }
@@ -85,6 +90,7 @@
   .spot-desk .spot-tag{left:43%;top:10%}
   .spot-gear{left:8%;top:63.5%;width:17.5%;height:24.5%}
   .spot-practice{left:72%;top:61%;width:18%;height:31%}
+  .room-figure{left:48.5%;top:31.4%;width:133%;height:161.45%}
   /* 草人头部伸到桌前，保留两侧抽屉的点击范围。 */
   .spot-practice:after{content:'';position:absolute;bottom:100%;left:30%;width:43%;height:23%}
   :is(.spot-practice,.spot-gear) .spot-tag{translate:0 -50%}
@@ -104,6 +110,8 @@
   .spot-desk .spot-tag{left:43%}
   .spot-gear{left:5%;top:55%;width:24%;height:25%}
   .spot-practice{left:69%;top:49%;width:25%;height:34%}
+  .room-figure{width:116%;height:102%;left:48.5%;top:48%}
+  .spot-practice:has(.room-figure) .spot-tag{top:-7%;left:42%}
 }
 @media(aspect-ratio < 4/5){
   .room-world{width:clamp(100vw,56.25vh,102vw);height:clamp(100vh,177.7vw,115vh)}
@@ -116,6 +124,7 @@
   .spot-desk .spot-tag{left:45%}
   .spot-gear{left:5%;top:62.5%;width:31%;height:18%}
   .spot-practice{left:64%;top:58%;width:31%;height:26%}
+  .room-figure{width:121%;height:94%;left:50.2%;top:54%}
 }
 @media(max-width:560px),(max-height:480px){
   .home-bar{font-size:13px;gap:6px;left:3vw;right:3vw}
@@ -146,25 +155,23 @@
 @media(aspect-ratio > 5/4){
   .room-world:has(.spot-meals) .spot-gear .spot-tag{top:0;left:50%;translate:-50% -95%}
   .room-world:has(.spot-meals) .spot-gear .spot-tag:after{top:calc(100% + .23em);left:50%;right:auto;translate:-50% 0}
-  .room-world:has(.spot-build) .spot-practice .spot-tag{top:8%;left:auto;right:-30%}
-  .room-world:has(.spot-build) .spot-practice .spot-tag:after{left:auto;right:calc(100% + .3em)}
+  .spot-build{left:63.5%;width:12%;height:22%}
+  .room-world:has(.spot-build) .spot-practice .spot-tag{top:-3%;right:calc(112% + .48em)}
   .home:has(.room-furniture) .room-mission{min-width:0;max-width:18.8vw;white-space:normal}
 }
 @media(aspect-ratio > 5/4) and (max-width:1050px){
   .home:has(.room-furniture) .room-mission{gap:.28em;padding:.42em .5em;font-size:12px}
   .home:has(.room-furniture) .room-mission :is(small,.story-prop){display:none}
-  .room-world:has(.spot-build) .spot-practice .spot-tag{top:9%;right:-38%}
 }
 @media(aspect-ratio > 5/4) and (max-width:680px){
-  .room-world:has(.spot-build) .spot-practice .spot-tag{top:64%;left:50%;right:auto;translate:-50% 0}
-  .room-world:has(.spot-build) .spot-practice .spot-tag:after{top:auto;bottom:calc(100% + .24em);left:50%;right:auto;translate:-50% 0}
+  .room-world:has(.spot-build) .spot-practice .spot-tag{top:-12%}
   .home:has(.room-furniture) .room-mission{padding:.3em .32em;font-size:11px}
   .home:has(.room-furniture) .room-mission i{display:none}
 }
 @media(min-aspect-ratio:4/5) and (max-aspect-ratio:5/4){
   .spot-meals,.spot-build{height:16%;width:17.5%;bottom:calc((100% - 100vh)/2 + max(12.4vh,52px))}
   .spot-meals{left:34%}
-  .spot-build{left:66%}
+  .spot-build{left:60%;width:15.75%}
 }
 @media(min-aspect-ratio:4/5) and (max-aspect-ratio:5/4) and (max-height:690px){
   .home:has(.room-furniture) .room-mission{bottom:2vh;font-size:12px;padding:.34em .66em;min-width:0}
@@ -177,6 +184,8 @@
   .spot-meals,.spot-build{width:24%;height:12%;bottom:1.7%}
   .spot-meals{left:31%}
   .spot-build{left:69%}
+  .spot-practice:has(.room-figure) .spot-tag{translate:-50% -68%}
+  :is(.spot-build,.spot-meals) .spot-tag{translate:-50% -76%}
   .home:has(.room-furniture) .room-mission{top:calc(3vh + 42px);bottom:auto}
   .home:has(.room-furniture) .spot-travel{top:22%;height:12%}
 }
@@ -187,6 +196,7 @@
   .spot-meals,.spot-build{height:11%;bottom:1.1%}
   .spot-meals{left:33%}
   .spot-build{left:67%}
+  .spot-practice:has(.room-figure) .spot-tag{translate:-50% -48%}
 }
 @media(prefers-reduced-motion:reduce){
   .room-hero img{animation:none}
@@ -221,20 +231,6 @@
 .camp-gear footer [data-val="styles"]{margin-right:auto}
 .camp-panel .prep-links button{min-width:0;white-space:normal}
 .camp-panel .storage-note{margin-bottom:.7em;color:var(--muted)}
-.camp-practice .upgrade{padding:.72em 0}
-.camp-practice .upgrade .btn{white-space:normal;max-width:13em;line-height:1.35}
-.camp-practice .upgrade p:not(.bill){text-wrap:balance}
-.camp-practice .upgrade .btn small{white-space:nowrap}
-.camp-practice .upgrade .bill span{display:inline-block}
-.camp-practice .supplies{grid-template-columns:repeat(4,minmax(0,1fr))}
-.camp-practice .supplies small{font-size:.81em}
-.camp-practice .upgrades{margin-top:.68em}
-.camp-practice footer .text-btn:first-child{margin-right:auto}
-@media(min-width:740px){
-  .camp-practice{width:min(870px,100%)}
-  .camp-practice .upgrades{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.8em}
-  .camp-practice .upgrade .btn{min-width:7.3em;max-width:9.6em;flex:none}
-}
 .camp-travel .prep-links :is(.piece,.emblem,.art-icon){width:1.85em;height:1.85em}
 .meals h3{font:900 1.32em/1.25 var(--display);color:var(--jade)}
 .meals>h3{margin-top:1em}
@@ -260,7 +256,6 @@
 .meal-count input:invalid:not(:disabled){border-color:var(--red)}
 .meals .meal-reserve{background:var(--sand);color:#804020;padding:.58em .84em;border-radius:.7em}
 @media(max-width:640px){
-  .camp-practice .supplies{grid-template-columns:1fr 1fr}
   .meal-row{grid-template-columns:minmax(0,1fr) auto;gap:.42em}
   .meal-stock{text-align:right}
   .meal-count{grid-column:1/-1}
@@ -272,16 +267,12 @@
   .camp-panel{padding:18px 16px;max-height:93dvh}
   .camp-title{gap:.31em;padding:0 .21em .53em}
   .camp-title h1{font-size:clamp(18px,5.7vw,24px)}
-  .camp-title .currency{font-size:12px;padding-inline:.35em .55em}
   .camp-scroll{padding-top:.66em}
   .camp-panel footer{margin-top:.28em;padding-top:.54em}
   .ring-tabs,.prep-links{gap:.37em}
   .ring-tab{white-space:normal;word-break:keep-all;line-height:1.25;padding:.35em}
   .prep-links button{padding:.47em .54em;gap:.26em;line-height:1.42}
   .prep-links img{width:1.7em;height:1.7em}
-  .upgrade{gap:.45em;flex-wrap:wrap}
-  .upgrade>div{flex:1 1 145px}
-  .upgrade .btn{margin-left:auto}
 }
 @media(max-width:355px){
   .spot-tag svg{display:none}

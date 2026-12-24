@@ -48,7 +48,7 @@
 @media(max-width:540px) and (min-height:501px){
   .roll-planning{flex-direction:column}
   .roll-hint{max-width:94vw}
-  .roll-hint>span,.roll-hint>small{white-space:normal;overflow-wrap:anywhere}
+  .roll-hint>span,.roll-hint>small{white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
   .roll-hint>small{font-size:11px;line-height:1.35}
   .roll-hint>span+small{margin-top:2px}
   .battle[data-phase=choose] .duel-actions{bottom:max(9.4%,calc(76px + env(safe-area-inset-bottom)))}
@@ -63,3 +63,5 @@
   .battle[data-phase=choose] .enemy-move{font-size:10px;padding:2px 6px;top:calc(100% + 3px)}
   .battle-log section{max-height:65vh}
 }
+
+.sum-term{display:inline-block;white-space:nowrap}

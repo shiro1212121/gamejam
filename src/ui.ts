@@ -16,6 +16,8 @@ import { soundIcon, roomContent } from './ui/room';
 import { $, esc } from './ui/shared';
 import { initBag, inspect, showKeys, closeInspect, bagIsOpen, bagContent, cancelDrag, hideTip, suppressClick } from './ui/bag';
 import { baseContent, campPage, campSection, parentCampPage, setSelectedRing } from './ui/camp';
+import { offerDialog } from './ui/buildAdvice';
+import { bindPractice } from './ui/practice';
 import { playOpening } from './ui/opening';
 import { renderHUD, renderDice, renderTileCard, toggleMapAction } from './ui/hud';
 import { moveGuide, searchGuide, gearGuide } from './ui/fieldGuide';
@@ -38,7 +40,7 @@ export { battlePlaying, skipBattle } from './ui/battle';
 export interface UIActions {
   onSelectRing(ring: number): void;
   onStartRun(ring: number, fromOpening?: boolean): void;
-  onUpgrade(key: UpgradeKey): void;
+  onUpgrade(key: UpgradeKey, rank:number): boolean;
   onStyleSelect(id:string):void;
   onRevisit(id:string):void;
   onStashClick(uid: string,confirmed?:boolean): void;
@@ -54,6 +56,8 @@ export interface UIActions {
   /** 拖拽落点：装备槽 / 背包网格 / 地面 */
   onDropItem(uid: string, target: EquipSlot | 'bag' | 'ground',spot?:{x:number;y:number}): void;
   onUnequip(slot: EquipSlot): void;
+  onChallenge():boolean;
+  onOffer(uid:string,source:string):void;
   onTechniqueClick(id: string): void;
   onCombatRoll(): void;
   onCombatReroll(indices:number[]): void;
@@ -203,7 +207,10 @@ function onClick(e:MouseEvent) {
     }
     case 'ring': A.onSelectRing(Number(val)); break;
     case 'start': laterLoot=[]; A.onStartRun(Number(val)); break;
-    case 'upgrade': A.onUpgrade(val as UpgradeKey); break;
+    case 'practice-select':
+      practice?.select(val as UpgradeKey,Number(el.dataset.rank),el.id==='pr-train');
+      break;
+    case 'upgrade': practice?.train(val as UpgradeKey,Number(el.dataset.rank)); break;
     case 'stash': closeInspect();A.onStashClick(val); break;
     case 'style': A.onStyleSelect(val); break;
     case 'style-stock':
@@ -220,6 +227,12 @@ function onClick(e:MouseEvent) {
     case 'home-remove': closeInspect();A.onHomeGear(val,'remove');break;
     case 'home-store': closeInspect();A.onHomeGear(val,'store');break;
     case 'unequip': A.onUnequip(val as EquipSlot); break;
+    case 'offer-open':offerDialog(val,el.dataset.source);break;
+    case 'offer-confirm':{
+      const dialog=el.closest('dialog');
+      if(dialog?.open){dialog.close();A.onOffer(val,el.dataset.source);}
+      break;
+    }
     case 'technique': A.onTechniqueClick(val); break;
     case 'combat-die': toggleCombatDie(el); break;
     case 'combat-reroll': A.onCombatReroll(combatSelection()); break;
@@ -273,9 +286,11 @@ function onClick(e:MouseEvent) {
   }
 }
 
+let practice:ReturnType<typeof bindPractice>|undefined;
 let releaseAtlas:(()=>void)|undefined;
 function content(id:string,html:string,resetScroll=false){
   releaseAtlas?.();releaseAtlas=undefined;
+  practice?.dispose();practice=undefined;
   const host=$('modal-root');
   const scroll='.camp-scroll, .sheet, .kit-scroll, .grid-scroll';
   if(resetScroll||host.dataset.page!==id&&['event','door','flee','bag','result','atlas'].includes(id)){
@@ -404,7 +419,11 @@ function syncRoomSound(){
 export function showBase(resetScroll=false){
   const host=$('modal-root');
   const wasPanel=!!host.querySelector('#camp');
+  const training=campSection()==='practice';
+  const spot=training&&!wasPanel?host.querySelector('.spot-practice'):null;
+  const origin=(spot?.querySelector('.room-figure')||spot)?.getBoundingClientRect();
   content('base',baseContent(),resetScroll);
+  if(training)practice=bindPractice(A.onUpgrade,origin,A.onChallenge);
   if(campSection()!=='room'){
     $('camp').focus({preventScroll:true});
   }else{
@@ -429,6 +448,7 @@ export function showDoorMessage(d:BoardDoor){panel('door',doorContent(d));}
 export function showEvent(ev:EventDef){play('story');panel('event',eventContent(ev),'event-sheet');}
 export function showFleeCheck(s:FleeCheckState,name:string){panel('flee',fleeContent(s,name));}
 export function showCombat(s:CombatState,play:BattlePlay='deal'){
+  practice?.dispose();practice=undefined;
   cancelDrag();
   if(!s.report)$('stage-toast').classList.remove('show');
   $('modal-root').dataset.page='battle';

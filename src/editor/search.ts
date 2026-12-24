@@ -20,7 +20,7 @@ export interface SearchHit {
 }
 
 const PAGES: Record<string, string> = Object.fromEntries(SECTIONS.map(s => [s.key, s.label]));
-PAGES.map = '地图'; PAGES.global = '全局';
+PAGES.map = '地图'; PAGES.global = '全局'; PAGES.duel='斗法与器灵';
 
 function rowTitle(row: any): string {
   return String(row.name || row.title || row.q || row.id || '');
@@ -51,8 +51,11 @@ export function buildIndex(c: GameConfig): SearchHit[] {
       for(const id of o.items||[])ref(id,e.title+' · '+o.label,'events',{rowId:e.id});
     }
   }
-  for(const s of c.styles||[])for(const id of [s.techniqueId,s.colorId,...s.bonusDice||[],...s.guardDice||[]])
-    ref(id,'流派 · '+s.name,'styles',{rowId:s.id});
+  for(const s of c.styles||[]){
+    ref(s.colorId,'流派 · '+s.name,'styles',{rowId:s.id});
+    def(s.id,s.name+' · 各阶技能与骰面','斗法与器灵','duel','武器、衣服、头冠、鞋子');
+  }
+  for(const id of c.duel?.dummy?.diceIds||[])ref(id,'练功桩战斗骰','duel',{rowId:'dummy'});
   for(const i of c.items||[])for(const id of [i.afterUnlock,i.styleId,i.exclusiveEventId])
     if(id)ref(id,'道具 · '+i.name,'items',{rowId:i.id});
   // ---- 地图 / 格子
@@ -91,7 +94,7 @@ export function buildIndex(c: GameConfig): SearchHit[] {
   for (const p of c.lootPools || []) for (const [i, e] of p.entries.entries())
     ref(e.itemId, `道具库 ${p.id} 第 ${i + 1} 组`, 'lootPools');
 
-  // ---- 骰子 / 颜色 / 心法 的引用
+  // ---- 骰子 / 颜色 / 怪物招式 的引用
   const colorRefs: { id: string; where: string; page: string }[] = [];
   for (const d of c.diceDefs || []) {
     for (const id of c.items.filter(x => (x.diceIds || []).includes(d.id || '')).map(x => x.id))
@@ -107,7 +110,7 @@ export function buildIndex(c: GameConfig): SearchHit[] {
   }
   for (const it of c.items || []) for (const id of it.diceIds || []) ref(id, `道具 ${it.id} 的 diceIds`, 'items');
   for (const e of c.enemies || []) {
-    if(e.techniqueId)ref(e.techniqueId,`敌人 ${e.name} 的携带心法`,'enemies',{rowId:e.id});
+    if(e.techniqueId)ref(e.techniqueId,`敌人 ${e.name} 的携带怪物招式`,'enemies',{rowId:e.id});
     for (const id of e.diceIds || []) ref(id, `敌人 ${e.id} 的 diceIds`, 'enemies');
     for (const id of e.signature?.diceIds || []) ref(id, `敌人 ${e.id} · ${e.signature.name} 的替换骰`, 'enemies');
     for (const id of e.signature?.halfHp?.diceIds || []) ref(id, `敌人 ${e.id} · 半血伏身骰`, 'enemies',{rowId:e.id});
@@ -131,9 +134,9 @@ export function buildIndex(c: GameConfig): SearchHit[] {
     for (const t of terms) if (t.kind === 'color' && t.color) colorRefs.push({ id: t.color, where: `${where} 的公式`, page: 'techniques' });
   };
   for (const t of c.techniques || []) {
-    walkCond(t.condition, `心法 ${t.id}`);
-    t.effects.forEach(e => walkTerms(e.terms, `心法 ${t.id}`));
-    def(t.id, `${t.name}（心法）`, '心法 · 定义', 'techniques', `条件 / 效果配置`);
+    walkCond(t.condition, `怪物招式 ${t.id}`);
+    t.effects.forEach(e => walkTerms(e.terms, `怪物招式 ${t.id}`));
+    def(t.id, `${t.name}（怪物招式）`, '怪物招式 · 定义', 'techniques', `条件 / 效果配置`);
   }
   for (const cr of colorRefs) ref(cr.id, cr.where, cr.page);
   for (const u of c.balance?.upgradeDefs || []) def(u.key, u.name, '升级项 · 定义', 'global', u.desc);
@@ -177,7 +180,7 @@ function invalidate(): void { cache = buildIndex(state.config); }
 const $ = (id: string) => document.getElementById(id)!;
 
 function resultsHtml(hits: SearchHit[], q: string): string {
-  if (!hits.length) return `<div class="ed-search-empty">没有匹配的 id。试试道具 / 骰子 / 格子 / 心法的 id 或中文名。</div>`;
+  if (!hits.length) return `<div class="ed-search-empty">没有匹配的 id。试试道具 / 骰子 / 格子 / 怪物招式的 id 或中文名。</div>`;
   return `<div class="ed-search-count">${q.trim() ? `「${esc(q.trim())}」 · ` : ''}共 ${hits.length} 条结果 · 定义与引用都列出</div>`
     + hits.map((h, i) => `<div class="ed-search-hit ${i === active ? 'on' : ''} ${h.kind === '定义' ? 'def' : 'ref'}" data-i="${i}">
         <span class="ed-sh-kind">${h.kind}</span>

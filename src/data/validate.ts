@@ -56,7 +56,7 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
   const colorIds = ids(c.diceColors, '颜色预设');
   const diceIds = ids(c.diceDefs, '骰子');
   const poolIds = ids(c.lootPools, '道具库');
-  ids(c.techniques, '心法');
+  ids(c.techniques, '怪物招式');
   ids(c.styles ?? [], '流派');
   ids(c.eventPools ?? [], '事件池');
   const ringCount = Array.isArray(c.rings) ? c.rings.length : 0;
@@ -116,15 +116,15 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
   if (Array.isArray(c.balance?.initialStash)) {
     for (const id of c.balance.initialStash) if (!itemIds.has(id)) err('数值', `初始装备引用了不存在的道具 ${id}`);
   }
-  if (!Number.isSafeInteger(c.balance?.techniqueSlots)||c.balance.techniqueSlots<0)err('数值','额外心法槽必须是非负整数');
+  if (!Number.isSafeInteger(c.balance?.techniqueSlots)||c.balance.techniqueSlots<0)err('数值','额外器灵槽必须是非负整数');
   if (!Number.isSafeInteger(c.balance?.cookingSurplus)||c.balance.cookingSurplus<1)err('数值','备餐要求的富余桃丝至少为 1 份');
-  if (!Number.isSafeInteger(c.balance?.techniqueStartRing)||c.balance.techniqueStartRing<0)err('数值','心法起始圈层必须是非负整数');
+  if (!Number.isSafeInteger(c.balance?.techniqueStartRing)||c.balance.techniqueStartRing<0)err('数值','怪物招式起始圈层必须是非负整数');
   const upgKeys = new Set<string>();
   for (const u of c.balance?.upgradeDefs || []) {
     if (!UPGRADE_KEYS.includes(u.key)) err('数值', `升级项 key 非法：${u.key}`);
     if (upgKeys.has(u.key)) err('数值', `升级项 key 重复：${u.key}`);
     upgKeys.add(u.key);
-    if(u.key==='technique'&&(u.costs?.[0]!==0||u.needs?.[0]?.length!==0))err('修行','首门心法自动开槽，第一级不能收费');
+    if(u.key==='technique'&&(u.costs?.[0]!==0||u.needs?.[0]?.length!==0))err('修行','获得金装后首槽免费，第一级不能收费');
     if (u.max!==(u.key==='cooking'?1:u.key==='search'?2:u.key==='recovery'?4:3) || !Array.isArray(u.costs) || u.costs.length!==u.max ||
         u.costs.some(n=>!Number.isSafeInteger(n)||n<0))err('数值',u.key+' 需要完整的逐级灵钱价格');
   }
@@ -141,46 +141,46 @@ export function validateConfig(c: GameConfig): ConfigIssue[] {
     }
   }
 
-  // ---- 心法：条件树 / 公式效果
+  // ---- 怪物招式：条件树 / 公式效果
   const checkCond = (id: string, n: TechniqueCondition | undefined, depth = 0): void => {
-    if (!n || depth > 8) { err('心法', `${id} 的条件缺失或嵌套过深`); return; }
+    if (!n || depth > 8) { err('怪物招式', `${id} 的条件缺失或嵌套过深`); return; }
     if (n.kind === 'always') return;
     if (n.kind === 'icon' || n.kind === 'color') {
-      if (!CMP.includes(n.cmp)) err('心法', `${id} 条件的比较符非法：${n.cmp}`);
-      if (!(n.n >= 0)) err('心法', `${id} 条件的数量必须 ≥0`);
+      if (!CMP.includes(n.cmp)) err('怪物招式', `${id} 条件的比较符非法：${n.cmp}`);
+      if (!(n.n >= 0)) err('怪物招式', `${id} 条件的数量必须 ≥0`);
       if (n.kind === 'icon' && n.icon !== 'blank' && !FACE_KINDS.includes(n.icon))
-        err('心法', `${id} 条件引用了非法图标 ${n.icon}`);
+        err('怪物招式', `${id} 条件引用了非法图标 ${n.icon}`);
       if (n.kind === 'color' && !colorIds.has(n.color))
-        err('心法', `${id} 条件引用了不存在的颜色预设 ${n.color}`);
+        err('怪物招式', `${id} 条件引用了不存在的颜色预设 ${n.color}`);
       return;
     }
     if (n.kind === 'and' || n.kind === 'or') {
-      if (!Array.isArray(n.children) || !n.children.length) { err('心法', `${id} 的 ${n.kind} 条件组没有子条件`); return; }
+      if (!Array.isArray(n.children) || !n.children.length) { err('怪物招式', `${id} 的 ${n.kind} 条件组没有子条件`); return; }
       for (const ch of n.children) checkCond(id, ch, depth + 1);
       return;
     }
     if (n.kind === 'not') { checkCond(id, n.child, depth + 1); return; }
-    err('心法', `${id} 的条件类型非法：${(n as any).kind}`);
+    err('怪物招式', `${id} 的条件类型非法：${(n as any).kind}`);
   };
   const checkTerm = (id: string, t: FormulaTerm, i: number): void => {
-    if (!OPS.includes(t.op)) err('心法', `${id} 第 ${i + 1} 项的运算符非法`);
-    if (!TERM_KINDS.includes(t.kind)) { err('心法', `${id} 第 ${i + 1} 项类型非法：${t.kind}`); return; }
+    if (!OPS.includes(t.op)) err('怪物招式', `${id} 第 ${i + 1} 项的运算符非法`);
+    if (!TERM_KINDS.includes(t.kind)) { err('怪物招式', `${id} 第 ${i + 1} 项类型非法：${t.kind}`); return; }
     if (t.kind === 'const') {
-      if (typeof t.value !== 'number' || !Number.isFinite(t.value)) err('心法', `${id} 第 ${i + 1} 项缺少数值`);
-      else if (i > 0 && t.op === '/' && t.value === 0) err('心法', `${id} 第 ${i + 1} 项除以 0`);
+      if (typeof t.value !== 'number' || !Number.isFinite(t.value)) err('怪物招式', `${id} 第 ${i + 1} 项缺少数值`);
+      else if (i > 0 && t.op === '/' && t.value === 0) err('怪物招式', `${id} 第 ${i + 1} 项除以 0`);
     }
     if (t.kind === 'icon' && t.icon !== 'blank' && !FACE_KINDS.includes(t.icon || ''))
-      err('心法', `${id} 第 ${i + 1} 项引用了非法图标 ${t.icon}`);
+      err('怪物招式', `${id} 第 ${i + 1} 项引用了非法图标 ${t.icon}`);
     if (t.kind === 'color' && !colorIds.has(t.color || ''))
-      err('心法', `${id} 第 ${i + 1} 项引用了不存在的颜色预设 ${t.color}`);
+      err('怪物招式', `${id} 第 ${i + 1} 项引用了不存在的颜色预设 ${t.color}`);
   };
   for (const t of c.techniques || []) {
-    if (!t.name) err('心法', `${t.id} 没有名称`);
+    if (!t.name) err('怪物招式', `${t.id} 没有名称`);
     checkCond(t.id, t.condition);
-    if (!Array.isArray(t.effects) || !t.effects.length) { err('心法', `${t.id} 没有效果`); continue; }
+    if (!Array.isArray(t.effects) || !t.effects.length) { err('怪物招式', `${t.id} 没有效果`); continue; }
     t.effects.forEach((e, j) => {
-      if (!TECH_EFFECTS.includes(e.type)) err('心法', `${t.id} 第 ${j + 1} 个效果类型非法：${e.type}`);
-      if (!Array.isArray(e.terms) || !e.terms.length) { err('心法', `${t.id} 第 ${j + 1} 个效果没有公式项`); return; }
+      if (!TECH_EFFECTS.includes(e.type)) err('怪物招式', `${t.id} 第 ${j + 1} 个效果类型非法：${e.type}`);
+      if (!Array.isArray(e.terms) || !e.terms.length) { err('怪物招式', `${t.id} 第 ${j + 1} 个效果没有公式项`); return; }
       e.terms.forEach((term, i) => checkTerm(t.id, term, i));
     });
   }

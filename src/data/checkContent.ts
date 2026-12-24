@@ -3,6 +3,7 @@ import { checkKeyLocks } from './keyLocks';
 import { openRoads, shuffleGroups } from './routes';
 import { chestCap, chestTiers, defaultQuality, regionalItem } from './chestRules';
 import { lootLights } from '../art/lootLight';
+import { checkDuel } from './gearDice';
 import { STYLE_IDS, type EventDef } from '../types';
 import type { GameConfig } from './types';
 
@@ -22,8 +23,8 @@ export function checkContent(c:GameConfig,err:Issue,warn:Issue) {
   const dice=[...c.diceDefs,...Object.values(c.dice.bare)];
   const quality=c.balance?.chestQualityByHits;
   if(!Array.isArray(quality)||quality.length!==defaultQuality.length||
-    defaultQuality.some((_,i)=>!positive(quality[i])||quality[i]>lootLights.length||i>0&&quality[i]<quality[i-1]))
-    err('宝箱','请按 0 到 7 个搜集面填写八档品质，每档取 1 至 6 的整数，命中更多时品质不能降低');
+    defaultQuality.some((_,i)=>![1,3,5].includes(quality[i])||i>0&&quality[i]<quality[i-1]))
+    err('宝箱','请按 0 到 8 个搜集面填白、蓝或金，命中更多时品质不能降低');
   for(const [index,ring] of (c.rings||[]).entries()){
     if(!grade(chestCap(ring,index)))err('圈层 · '+index,'宝箱最高品阶应为 1 至 4 的整数');
   }
@@ -31,6 +32,7 @@ export function checkContent(c:GameConfig,err:Issue,warn:Issue) {
     if(n!==undefined&&(!Number.isSafeInteger(n)||n<0))err(scope,'每趟搜集重骰次数应为非负整数');
   };
   const nonnegative=(n:number)=>Number.isSafeInteger(n)&&n>=0;
+  checkDuel(c.duel,new Set(c.diceDefs.filter(d=>['attack','defense'].includes(d.type)).map(d=>d.id)),err,id=>c.styles.find(s=>s.id===id)?.name||id);
   if(!nonnegative(c.balance?.combatRerolls))err('斗法','每场重投次数应为非负整数');
   if(!nonnegative(c.balance?.qualityManaSave)||c.balance.qualityManaSave>20)
     err('宝箱','无战斗骰装备每品省灵力的百分点应为 0 到 20 的整数');
@@ -49,29 +51,15 @@ export function checkContent(c:GameConfig,err:Issue,warn:Issue) {
     if(!STYLE_IDS.includes(s.id))err(scope,'未定义这种流派机制');
     if(!s.name || !s.unit || !s.desc)err(scope,'需要名称、计数单位和效果说明');
     if(!c.diceColors.some(x=>x.id===s.colorId))err(scope,'找不到骰面颜色 '+s.colorId);
-    if(!c.techniques.some(t=>t.id===s.techniqueId))err(scope,'找不到配套心法 '+s.techniqueId);
-    if(s.trainingSteps!=null&&!grade(s.trainingSteps))err(scope,'心法提升档数应为 1 到 4 的整数');
-    if(!positive(s.threshold))err(scope,'触发阈值必须是正整数');
-    if(!Array.isArray(s.caps)||s.caps.length!==5||s.caps.some(x=>!positive(x)))err(scope,'需要按一到五档填五个正整数');
-    else {
-      if(['combo','crit'].includes(s.id)&&s.caps.some(x=>x>32))err(scope,'单回合追投最多 32 枚');
-      if(s.caps.some((x,i)=>i&&x<s.caps[i-1]))warn(scope,'较高件数或心法降低了效果上限');
-    }
-    const tierDice=(ids:string[],type:'attack'|'defense')=>{
-      if(!Array.isArray(ids)||ids.length!==4||ids.some(id=>!c.diceDefs.some(d=>d.id===id&&d.type===type)))
-        err(scope,(type==='attack'?'追加或神明攻击':'神明防御')+'骰需逐阶指定四个有效的同类骰 ID');
-    };
-    if(['combo','crit','avatar'].includes(s.id))tierDice(s.bonusDice,'attack');
-    if(s.id==='avatar')tierDice(s.guardDice,'defense');
   }
   const battlePool=(ids:string[])=>Array.isArray(ids)&&ids.length>0&&ids.every(id=>
     c.diceDefs.some(d=>d.id===id&&(d.type==='attack'||d.type==='defense')));
   for(const e of c.enemies) {
     if(e.techniqueId){
-      const scope='敌人心法 · '+e.id;
-      if(!c.techniques.some(t=>t.id===e.techniqueId))err(scope,'心法不存在 '+e.techniqueId);
-      if(!Number.isInteger(e.techniqueChance)||e.techniqueChance<1||e.techniqueChance>100)err(scope,'领悟概率应为 1 至 100 的整数');
-      if(e.ring!=null&&e.ring<c.balance.techniqueStartRing)warn(scope,'低于心法起始圈层，在该区域不会生效或掉落');
+      const scope='怪物招式 · '+e.id;
+      if(!c.techniques.some(t=>t.id===e.techniqueId))err(scope,'招式不存在 '+e.techniqueId);
+      if(e.techniqueChance!=null&&(!Number.isInteger(e.techniqueChance)||e.techniqueChance<1||e.techniqueChance>100))err(scope,'旧版领悟概率应为 1 至 100 的整数');
+      if(e.ring!=null&&e.ring<c.balance.techniqueStartRing)warn(scope,'低于招式起始圈层，在该区域不会生效');
     }
     const a=e.signature;
     if(a==null)continue;
@@ -90,7 +78,7 @@ export function checkContent(c:GameConfig,err:Issue,warn:Issue) {
   }
   for(const it of c.items) {
     const scope='道具 · '+it.id;
-    if(it.id?.startsWith('@箱')||it.baseId!=null)err(scope,'@箱 前缀和 baseId 由开箱时的品质版本使用，请填写原款');
+    if(/^@(箱|赤_|骰_)/.test(it.id)||it.baseId!=null)err(scope,'@箱、@赤_、@骰_ 前缀及 baseId 由系统生成，请填写原款');
     retries(it.chestRerolls,scope);
     if(it.chestRerolls&&it.kind!=='equipment')err(scope,'增加重骰次数需要是可穿戴的装备');
     if(it.grade!=null&&!grade(it.grade))err(scope,'品阶应在 1 到 4');

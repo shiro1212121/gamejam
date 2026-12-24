@@ -1,4 +1,4 @@
-/** 领悟与开灶回归。只操作内存中的独立进度，不读写已有试玩存档。 */
+/** 器灵、怪物招式与开灶回归。只操作内存中的独立进度，不读写已有试玩存档。 */
 import assert from 'node:assert/strict';
 import {createServer} from 'vite';
 
@@ -10,7 +10,7 @@ const load=name=>server.ssrLoadModule('/src/'+name+'.ts');
 const random=Math.random;
 try {
   const {G,makeItem,bagCells,placeInBag,bagUsedCells,createEmptyRun,migrateTraining,
-    activeTechniques,homeUnlocked,techniqueSlots}=await load('state');
+    activeSpirits,homeUnlocked,techniqueSlots,saveGame}=await load('state');
   const {SAVE_KEY}=await load('data/keys');
   const {BASE,ENEMIES,ENEMY_MAP,TECHNIQUES,STYLE_MAP,activeMap}=await load('config');
   const {defaultConfig,parseConfig,isDraftDirty}=await load('data/load');
@@ -19,13 +19,14 @@ try {
   const {storeCarry,settleInventory}=await load('haul');
   const {instantiateBoard}=await load('board');
   const {payUpgrade,cookingThreshold,remainingStockNeed}=await load('progression');
-  const {enemyPractice,learnAfterVictory}=await load('discovery');
+  const {enemyPractice}=await load('discovery');
   const {startCombat,prepareCombatRoll,rerollCombat,rollTurn,previewCombatRoll}=await load('combat');
   const {enemyPips}=await load('schools');
   const base=structuredClone(G.save);
   const reset=()=>{G.run=createEmptyRun();G.save=structuredClone(base);return G.save;};
   const stored=()=>JSON.parse(files.get(SAVE_KEY));
-  const never=()=>assert.fail('不该再抽取领悟');
+  const {qualityId}=await load('data/chestRules');
+  const {canOffer,spiritDie,offerPlan}=await load('spirits');
   const face=(die,index)=>({die,index,diceName:die.name,face:die.faces[index]});
 
   const s=reset();
@@ -46,7 +47,7 @@ try {
   assert.equal(homeUnlocked('build'),false);
   assert.equal(payUpgrade('technique'),false);
   assert.equal(techniqueSlots(),0);
-  console.log('交酱油、修行预留、手动入仓、免费开灶、隐藏心法通过');
+  console.log('交酱油、修行预留、手动入仓、免费开灶、隐藏器灵通过');
 
   const map=activeMap();
   const carriers=ENEMIES.filter(e=>e.techniqueId);
@@ -59,7 +60,7 @@ try {
     return startCombat(t);
   };
   const win=state=>{
-    state.pending.hero=Array.from({length:40},()=>({face:{icon:'crit'}}));
+    state.pending.hero=Array.from({length:40},()=>({die:state.dice[0],face:{icon:'crit'}}));
     rollTurn(state);
     assert.ok(state.over&&state.victory);
     return state;
@@ -71,12 +72,11 @@ try {
     const c=setup(def),tile=G.run.board[G.run.cur];
     assert.equal(c.enemyTechnique.id,def.techniqueId);
     assert.ok(!enemyPractice({...tile,ring:0})&&!enemyPractice({...tile,kind:'ghost'}));
-    assert.equal(learnAfterVictory(c,never),false);
     // 只从该怪自己的普通骰池选实面，验证全部八个条件可达。
     const foe=c.enemyDice.map(d=>face(d,def.techniqueId==='art_crit'?Math.max(0,d.faces.findIndex(x=>x.icon==='crit')):0));
-    c.pending={hero:[{face:{icon:null}}],foe,rerolls:0,changed:[]};
+    c.pending={hero:[{die:c.dice[0],face:{icon:null}}],foe,rerolls:0,changed:[]};
     const stats=previewCombatRoll(c);
-    const raw=foe.map(enemyPips);
+    const raw=foe.map(d=>enemyPips(d));
     const plus={art_counter:[0,1],art_ward:[0,2],art_combo:[0,1],art_crit:[1,0],
       art_avatar:[1,0],art_fortune:[0,2],art_poison:[0,1],art_seal:[3,0]}[def.techniqueId];
     assert.equal(stats.enemyTechnique?.name,c.enemyTechnique.name,def.id);
@@ -89,26 +89,17 @@ try {
     assert.deepEqual(report.enemyTechnique,stats.enemyTechnique);
     assert.ok(!c.over);
     prepareCombatRoll(c);win(c);
-    assert.equal(learnAfterVictory(c,()=>def.techniqueChance/100),false);
-    assert.equal(learnAfterVictory(c,never),false);
     assert.deepEqual(G.save.unlockedTechniques,[]);
-    const retry=win(setup(def));
-    assert.ok(learnAfterVictory(retry,()=>(def.techniqueChance-0.01)/100));
-    assert.equal(retry.learnedTechnique,def.techniqueId);
-    assert.equal(learnAfterVictory(retry,never),false);
-    assert.deepEqual(stored().unlockedTechniques,[def.techniqueId]);
-    assert.deepEqual(G.run.newTechniques,[def.techniqueId]);
-    assert.equal(learnAfterVictory(win(setup(def)),never),false);
-    assert.equal(techniqueSlots(),1);
+    assert.equal(techniqueSlots(),0);
   }
-  console.log('14 名携带者、8 门心法、骰面实效、预览结算、掉率边界和防重通过');
+  console.log('14 名携带者、8 门敌方招式、预览结算与胜利不再领悟通过');
 
   reset();
   const gate=ENEMY_MAP.ty_foe_b2;
   const sealed=setup(gate);
-  sealed.styles=[{def:STYLE_MAP.seal,limit:1}];
+  sealed.targets=[0];
   const die=sealed.enemyDice.find(d=>d.id==='ty_art_cloud_shell');
-  sealed.pending={hero:[{face:{icon:'seal'}}],foe:[face(die,0)],rerolls:0,changed:[]};
+  sealed.pending={hero:[{die:sealed.dice[0],face:{icon:'seal'}}],foe:[face(die,0)],rerolls:0,changed:[]};
   assert.equal(previewCombatRoll(sealed).enemyShield,0);
   assert.equal(sealed.pending.foe[0].sealed,undefined);
   assert.equal(rollTurn(sealed).enemyTechnique,undefined);
@@ -133,43 +124,61 @@ try {
   console.log('封印关键骰、重投空骰、重投加盾、玩家重投不影响敌骰通过');
 
   const progress=reset();
-  const victory=win(setup(gate)),r=G.run,tile=r.board[r.cur];
-  for(const change of [{isGhost:true},{over:false},{victory:false},{enemyHp:1},{foeId:'other'}])
-    assert.equal(learnAfterVictory({...victory,...change},never),false);
-  for(const key of ['bypassed','cleared']){
-    tile[key]=true;assert.equal(learnAfterVictory(victory,never),false);tile[key]=false;
-  }
-  const hp=r.hp;r.hp=0;assert.equal(learnAfterVictory(victory,never),false);r.hp=hp;
-  for(let i=0;i<bagCells();i++)assert.ok(placeInBag('ty_pearl'));
-  assert.equal(bagUsedCells(),bagCells());
-  const inventory=structuredClone([r.bag,r.equipped,progress.stash,progress.vault,progress.worn]);
-  assert.equal(learnAfterVictory(victory,()=>0),true);
-  assert.deepEqual([r.bag,r.equipped,progress.stash,progress.vault,progress.worn],inventory);
-  assert.deepEqual(activeTechniques(),[]);
-  assert.equal(payUpgrade('technique'),false);
+  const source='ty_combo_weapon3',gold=qualityId(source,5);
+  instantiateBoard(0);
+  assert.ok(!progress.spiritSeen);
+  assert.ok(placeInBag(qualityId(source,3)));
+  assert.ok(!progress.spiritSeen);
+  assert.ok(placeInBag(gold));
+  assert.equal(stored().spiritSeen,true);
   settleInventory(false);
-  assert.equal(homeUnlocked('build'),true);
-  assert.ok(sideTasks().includes('art'));
+  assert.ok(!progress.vault.some(x=>x.defId===gold));
+  assert.equal(techniqueSlots(),0);
+  assert.equal(payUpgrade('technique'),true);
   assert.equal(techniqueSlots(),1);
-  assert.deepEqual(progress.techniques,[]);
-  progress.techniques=['art_counter'];
-  assert.deepEqual(instantiateBoard(1).techniques,['art_counter']);
-  assert.deepEqual(activeTechniques().map(x=>x.id),['art_counter']);
-  console.log('未胜、撤退、绕行、旅人、满包、途中阵亡与次趟装配通过');
-
+  assert.ok(homeUnlocked('build'));
+  assert.ok(sideTasks().includes('art'));
+  assert.ok(!canOffer(undefined));
+  assert.equal(spiritDie('unknown'),undefined);
+  for(const key of ['worn','vault','stash']){
+    const it=makeItem(gold),extra=makeItem(gold);
+    progress[key]=[it,extra];
+    const original=structuredClone(progress);
+    assert.equal(offerPlan(progress,it.uid,'ty_combo_weapon1'),undefined);
+    const next=offerPlan(progress,it.uid,source);
+    assert.deepEqual(progress,original);
+    assert.deepEqual(next[key],[extra]);
+    assert.deepEqual(next.unlockedTechniques,[source]);
+    assert.equal(offerPlan(next,extra.uid,source),undefined);
+    assert.equal(offerPlan(next,it.uid,source),undefined);
+    progress[key]=[];
+  }
+  const stock=makeItem(gold);
+  progress.stash=[stock];
+  G.save=offerPlan(progress,stock.uid,source);
+  G.save.techniques=[source];
+  assert.ok(saveGame());
+  assert.deepEqual(stored().unlockedTechniques,[source]);
+  assert.deepEqual(instantiateBoard(1).techniques,[source]);
+  assert.deepEqual(activeSpirits().map(x=>x.spirit),[source]);
+  assert.equal(startCombat({kind:'enemy',ring:1,refId:gate.id}).dice.length,3);
+  settleInventory(false);
+  assert.deepEqual(G.save.unlockedTechniques,[source]);
+  assert.deepEqual(G.save.techniques,[source]);
   const legacy={...base,version:17,stock:{1:2},upgrades:{...base.upgrades,cooking:1,technique:2},techniques:['art_crit']};
   delete legacy.unlockedTechniques;
   const next=migrateTraining(legacy);
-  assert.deepEqual(next.unlockedTechniques,['art_crit']);
-  assert.deepEqual([next.version,next.materials,next.stock[1],next.upgrades.cooking,techniqueSlots(next)],[18,24,3,1,2]);
+  assert.deepEqual(next.unlockedTechniques,[]);
+  assert.deepEqual(next.techniques,[]);
+  assert.deepEqual([next.version,next.materials,next.stock[1],next.upgrades.cooking,techniqueSlots(next)],[19,24,3,1,2]);
   assert.deepEqual(migrateTraining(next),next);
-  const idle=migrateTraining({...legacy,techniques:[]});
-  assert.equal(techniqueSlots(idle),0);
-  assert.equal(idle.upgrades.technique,2);
-  G.save=idle;
-  assert.ok(learnAfterVictory(win(setup(gate)),()=>0));
-  assert.equal(techniqueSlots(),2);
-
+  const v18=migrateTraining({...legacy,version:18,unlockedTechniques:['art_crit','art_ward']});
+  assert.equal(techniqueSlots(v18),2);
+  assert.equal(v18.materials,legacy.materials);
+  assert.deepEqual([v18.unlockedTechniques,v18.techniques],[[],[]]);
+  assert.ok(v18.spiritSeen);
+  assert.equal(migrateTraining({...legacy,techniques:[]}).upgrades.technique,2);
+  console.log('金装首次标记、三处献祭、同款防重、槽位保留、战败器灵保留通过');
   const old=defaultConfig();
   delete old.balance.techniqueStartRing;
   delete old.balance.cookingSurplus;
@@ -191,7 +200,7 @@ try {
   custom.diceIds=['ty_enemy_shell'];
   const fixed=parseConfig(JSON.stringify(old));
   assert.deepEqual(fixed.balance.upgradeDefs.find(u=>u.key==='technique').costs,[0,21,39]);
-  assert.deepEqual(fixed.enemies.filter(d=>d.boss&&d.id.startsWith('ty_foe_')).map(d=>d.hp),[11,20,47]);
+  assert.deepEqual(fixed.enemies.filter(d=>d.boss&&d.id.startsWith('ty_foe_')).map(d=>d.hp),[6,20,47]);
   assert.equal(fixed.balance.cookingSurplus,BASE.cookingSurplus);
   assert.equal(fixed.enemies.filter(d=>d.techniqueId).length,13);
   assert.deepEqual(fixed.enemies.find(d=>d.id===custom.id).diceIds,custom.diceIds);

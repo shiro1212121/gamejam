@@ -1,7 +1,8 @@
-/** 桃源七段的产出试算。假设每段沿给定路线全胜撤离、材料全部手动入仓，不估算真人胜率。 */
+/** 桃源七段的产出试算。计算路线供给上限，不计背包容量，捡到头冠后优先使用搜集期望更高的那一顶。假设每段沿给定路线全胜撤离、材料全部手动入仓，不估算真人胜率。 */
 import {createServer} from 'vite';
 import assert from 'node:assert/strict';
 
+const compare=process.argv.includes('--compare');
 const samples=Number(process.argv[2]||2048);
 assert.ok(Number.isSafeInteger(samples)&&samples>0);
 const server=await createServer({configFile:false,appType:'custom',logLevel:'error',
@@ -32,7 +33,9 @@ const pct=x=>(x/samples*100).toFixed(1)+'%';
 try{
   const {G,markExplored,receiveKey,lockFor,makeItem}=await load('state');
   const {ITEM_MAP,ENEMY_MAP,GHOST_MAP,activeMap}=await load('config');
-  const {enemyPractice}=await load('discovery');
+  const {canOffer}=await load('spirits');
+  const {DICE_MAP,BASE}=await load('config');
+  const power=it=>it?ITEM_MAP[it.defId].diceIds.reduce((n,k)=>n+DICE_MAP[k].faces.filter(f=>f.icon==='search').length,0):0;
   const {remainingStockNeed}=await load('progression');
   const {instantiateBoard,rollResource}=await load('board');
   const {ChestRoll}=await load('chestRoll');
@@ -57,20 +60,35 @@ try{
     if(o.check&&score<o.check.need)return [];
     return [...o.items||[],...o.poolId?takePool(o.poolId):[]];
   }
-  for(const rate of [1,.5]){
-    const rows=routes.map(()=>({stock:[],first:0,unlocked:0,arts:0,carriers:0}));
+  // --compare 仅替换内存中的 3 面一格。四组共用同一批种子与路线。
+  const options=compare?[[1,4,0],[1,4,2],[1,3,0],[1,3,2]]:[[1,0,0],[.5,0,0]];
+  for(const [rate,threshold,retries] of options){
+    if(threshold)BASE.chestQualityByHits[3]=threshold===4?3:5;
+    const rows=routes.map(()=>({stock:[],first:0,unlocked:0,golds:0,crown:0,boxes:0}));
     for(let i=0;i<samples;i++){
       Math.random=random(810311+i);
-      const opening=random(73091+i),drops=random(22113+i);
+      const opening=random(73091+i);
       const save=G.save=structuredClone(base);
       const known=new Set();
+      let crown=null;
       for(const [k,path] of routes.entries()){
         const ring=k<3?0:k<5?1:2,row=rows[k];
         save.unlockedRing=ring;
         const r=instantiateBoard(ring);
         save.runs++;
+        r.equipped.trinket=crown;
+        r.searchRetries=retries;
         const started=known.size;
         const picked=[];
+        const get=id=>{
+          const d=ITEM_MAP[id];
+          picked.push(id);
+          if(canOffer(d))known.add(d.baseId);
+          if(d.slot==='trinket'){
+            const it=makeItem(id);
+            if(power(it)>power(crown))r.equipped.trinket=crown=it;
+          }
+        };
         for(const id of new Set(path)){
           const t=r.board.find(tile=>tile.defId===id);
           r.cur=t.id;
@@ -78,18 +96,16 @@ try{
           markExplored(map.id,id);
           if(['enemy','gate','ghost'].includes(t.kind)){
             const enemy=t.kind==='ghost'?undefined:ENEMY_MAP[t.refId];
-            const practice=enemyPractice(t);
-            if(practice){
-              row.carriers++;
-              if(drops()*100<practice.chance)known.add(practice.art.id);
-            }
             const foe=enemy||GHOST_MAP[t.refId];
             const loot=victoryDrops(t.rewards||foe.rewards||[],t.rewardRolls);
-            for(const id of loot)if(lockFor(id))receiveKey(id);else picked.push(id);
-          }else if(t.kind==='event')picked.push(...event(t));
+            for(const id of loot)if(lockFor(id))receiveKey(id);else get(id);
+          }else if(t.kind==='event')event(t).forEach(get);
           if(t.chest&&(opening()<rate||r.doors.some(d=>d.hostId===t.id&&d.kind==='secret'&&d.discoverBySearch))){
             const roll=new ChestRoll(t.chest.tier);
-            for(const {id,count} of openTileChest(t,roll.quality))for(let n=0;n<count;n++)picked.push(id);
+            if(retries&&roll.views.length>=threshold&&roll.quality!==5)
+              roll.reroll(roll.views.flatMap((d,i)=>d.hit?[]:[i]));
+            row.boxes++;
+            for(const {id,count} of openTileChest(t,roll.quality))for(let n=0;n<count;n++)get(id);
           }
         }
         r.active=false;
@@ -99,17 +115,22 @@ try{
         save.vault=picked.filter(id=>ITEM_MAP[id].kind==='material').map(makeItem);
         storeCarry('materials');
         row.stock.push(save.stock[1]||0);
-        row.arts+=known.size;
+        row.golds+=known.size;
+        if(crown&&ITEM_MAP[crown.defId].grade===4)row.crown++;
         if(!started&&known.size)row.first++;
         if(known.size)row.unlocked++;
       }
+    }
+    if(compare){
+      console.log(threshold+' 面起金，每趟可翻找 '+retries+' 次',rows.map((r,i)=>labels[i]+' '+pct(r.unlocked)).join(' / '),'结局平均不同款 '+(rows.at(-1).golds/samples).toFixed(2));
+      continue;
     }
     console.log('开箱率',rate);
     for(const [k,row] of rows.entries()){
       row.stock.sort((a,b)=>a-b);
       const range=[.1,.5,.9].map(q=>row.stock[Math.floor(q*samples)]).join('/');
       const levels=[6,7,8,9].map(goal=>pct(row.stock.filter(x=>x>=goal).length)).join(' ');
-      console.log(labels[k], '桃丝P10/50/90',range,'达6/7/8/9',levels,'带心法的敌人',(row.carriers/samples).toFixed(2),'本段首次领悟',pct(row.first),'累计领悟',pct(row.unlocked),'平均心法',(row.arts/samples).toFixed(2));
+      console.log(labels[k], '桃丝P10/50/90',range,'达6/7/8/9',levels,'平均箱数',(row.boxes/samples).toFixed(2),'四阶头冠',pct(row.crown),'首件可献祭金装',pct(row.first),'累计获得金装',pct(row.unlocked),'不同款金装',(row.golds/samples).toFixed(2));
     }
   }
 }finally{

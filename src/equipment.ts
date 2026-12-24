@@ -4,7 +4,6 @@ import { groupStackEntries } from './stacks';
 import { planBag } from './packing';
 import { combatDicePool, curTile, dicePool } from './board';
 import { chestDice } from './chestRoll';
-import { chestTiers } from './data/chestRules';
 import { unopened } from './loot';
 import { styleRanks } from './progression';
 import type { ChestTier, ItemDef, ItemInstance, RunState } from './types';
@@ -102,8 +101,8 @@ export function compareGear(d:ItemDef,base=equippedInstances()) {
     prior:left.find(r=>r.def.id===id),next:right.find(r=>r.def.id===id),
   })).filter(pair=>pair.prior||pair.next);
   const tier=(G.run.active&&curTile()?unopened(curTile())?.tier:undefined)??'low';
-  const labels={move:'移动',search:'探查',chest:chestTiers[tier].dice+' 骰箱'};
-  const faces=(['move','search','chest'] as const).map(type=>({
+  const labels={move:'移动',search:'探查',chest:'开箱'};
+  const faces=(['move','chest'] as const).map(type=>({
     label:labels[type],prior:resourceFaces(before,type,tier),next:resourceFaces(after,type,tier),
   })).filter(row=>row.prior!==row.next);
   const oldPool=combatDicePool(before),newPool=combatDicePool(after);
