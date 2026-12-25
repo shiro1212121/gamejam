@@ -67,29 +67,27 @@
 .gathering .roll-stage small{position:fixed;bottom:5vh}
 .gathering.revealing .roll-stage>*:not(small){visibility:hidden}
 .gathering.leaving{animation:leaveSearch .15s ease-in forwards}
-.quality-sign{display:inline-flex;align-items:center;gap:.32em;margin-left:.45em;font-weight:850}
-.quality-sign:before{
-  content:"";display:block;width:.77em;aspect-ratio:1;border-radius:50%;border:1.5px solid var(--ink);
-  background:radial-gradient(circle at 35% 30%,white 0 12%,var(--light) 32%,var(--rim) 88%)
-}
 #roll-layer.choosing{cursor:default}
 #roll-layer.choosing:not(.gathering){background:#251e3066}
 #roll-layer.choosing:not(.gathering) .reroll-panel{top:auto;bottom:auto;max-height:calc(100vh - 18px)}
 .reroll-panel{
-  position:absolute;top:54%;width:min(calc(100vw - 16px),max(418px,calc(100px + var(--slots)*74px)));
-  max-height:calc(46vh - 8px);overflow-y:auto;overscroll-behavior:contain;
+  position:absolute;bottom:2.5%;width:min(calc(100vw - 16px),max(418px,calc(100px + var(--slots)*74px)));
+  max-height:calc(67vh - 8px);overflow-y:auto;overscroll-behavior:contain;
   padding:.66em 1em .94em;display:grid;gap:.56em;outline:none;
   background:linear-gradient(110deg,#fff4d6,#fffdf2 65%,#fff1d1);
   box-shadow:inset 0 0 0 3px #fffdfa,inset 0 0 0 5px #e9bd76,0 4px 0 var(--shadow),0 10px 28px #46221d4a;
   font-size:clamp(13px,min(2.18vh,3.5vw),18px)
 }
-.reroll-heading,.reroll-help,.quality-scale{display:flex;align-items:center;justify-content:space-between;line-height:1.35}
+.reroll-heading,.reroll-help,.quality-scale>div{display:flex;align-items:center;justify-content:space-between;line-height:1.35}
 .reroll-heading{font-size:1.16em;font-weight:800}
 .reroll-heading strong{font:900 1.22em/1.3 var(--display)}
 .reroll-heading b,.reroll-help b{color:var(--jade)}
-.quality-scale{border-block:1px dashed #ddbb7d;padding:.28em .1em;font-size:.88em;font-weight:700;color:#795938}
-.quality-scale span{padding:.12em .47em;border-radius:.7em}
-.quality-scale .current{background:#ffda82;color:#542f10}
+.quality-scale{border-block:1px dashed #ddbb7d;padding:.32em 0;font-size:.94em;font-weight:750;color:#634534}
+.quality-scale table{width:100%;table-layout:fixed;border-spacing:0;margin:.22em 0;text-align:center;font-variant-numeric:tabular-nums}
+.quality-scale th,.quality-scale td{padding:.1em 0}
+.quality-scale tr.odds-blue{color:#154c8e;background:#e2f1fa}
+.quality-scale tr.odds-gold{color:#814400;background:#ffebbe}
+.quality-scale small{font-size:.92em;font-weight:650}
 .reroll-help{font-size:.93em;color:var(--muted);white-space:nowrap;flex-wrap:wrap;gap:.2em .6em}
 .reroll-dice{display:flex;justify-content:center;gap:clamp(3px,1.25vw,9px)}
 .reroll-dice .retry-die{
@@ -109,7 +107,6 @@
   .reroll-panel{padding-inline:.68em}
   .reroll-dice{gap:3px}
   .reroll-dice .retry-die{border-radius:9px}
-  .quality-scale span{padding:.14em .35em}
 }
 @media(max-height:530px){
   .reroll-panel{top:auto;bottom:9px;max-height:calc(100vh - 18px);padding:.4em 1em .7em;gap:.33em}
@@ -147,9 +144,3 @@
   .loot-receipt,.loot-receipt.departing,.gathering.leaving,.gathering .roll-name{animation:none}
   .gathering .roll-name{visibility:hidden}
 }
-
-.reroll-dice button.retry-die{cursor:pointer;color:var(--ink);background:#e5f5d8;border-color:#398469}
-.reroll-dice button.retry-die[aria-pressed=true]{background:#ffdf8d;border-color:#9c4e19;box-shadow:inset 0 0 0 2px #fff7cd,0 2px 0 #ae6428}
-.reroll-dice button.retry-die[aria-pressed=true] small{color:#833812}
-.reroll-dice button.retry-die[aria-pressed=false] small{color:#16563f}
-.reroll-dice button.retry-die:focus-visible{outline:3px solid var(--ink);outline-offset:2px}

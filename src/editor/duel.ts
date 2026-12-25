@@ -1,9 +1,9 @@
 import { STYLE_IDS, type StyleId } from '../types';
-import { activeAtOne, effectFields, specialRoles } from '../data/duelFields';
+import { activeAtOne, effectFields, enemyFields, specialRoles } from '../data/duelFields';
 import { diceTitle, qualityNames } from '../data/gearDice';
-import { lootLights } from '../art/lootLight';
+import { chestSettings } from './chestSettings';
 import { state } from './store';
-import { esc, inputHtml, selectHtml } from './fields';
+import { esc, inputHtml } from './fields';
 import './duel.css';
 
 const ranks=['一阶','二阶','三阶','四阶'];
@@ -21,12 +21,12 @@ const nameOf=(id:StyleId)=>esc(state.config.styles?.find(s=>s.id===id)?.name||id
 const notes:Record<StyleId,string>={
   combo:'按带攻图案的骰子颗数计算。追击可以继续触发追击，双攻只算一颗。',
   crit:'有暴击就投一组暴伤骰。每面用数字表示加成，0 为空面。总加成受每轮上限约束。',
-  ward:'先获得全部护盾。达标后按当前护盾做一次盾牌猛击，剩余护盾向上取整。',
+  ward:'双盾面只算一颗带盾骰。达标后按当前护盾量乘以伤害比例，向下取整，不消耗护盾。回合结束时，剩余护盾在衣服上限内保留到下轮。',
   counter:'护盾吸收和实际扣血都计入反击。鞋子加骰也受每轮总上限约束。',
-  poison:'敌骰使用攻防面时，按火层造成可格挡的灼烧，再减一层。空骰和被封印的骰子保留火层。',
+  poison:'衣服按点燃后、灼烧前的总火层给盾，每轮有上限。敌骰使用攻防面时，按火层造成可格挡的灼烧，再减一层。空骰和被封印的骰子保留火层。',
   seal:'封印只在本轮有效。超过关主上限的封印可由武器转成额外伤害。',
-  fortune:'星在本场跨回合累积。按回合开始时的星数加攻盾，结算不耗星。',
-  avatar:'每轮开始检查降神条件。神符全为攻击，先挡盾再耗星，星被打光时免去当次多余伤害。',
+  fortune:'星在本场跨回合累积。按回合开始时的星数加攻盾，结算不耗星。头冠按带星骰的颗数返还重投，双星只算一颗，每轮有上限。',
+  avatar:'每轮开始检查降神条件。头冠在进入降神时返还重投，随后仍在降神时按持续轮数每轮再返 1 次。神符全为攻击，先挡盾再耗星，星被打光时免去当次多余伤害。',
 };
 function branch(id:StyleId){
   const rules=state.config.duel;
@@ -36,8 +36,8 @@ function branch(id:StyleId){
     const key='faces.'+id+'.'+role,v=rules.faces?.[id]?.[role];
     const title=diceTitle[role];
     return `<div class="face-sheet"><h4>${title}骰</h4>${rows(
-      row('白 / 金',key+'.white',v?.white,'text')+
-      row('蓝',key+'.blue',v?.blue,'text')+
+      row('白',key+'.white',v?.white,'text')+
+      row('蓝 / 金',key+'.blue',v?.blue,'text')+
       `<tr><th>红</th><td colspan="3" class="off">—</td><td>${field(key+'.red',v?.red,'红 四阶','text')}</td></tr>`
     )}</div>`;
   }).join('');
@@ -54,8 +54,6 @@ export function renderDuel(){
   const c=state.config,d=c.duel;
   const n=(label:string,k:string,v:number)=>`<label><span>${label}</span>${field(k,v,label)}</label>`;
   const levels=Object.entries(qualityNames);
-  const bands=c.balance.chestQualityByHits.map((v,i)=>`<label>${i} 面${selectHtml('global.balance.chestQualityByHits.'+i,v,['1','3','5'],'number',
-    {'1':lootLights[0].name,'3':lootLights[2].name,'5':lootLights[4].name})}</label>`).join('');
   return `<div class="ed-duel">
     <div class="ed-h">斗法与器灵</div>
     <section class="ed-card" data-global-id="general"><h3>通用规则</h3>
@@ -72,13 +70,18 @@ export function renderDuel(){
     <section class="ed-card"><h3>装备骰数与品质色</h3>
       <div class="rule-cells colors">${levels.map(([key,label])=>`<label>${label}品${field('colors.'+key,d.colors[key],label+'品颜色','color')}</label>`).join('')}</div>
       ${rows(levels.map(([key,label])=>row(label+'品 · 每件骰数','counts.'+key,d.counts[key],'number',key==='red'?3:0)).join('')+
-          row('白 / 金 · 移动与搜集有效面','resourceHits.white',d.resourceHits.white)+row('蓝 · 移动与搜集有效面','resourceHits.blue',d.resourceHits.blue))}
-      <h4>宝箱命中与品质</h4><div class="rule-cells bands">${bands}</div>
-      <p class="ed-hint">箱型按地图设置的掉落池发奖。无头冠时投一颗基础搜集骰，器灵额外加入，超过表尾沿用最后一档。红装只从练功桩获得。</p>
+          row('白 · 移动与搜集有效面','resourceHits.white',d.resourceHits.white)+row('蓝 / 金 · 移动与搜集有效面','resourceHits.blue',d.resourceHits.blue))}
+      <p class="ed-hint">默认金装比同阶蓝装多 1 颗基础骰。四阶红武、红衣再比金装多 1 颗，使用专属骰面。修改每件骰数不会改变技能追加骰数或器灵骰数。</p>
+      ${chestSettings(c.balance)}
     </section>
     <div class="ed-h">装备效果及六面</div>
-    <div class="ed-hint">按部位独立生效。白、金共用骰面，红装只设四阶。展开任意一支查看参数。</div>
+    <div class="ed-hint">按部位独立生效。蓝装和金装共用同阶基础骰、技能骰和神符骰的六面。红装只设四阶。展开任意一支查看参数。</div>
     ${STYLE_IDS.map(branch).join('')}
+    <section class="ed-card" data-global-id="enemyRules"><h3>桃源 · 敌人专属机制</h3>
+      <div class="rule-cells">${enemyFields.map(([id,key,label])=>
+        n(label,'enemyRules.'+id+'.'+key,d.enemyRules?.[id]?.[key])).join('')}</div>
+      <p class="ed-hint">强招回合与骰池在敌人表设置。巡哨灯官听到重投可提前出巡。白虎伏身后的第一次扑击单独计算加攻。练功桩在放劲前每回合最多刻一印。</p>
+    </section>
     <section class="ed-card" data-global-id="dummy"><h3>练功桩切磋</h3><div class="rule-cells">
       ${n('连续点击次数','dummy.taps',d.dummy.taps)}${n('间隔上限（毫秒）','dummy.intervalMs',d.dummy.intervalMs)}
       ${n('练功桩气血','dummy.hp',d.dummy.hp)}</div>

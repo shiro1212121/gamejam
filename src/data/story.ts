@@ -174,7 +174,7 @@ export function checkStory(c:GameConfig,m:MapDef,fail:(message:string)=>void){
   for(const [from,to,zone] of [[p.fork,p.store,'bamboo'],[p.kite,p.depot,'upper'],[p.room,p.court,'kitchen']] as const){
     const d=at(from).doors?.find(d=>d.to===to),key=d?.cost?.[0]?.id;
     if(!key||d.kind!=='normal'||d.cost.length!==1){fail('主线门缺少钥匙 '+from);continue;}
-    if(!walks?.[zone]?.includes(d.keyGuard))fail('主线钥匙必须由指定区域内的固定精英保管 '+from);
+    if(!walks?.[zone]?.includes(d.keyGuard))fail('主线钥匙必须由指定区域的精英保管 '+from);
   }
 }
 

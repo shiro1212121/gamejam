@@ -1,6 +1,10 @@
 /* 开场漫画 */
 .opening{inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;overflow:hidden;border:none;background:#171727;color:var(--paper)}
 .opening video{display:block;width:100%;height:100%;object-fit:contain;touch-action:manipulation}
+.opening.through-gate::after,#modal-root.through-gate::after{
+  content:"";position:absolute;inset:0;z-index:12;background:#fff9db;pointer-events:none;animation:gate-reveal .4s ease-out both
+}
+@keyframes gate-reveal{from{opacity:1}to{opacity:0}}
 .opening button{
   width:clamp(44px,5.5vmin,56px);aspect-ratio:1;border-radius:50%;
   background:#202136de;color:#fff6e2;border:2px solid currentColor;

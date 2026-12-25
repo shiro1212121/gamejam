@@ -9,12 +9,12 @@ import { pieceDie } from '../schools';
 import { diceTitle, type DieRole } from '../data/gearDice';
 import { gradeName, stockSummary, styleName } from '../progression';
 import { diceByIds, DUEL, DICE_TYPE_LABEL, EVENT_MAP, ITEM_MAP, STYLE_MAP, SLOT_LABEL, itemSize } from '../config';
-import { G, bagCells, bagCols, bagRows, bagSpot, bagUsedCells, floorPlan, defOf, equippedInstances } from '../state';
+import { G, bagCells, bagCols, bagRows, bagSpot, bagUsedCells, floorPlan, defOf, equippedInstances, trainedBag } from '../state';
 import { combatDicePool, curTile } from '../board';
 import { bagMeter, emblem, esc, itemIcon, itemSummary, rarityName } from './shared';
 import { buildSummary, compareBuild, skillMarkup } from './buildAdvice';
 import { faceStrips } from './dice';
-import type { BoardLootItem, EquipSlot, ItemDef, ItemInstance } from '../types';
+import type { BoardLootItem, EquipSlot, ItemDef, ItemInstance, StyleId } from '../types';
 import type { UIActions } from '../ui';
 
 let A:UIActions;
@@ -51,7 +51,10 @@ function comparison(d:ItemDef,expanded:boolean) {
   for(const row of faces)rows.push(`<span>${row.label}有效面　${row.prior} → ${row.next}</span>`);
   if((from?.qualityManaSave||0)!==(d.qualityManaSave||0))
     rows.push(`<span>该栏省灵概率　${from?.qualityManaSave||0}% → ${d.qualityManaSave||0}%</span>`);
-  if(d.slot==='backpack'&&swap)rows.push(`<span>穿戴后　${from.bagCols}×${from.bagRows} → ${d.bagCols}×${d.bagRows}</span>`);
+  if(d.slot==='backpack'&&(!from||swap)){
+    const before=trainedBag(from),after=trainedBag(d);
+    rows.push(`<span>穿戴后　${before.cols}×${before.rows} → ${after.cols}×${after.rows}</span>`);
+  }
   rows.push(...compareBuild(d,expanded));
   if(!rows.length&&!swap)return '';
   return `<div class="compare-lines"><small>穿戴对比${swap?' · 换下'+esc(from.name):from?' · 同款':' · 空栏'}</small>
@@ -69,6 +72,12 @@ function diceDetail(d:ItemDef) {
     </div>`;
   }).join('');
 }
+// 追加骰按提供技能的部位取品质，换衣、换鞋也可能改变攻防骰面。
+const effectRoles:Partial<Record<EquipSlot,Partial<Record<StyleId,DieRole>>>>={
+  weapon:{combo:'chase',crit:'damage',counter:'riposte',avatar:'divineAttack'},
+  armor:{combo:'attack',crit:'forcedCrit',avatar:'divineDefense'},
+  shoes:{combo:'attack',ward:'defense'},
+};
 /** 特殊骰不属于常规骰池，单列实际六面，不能把它算进穿戴时的骰数。 */
 function effectDice(d:ItemDef) {
   if(!d.styleId||!d.diceIds?.length)return '';
@@ -78,11 +87,12 @@ function effectDice(d:ItemDef) {
     has('seal')?`封印令敌骰本轮失效，关主每轮最多封 ${DUEL.seal.bossMax} 颗。`:
     has('poison')?'敌骰用于攻防时，按火层造成伤害，再减一层。护盾可挡。':
     has('star')?'星可留到下回合，战斗结束清空。':'';
-  const role:DieRole=d.slot==='weapon'&&gearText(d)?
-    ({combo:'chase',crit:'damage',counter:'riposte',avatar:'divineAttack'} as const)[d.styleId]:undefined;
+  const role=gearText(d)?effectRoles[d.slot]?.[d.styleId]:undefined;
   const die=role&&pieceDie(d,role);
   if(!note&&!die)return '';
-  return `<details class="special-dice"><summary>${die?(role==='divineAttack'?'降神后本武器的骰面':diceTitle[role]+'骰面'):'骰面说明'}</summary>
+  const label=!die?'骰面说明':role==='divineAttack'?'降神后本武器的骰面':role==='divineDefense'?'降神后这件衣服的骰面':
+    (role==='attack'||role==='defense'?'追加':'')+diceTitle[role]+'骰面';
+  return `<details class="special-dice"><summary>${label}</summary>
     ${note?`<p>${note}</p>`:''}
     ${die?`<div class="tip-die"><div class="die-lines"><span>${faceStrips(die.faces,die.color)}</span></div></div>`:''}
   </details>`;
@@ -105,7 +115,7 @@ function tooltipBody(d:ItemDef,inst?:ItemInstance,expanded=false) {
   const details=expanded&&mixed&&!G.run.active?'':d.kind==='quest'?'放在行囊里撤离，带回家交给婶婶。':d.kind==='material'?
     '存入储物箱后 '+parts.map(({d,n})=>(mixed?`${esc(d.name)} ×${n}　`:'')+materialReturn(d,n)).join('<br>'):
     d.kind==='consumable'?(expanded?'战斗外可食用，回复不超过上限。':parts.map(({d,n})=>(mixed?`${esc(d.name)} ×${n}　`:'每份 ')+foodRestore(d)).join('<br>')):
-    d.slot==='backpack'?`基础行囊替换为 ${d.bagCols}×${d.bagRows} 格`:'';
+    d.slot==='backpack'?`基础 ${d.bagCols}×${d.bagRows} · 修行 +${G.save.upgrades.bag} 行 · 共 ${d.bagCols*trainedBag(d).rows} 格`:'';
   return `<div data-rarity="${d.rarity}"><h3>${itemIcon(d)}${esc(name)}</h3>
     ${diceDetail(d)}
     ${gearText(d)?`<p class="gear-skill"><b>${esc(style?.name)}</b>　${skillMarkup(d)}</p>`:''}
@@ -126,7 +136,7 @@ function inspectActions(it:ItemInstance) {
     if(!G.run.bag.includes(it))return '';
     const putDown=`<button class="btn" data-act="put-down" data-val="${uid}">${stackCount(it)>1?'整叠放下':'放在脚下'}</button>`;
     if(!d.slot)return putDown;
-    const caution=d.slot==='backpack'&&(d.bagCols<bagCols()||d.bagRows<bagRows())?
+    const caution=d.slot==='backpack'&&(d.bagCols<bagCols()||trainedBag(d).rows<bagRows())?
       '<p class="warn">行囊会缩小，越界的物品将留在脚下。</p>':'';
     return `${caution}${putDown}<button class="btn primary" data-act="wear" data-val="${uid}">穿到${SLOT_LABEL[d.slot]}栏</button>`;
   }

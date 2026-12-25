@@ -1,5 +1,7 @@
 import { storyArt } from '../art/story';
 import { ITEMS } from '../config';
+import { enemyRuleById } from '../enemyRules';
+import { nearbyWarning } from '../landmarks';
 import { supplyName } from '../progression';
 import { G } from '../state';
 import { activeTask, chapter, done, here, lidOffer, recapFor, roomForLid, scene, seatOffer, storyMap, storyRing, task, takeRewardNotices } from '../story';
@@ -105,10 +107,12 @@ export function missionDetails(){
   if(!id)return '';
   const t=task(id),near=fieldNote(id);
   const hint=here('bank')&&id==='soy'?'':near;
+  const foe=nearbyWarning()?.foe,rule=foe&&enemyRuleById(foe.id);
   return `<div class="quest-guide">
     <div class="row"><strong class="quest-label">${id==='seat'?'顺路':'主线'} · ${esc(chapter(id))}</strong><button class="btn tiny" data-act="close" aria-label="关闭">×</button></div>
     <div class="quest-title">${storyArt(iconFor(id))}<h2>${esc(t.title)}</h2></div>
     <p>${esc(directions(id))}</p>${hint?`<p class="quest-clue">${esc(hint)}</p>`:''}
+    ${rule?`<p><b>${esc(foe.name)} · ${esc(rule.name)}</b>　${esc(rule.detail)}</p>`:''}
     ${awardPreview(id)}
     <div class="row end"><button class="btn" data-act="mission-map">行路图</button>
       <button class="btn primary" data-act="close">继续探索</button></div></div>`;

@@ -71,7 +71,7 @@ try {
   assert.deepEqual(s.vault,[mirror]);assert.deepEqual(s.stash,[]);
   assert.equal(changeHomeGear(mirror.uid,'wear'),'');
   assert.equal(storeCarry('all').goods,1);assert.deepEqual(s.stash,[spare]);
-  assert.equal(bagCells(),30);
+  assert.equal(bagCells(),20);
   const pearls=Array.from({length:12},()=>makeItem('ty_pearl'));
   s.vault.push(...pearls);
   for(const action of ['remove','store']){
@@ -92,7 +92,7 @@ try {
   s.vault=[gift,...[star,rare,meal,meal].map(makeItem)];
   const r=start();
   assert.equal(r.searchRetries,1);
-  assert.equal(bagCells(),30);assert.equal(r.equipped.weapon.uid,mirror.uid);
+  assert.equal(bagCells(),20);assert.equal(r.equipped.weapon.uid,mirror.uid);
   assert.ok(unequipSlot('backpack').ok);assert.ok(equipFromBag(pack.uid,'backpack').ok);
   assert.equal(r.searchRetries,1);
   assert.equal(storeCarry('all'),undefined);assert.ok(changeHomeGear(spare.uid,'wear'));

@@ -1,6 +1,6 @@
 import { lootLights } from '../art/lootLight';
-import { equipDice, styledGear } from './gearDice';
-import type { DuelRules } from './types';
+import { equipDice, hasRedVariant } from './gearDice';
+import type { ChestGearQuality, DuelRules } from './types';
 import type { ChestTier, ItemDef, RingDef } from '../types';
 
 export const chestTiers={
@@ -15,16 +15,31 @@ export const qualityName=(level:number)=>lootLights[level-1].name+'品';
 export const qualityId=(base:string,level:number)=>level===6?'@赤_'+base:'@箱'+level+'_'+base;
 export const regionalItem=(d:ItemDef,cap:number)=>!!d&&!d.exclusiveEventId&&(d.grade??1)<=cap;
 
-/** 只列当前箱子能达到的档位，相邻同色合并。重骰提示和行记读取相同配置。 */
-export function qualityBands(table:number[],dice=table.length-1){
-  const bands:{min:number;max:number;level:number}[]=[];
-  for(let i=0;i<=dice;i++){
-    const level=table[Math.min(i,table.length-1)];
-    const prev=bands.at(-1);
-    if(prev?.level===level)prev.max=i;
-    else bands.push({min:i,max:i,level});
+/** 单件装备在同箱金装限额前的互斥概率。每件独立取 1～100 点并加命中分。 */
+export function gearOdds(rule:ChestGearQuality,grade:number|undefined,hits:number){
+  const line=rule.thresholds[(grade??1)-1];
+  if(!line||hits<=0)return {white:100,blue:0,gold:0};
+  const reach=(at:number)=>Math.max(0,101+rule.pointsPerHit*hits-at);
+  const gold=Math.min(rule.maxGoldPct,reach(line.gold));
+  const white=Math.max(0,100-reach(line.blue));
+  return {white,blue:100-white-gold,gold};
+}
+
+/** 达到金线的候选等概率留一件，其他候选为蓝。相同原款的多份装备也逐件检查。 */
+export function gearQualities(rule:ChestGearQuality,grades:(number|undefined)[],hits:number){
+  const candidates:number[]=[];
+  const levels:number[]=grades.map((grade,i)=>{
+    const odds=gearOdds(rule,grade,hits);
+    if(odds.white===100)return 1;
+    const roll=1+Math.floor(Math.random()*100);
+    if(roll>100-odds.gold)candidates.push(i);
+    return roll>odds.white?3:1;
+  });
+  if(candidates.length){
+    const pick=candidates.length===1?0:Math.floor(Math.random()*candidates.length);
+    levels[candidates[pick]]=5;
   }
-  return bands.map(({min,max,level})=>({range:min===max?String(min):min+'–'+max,level}));
+  return levels;
 }
 
 /** 旧档中的绿紫装备归蓝，旧橙红装备归金。彩蛋独占独立 ID，老红装不会伪装成彩蛋。 */
@@ -40,7 +55,7 @@ export function registerChestQualities(defs:ItemDef[],items:Record<string,ItemDe
       equipDice(rules,d,level);
       items[id]=d;
     }
-    if(!styledGear(base)||base.grade!==4||!['weapon','armor'].includes(base.slot))continue;
+    if(!hasRedVariant(base))continue;
     const id=qualityId(base.id,6);
     const red={...base,id,baseId:base.id,name:qualityName(6)+'·'+base.name};
     equipDice(rules,red,6);

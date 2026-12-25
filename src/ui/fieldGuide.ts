@@ -60,7 +60,7 @@ export function moveGuide(roll:()=>void){
 export function searchGuide(door:boolean,roll:()=>void){
   present({id:'search',title:door?'搜出隐藏的路':'投骰搜宝箱',icon:actionDie('search'),target:$('btn-search'),
     text:door?'点<b>搜集</b>探查暗门。每次投骰都会累积进度，进度满了就能看见门。':
-      '点<b>搜集</b>打开脚下的宝箱。命中的<b>搜集图标</b>决定品质。穿戴头冠可以换上更好的搜集骰。',
+      '点<b>搜集</b>开箱。命中越多越容易出蓝、出金。装备逐件判定，阶数越高要求越高，每箱最多一件金装。',
     note:door?'发现暗门后，点地图上的门查看开启条件。':'放不下的东西会留在脚下。打开行囊，腾出空格就能免费捡起。',
     button:door?'探查暗门 · '+actionPrice(BASE.manaCostSearch):'搜集 · '+actionPrice(BASE.manaCostSearch),act:roll});
 }

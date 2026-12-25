@@ -1,11 +1,11 @@
 import { play as sound, playImpact } from '../presentation/audio';
 import { battleGuide } from './fieldGuide';
 import { BASE, DUEL, ITEM_MAP, diceByIds } from '../config';
-import { G, hasKey, mapLocks } from '../state';
+import { G, hasKey, keyGuard, mapLocks } from '../state';
 import { previewCombatRoll } from '../combat';
 import { defenseDetail } from './defense';
 import { recoveryOnClaim, trainingLabel, victoryRecovery } from '../progression';
-import { signatureHint, signatureRange, signatureSchedule } from '../signature';
+import { enemyRule, signatureHint, signatureRange, signatureSchedule } from '../signature';
 import { breakdownLines, choiceInfo, handNotes, retreatInfo } from './battleInfo';
 import { styleStatus } from './buildAdvice';
 import { conditionLabel, effectLabel } from '../technique';
@@ -72,10 +72,16 @@ function header(s:CombatState,b:Beat){
   const r=G.run,v=visibleFrame(s,b),t=choosing?undefined:s.report;
   const turn=t?.turn||s.turn;
   const pre=b.phase==='choose'?previewCombatRoll(s):undefined;
-  const key=b.phase==='choose'&&turn===1&&mapLocks.find(l=>l.guard?.id===r.board[r.cur]?.defId&&!hasKey(l.id));
+  const key=b.phase==='choose'&&turn===1&&!s.dummy&&r.board[r.cur]&&mapLocks.find(l=>keyGuard(l.id)===r.board[r.cur]&&!hasKey(l.id));
   const carrier=key?'持有'+ITEM_MAP[key.id].name:'';
+  const rule=choosing?enemyRule(s):undefined;
   const special=t?t.signature:signatureHint(s,pre);
-  const art=pre?practiceTag(s,pre):'';
+  const art=pre&&(!rule||pre.enemyTechnique)?practiceTag(s,pre):'';
+  const note=[special,carrier,art].filter(Boolean).join(' · ');
+  const preview=rule&&pre?`<button type="button" class="enemy-move enemy-rule" data-act="combat-info"
+      title="${esc(rule.detail)}" aria-controls="duel-details">
+      <b>${esc(rule.name)}</b> ${esc(note||'查看应对')}<span aria-hidden="true"> ›</span></button>`:
+    note?`<span class="enemy-move">${esc(note)}</span>`:'';
   const en=b.phase==='follow'&&t?t.before.energy:s.energy;
   const risk=pre&&r.mana<=0?`<span class="duel-risk">${retreatInfo(s).risk}</span>`:'';
   return `${fighter('小剑仙',t?.hero.length??s.pending?.hero.length??s.dice.length,v?.heroHp??r.hp,r.maxHp,v?.heroGuard||0,v?.heroSpent||0)}
@@ -83,7 +89,7 @@ function header(s:CombatState,b:Beat){
       <div>${artImg('hud/spirit')}${r.mana}/${r.maxMana}${en?' · 蓄能 '+en+'/5':''}${risk}</div>
     </div>
     ${fighter(s.enemyName,t?.foe.length??s.pending?.foe.length??s.enemyDice.length,v?.foeHp??s.enemyHp,s.enemyMaxHp,v?.foeGuard||0,v?.foeSpent||0,true)}
-    ${(special||carrier||art)&&!s.over?`<span class="enemy-move">${esc([carrier,special,art].filter(Boolean).join(' · '))}</span>`:''}`;
+    ${s.over?'':preview}`;
 }
 function hitResult(a:Impact) {
   if(!a.acted||!a.raw)return '';
@@ -103,7 +109,7 @@ function teamSummary(r:TurnReport,enemy=false) {
   const title=enemy?'敌方':'我方';
   const name=attack.acted?`攻 ${attack.raw}`:'未反击';
   const guarded=guardLine(defense);
-  const shown=set.filter(o=>o.face.icon||o.face.color||o.bonus||o.sealed);
+  const shown=set.filter(o=>o.face.icon||o.face.color||o.bonus||o.sealed||o.called);
   return `<div class="turn-side ${enemy?'right':''}"><header><b>${title} · ${name}</b>
    ${guarded?`<span class="defend-result">${flatFace('defense')}${guarded}</span>`:''}</header>
    <div class="turn-dice ${shown.length>12?'many':''}">${shown.map(o=>markedFace(o,enemy)).join('')||'<small>空面</small>'}
@@ -148,7 +154,11 @@ function caption(s:CombatState,b:Beat) {
       const result=[step.blocked&&'格挡 '+step.blocked,step.stars&&'耗星 '+step.stars,step.lost&&'失血 '+step.lost].filter(Boolean).join(' · ');
       return `${who} ${a.raw}${result?' · '+result:''}`;
     }
-    case 'release':return r.rerollGain?'重投 +'+r.rerollGain:'';
+    case 'release':{
+      const rule=enemyRule(s);
+      const result=rule&&r.effects?.filter(e=>e.name===rule.name).at(-1);
+      return [result&&rule.name+' · '+result.detail,r.rerollGain&&'重投 +'+r.rerollGain].filter(Boolean).join(' · ');
+    }
     default:return '';
   }
 }
@@ -162,24 +172,28 @@ function battleCosts(s:CombatState) {
 function detail(s:CombatState) {
   const pre=previewCombatRoll(s);
   const art=s.enemyTechnique;
+  const rule=enemyRule(s);
   const pool=(dice:DiceDef[],enemy:boolean)=>{
     const list=new Map<DiceDef,number>();
     for(const d of dice)list.set(d,(list.get(d)||0)+1);
     return [...list].map(([d,n])=>`<div class="pool-row"><span>${esc(d.name)}${n>1?' ×'+n:''}</span>
       <div>${d.faces.map(face=>settled(face,enemy,d.color)).join('')}</div></div>`).join('');
   };
-  return `<details class="battle-log"><summary>骰池与战报</summary><section>
+  return `<details class="battle-log" id="duel-details"><summary>骰池与战报</summary><section>
+    ${rule?`<h4>${esc(s.enemyName)} · ${esc(rule.name)}</h4>
+       <p>${esc(rule.detail)}</p>${pre?`<p><strong>本轮来袭 ${pre.incoming} · 敌盾 ${pre.enemyShield}</strong>　${esc(signatureHint(s,pre))}</p>`:''}`:''}
     ${pre?`<h4>本轮预估 · 未计随机追投</h4>
        ${breakdownLines(pre.breakdown,pre.power,pre.playerShield)}
        <p>${handNotes(s,pre).join(' · ')}</p>
+       ${pre.enemyTechnique?`<p>敌方 · ${esc(pre.enemyTechnique.name+' '+pre.enemyTechnique.detail)}</p>`:''}
        ${pre.effects.map(e=>`<p>${esc(e.name)} · ${esc(e.detail)}</p>`).join('')}`:''}
     ${s.report?'<h4>'+(s.over?'末轮':'上轮')+'结算</h4>'+reportLine(s.report):''}
     ${s.over?'':battleCosts(s)}
     ${defenseDetail(s.guardLog)}
     ${s.styles?.length?`<h4>我方流派</h4>${s.styles.map(a=>`<p><b>${wornStyle(a)}</b><br><strong>${styleStatus(a,s)}</strong><br>${esc(a.def.desc)}</p>`).join('')}`:''}
-    <h4>我方骰池${s.divine?' · 降神':''}</h4>
+    <h4>我方骰池${s.over?' · 末轮':s.divine?' · 降神':''}</h4>
     ${G.save.upgrades.rare?`<p>修行 · ${trainingLabel()}</p>`:''}
-    ${pool(nextDice(s),false)}
+    ${pool(s.over?s.report.hero.filter(d=>!d.bonus).map(d=>d.die):nextDice(s),false)}
     ${s.techniqueNames.length?`<p>器灵 · ${s.techniqueNames.map(esc).join('、')}</p>`:''}
     ${art?`<h4>敌方招式 · ${esc(art.name)}</h4>
       <p>${esc(conditionLabel(art.condition))} → ${esc(art.effects.map(effectLabel).join('，'))}${art.combatRerolls||art.rerollShield?`。空面自动重投，剩 ${s.enemyRerollsLeft} 次${art.rerollShield?'，重投当轮加 '+art.rerollShield+' 盾':''}`:''}</p>`:''}
@@ -187,7 +201,7 @@ function detail(s:CombatState) {
     ${s.ghostGear?.length?`<p>旅人装备 · ${s.ghostGear.map(id=>esc(ITEM_MAP[id]?.name)).join('、')}</p>`:''}
     ${pool(s.enemyDice,true)}
     ${s.signature?`<h4>${esc(s.signature.name)} · 骰面攻击 ${signatureRange(s)}</h4>
-      <p>${esc(signatureSchedule(s))} 可以封印、格挡或抢先击败。</p>
+      <p>${esc(signatureSchedule(s))} 封印只对骰子生效，额外攻击可以格挡。先击倒就不会被反击。</p>
       ${pool(s.signature.dice,true)}
       ${s.signature.halfHp?'<h4>伏身骰池</h4>'+pool(diceByIds(s.signature.halfHp.diceIds),true):''}`:''}
     ${s.lines.length?`<h4>战斗记录</h4>${s.lines.map(l=>`<p>${esc(l)}</p>`).join('')}`:''}
@@ -249,7 +263,7 @@ export function presentBattle(s:CombatState,play?:BattlePlay) {
     <canvas id="duel" aria-hidden="true"></canvas>
     <div id="duel-head"></div><div id="duel-display"></div>
     <div id="duel-caption" role="status"></div>
-    ${!play&&!s.over?`<div class="battle-tools">${detail(s)}${choice&&!shortMotion()?`<button class="brief-toggle" data-act="combat-brief" aria-pressed="${brief}" title="缩短普通回合，保留首轮、强招、伏身和末手结算">简播 · ${brief?'开':'关'}</button>`:''}</div>`:''}
+    ${!play?`<div class="battle-tools">${detail(s)}${choice&&!shortMotion()?`<button class="brief-toggle" data-act="combat-brief" aria-pressed="${brief}" title="缩短普通回合，保留首轮、强招、伏身、木桩发力和末手结算">简播 · ${brief?'开':'关'}</button>`:''}</div>`:''}
     <div class="duel-actions">${choice?`<div class="roll-planning">${choiceInfo(s,choice)}${combatPrompt(s,choice.extraShield)}</div>`:''}${play?'<button class="btn skip" data-act="combat-skip">跳过演出</button>':actions(s)}</div>
     ${choice?retreatButton(s):''}</div>`;
   if(play) {

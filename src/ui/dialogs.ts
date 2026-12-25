@@ -6,7 +6,8 @@ import { trailReceipt } from '../trails';
 import { chestRetries } from '../chestRoll';
 import { qualityName } from '../data/chestRules';
 import { gradeName, stockSummary } from '../progression';
-import { doorCostLabel, locationLabel } from '../board';
+import { curTile, doorCostLabel, locationLabel } from '../board';
+import { enemyRuleById } from '../enemyRules';
 import { G, lockFor, hasDoorCost } from '../state';
 import { actionPrice, artImg, emblem, esc, itemSummary } from './shared';
 import { actionDie, resourceFace, settled } from './dice';
@@ -71,9 +72,11 @@ export function eventContent(ev:EventDef){
     }).join('')}</div>`;
 }
 export function fleeContent(s:FleeCheckState,name:string){
+  const rule=!s.success&&enemyRuleById(curTile()?.refId);
   const title=s.resolved?(s.success?'绕行成功':'绕行失败'):`绕开${esc(name)}`;
   return `<div class="dialog-head">${actionDie('move')}<div>${s.resolved?`<small>${esc(name)}</small>`:''}<h2>${title}</h2></div></div>
     <div class="quote"><b>需要 ${s.need} 移动力</b>${s.resolved?` · 实得 <b>${s.total}</b><div class="escape-dice">${s.roll.map(d=>settled(resourceFace(d),false,d.color)).join('')}</div>`:` · 限投一次 · ${actionPrice(BASE.manaCostMove)}`}</div>
+    ${rule?`<p><b>${esc(rule.name)}</b> · ${esc(rule.detail)}</p>`:''}
     ${!s.resolved&&bypassWarning()?`<p class="quest-clue">${esc(bypassWarning())}</p>`:''}
     <div class="row end">${s.resolved?(s.success?'<button class="btn primary" data-act="flee-continue">继续前进</button>':'<button class="btn danger" data-act="flee-fight">被迫迎战</button>'):
       `<button class="btn" data-act="flee-fight">直接迎战</button>

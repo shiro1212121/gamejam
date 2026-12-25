@@ -1,7 +1,9 @@
-import { ITEM_MAP, LOOT_POOL_MAP, RINGS, activeMap } from './config';
+import { lootLights } from './art/lootLight';
+import { BASE, ITEM_MAP, LOOT_POOL_MAP, RINGS, activeMap } from './config';
 import { G, hasKey, lockFor, exhaustedLootKeys, exploredIds, markLootExhausted } from './state';
 import type { MapTileDef } from './data/types';
-import { chestCap, defaultTier, qualityId, regionalItem } from './data/chestRules';
+import type { ChestRoll } from './chestRoll';
+import { chestCap, defaultTier, gearQualities, qualityId, qualityName, regionalItem } from './data/chestRules';
 import type { BoardChest, BoardLootItem, BoardTile, LootPoolEntry, TileLootRoll } from './types';
 
 /** 只在开箱、战利品或事件实际结算时按权重抽取原款。 */
@@ -94,21 +96,48 @@ export function makeChest(d:MapTileDef,mapId:string,local=false):BoardChest|unde
   if(draws.length)return {tier:d.chestTier??defaultTier(d.ring),draws,opened:false};
 }
 
-export const unopened=(tile:BoardTile)=>tile.chest&&!tile.chest.opened?tile.chest:undefined;
+/** 战后箱须真正获胜才能搜，绕行只解除拦路。掉落和开箱各结算一次。 */
+export function unopened(tile:BoardTile){
+  if(!tile.chest||tile.chest.opened)return;
+  if((tile.kind==='enemy'||tile.kind==='ghost'||tile.kind==='gate')&&(!tile.cleared||tile.bypassed))return;
+  if(tile.kind==='event'&&!tile.cleared)return;
+  return tile.chest;
+}
+
+/** 用实际揭晓的装备汇总，包含行囊放不下的部分。补给单独指明，不冒充金装。 */
+export function chestSummary(items:BoardLootItem[]){
+  const counts=new Map<number,number>();
+  for(const {id,count} of items){
+    const item=ITEM_MAP[id];
+    if(item.kind==='equipment')counts.set(item.lootLevel,(counts.get(item.lootLevel)||0)+count);
+  }
+  if(!counts.size)return items.length?'补给 · '+qualityName(ITEM_MAP[items[0].id].lootLevel):'空箱';
+  return [5,3,1].filter(q=>counts.has(q)).map(q=>lootLights[q-1].name+'装×'+counts.get(q)).join(' ');
+}
 
 /** 最终确认后才查库。品质改变当地原款的附加效果，永远不用于选择更高地区。 */
-export function openTileChest(tile:BoardTile,level:number):BoardLootItem[]{
+export function openTileChest(tile:BoardTile,roll:ChestRoll):BoardLootItem[]{
   const chest=unopened(tile);
-  // 彩蛋红装不属于任何宝箱。非法品质不吞掉当次开箱机会。
-  if(!chest||![1,3,5].includes(level))return [];
-  chest.opened=true;
-  const out:BoardLootItem[]=[],spent=new Set<string>();
+  if(!chest||!roll||roll.tier!==chest.tier||!Number.isSafeInteger(roll.hits)||
+    roll.hits<0||roll.hits>roll.views.length||![1,3,5].includes(roll.supplyQuality))return [];
+  const out:BoardLootItem[]=[],gear:BoardLootItem[]=[],spent=new Set<string>();
   for(const r of chest.draws){
     const base=weightedPick(chestEntries(r.poolId,tile.ring));
     if(!base)continue;
-    out.push({id:qualityId(base.itemId,level),count:Math.floor(base.count),rollKey:r.key,rotating:r.rotating});
+    const id=base.itemId,count=Math.floor(base.count);
+    if(ITEM_MAP[id].kind==='equipment'){
+      for(let i=0;i<count;i++){
+        const entry={id,count:1,rollKey:r.key,rotating:r.rotating};
+        gear.push(entry);out.push(entry);
+      }
+    }else{
+      out.push({id:qualityId(id,roll.supplyQuality),count,rollKey:r.key,rotating:r.rotating});
+    }
     if(!r.refresh)spent.add(r.key);
   }
+  const levels=gearQualities(BASE.chestGearQuality,gear.map(x=>ITEM_MAP[x.id].grade),roll.hits);
+  gear.forEach((x,i)=>x.id=qualityId(x.id,levels[i]));
+  chest.opened=true;
   for(const key of spent)markLootExhausted(G.run.mapId,key);
   return out;
 }

@@ -13,6 +13,7 @@ import {
   deleteSelectedLink, cancelLink, clearCanvasSelection, focusTile,
 } from './mapview';
 import { renderDuel } from './duel';
+import { refreshChestPreview } from './chestSettings';
 import { renderGlobal, handleGlobalClick } from './global';
 import { renderStoryEditor, selectStoryTab } from './story';
 import { validateConfig } from '../data/validate';
@@ -218,6 +219,7 @@ function bindInput(el: HTMLInputElement | HTMLSelectElement): void {
   const path = el.dataset.bind;
   if (!path) return;
   bindSet(path, convert(el, el.dataset.kind || 'text'));
+  if(path.startsWith('global.balance.chestGearQuality.'))refreshChestPreview(main,state.config.balance.chestGearQuality);
   const die=path.match(/^cfg\.diceDefs\.(\d+)\.type$/);
   if(die&&el.value==='move')cleanMoveFaces(state.config.diceDefs[Number(die[1])]);
 }
@@ -276,6 +278,7 @@ main.addEventListener('change', e => {
       };
       if(t.kind!=='event')delete t.eventPoolId;
       if(t.kind!=='enemy')delete t.enemyVariants;
+      if(!['enemy','ghost'].includes(t.kind))delete t.patrolRoutes;
       if(['start','gate','extract'].includes(t.kind)){delete t.shuffleGroup;delete t.spawnChance;}
       if(!['enemy','ghost','gate'].includes(t.kind))delete t.rewardRolls;
       const src = opts[t.kind];

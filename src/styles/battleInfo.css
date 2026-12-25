@@ -65,3 +65,50 @@
 }
 
 .sum-term{display:inline-block;white-space:nowrap}
+
+/* 专属招式占用原预告位，点签查条件。点卯标记放左下，避让右上的重投勾选。 */
+.battle[data-phase=choose] .enemy-rule{
+  pointer-events:auto;line-height:1.44;text-align:left;border-radius:1em;
+  padding:.26em .75em .26em .32em;text-wrap:pretty
+}
+.enemy-rule b{
+  display:inline-block;padding:.04em .55em;background:var(--red);color:#fff9dc;
+  border-radius:1em;white-space:nowrap
+}
+.enemy-rule:hover{background:#ffe9a4}
+@media(min-width:601px) and (min-height:501px){
+  .battle[data-phase=release] #duel-caption:not(:empty){
+    width:max-content;max-width:60vw;white-space:normal;line-height:1.3;text-align:center
+  }
+}
+@media(max-width:390px) and (min-height:501px){
+  .battle[data-phase=settled] .duel-actions{bottom:calc(48px + env(safe-area-inset-bottom))}
+}
+.roll-call{
+  position:absolute;z-index:2;bottom:-5%;left:-5%;display:grid;place-items:center;
+  font:900 clamp(9px,calc(var(--slot)*.30),17px)/1 sans-serif;color:#fff9d6;background:var(--jade);
+  width:1.34em;height:1.34em;border-radius:50%;box-shadow:0 0 0 1px #fff5d3;pointer-events:none
+}
+.roll-call.absent{background:var(--red)}
+.pick-die:has(.roll-call.absent):not([aria-pressed=true]){outline:2px solid var(--red);outline-offset:-1px}
+.tries:has(.bridge-ticket,.ticket-spent){
+  display:flex;gap:.55em;align-items:center;padding-block:.15em;padding-right:.2em
+}
+.bridge-ticket,.ticket-spent{
+  background:#ffda7b;border-radius:1.3em;border:1.5px solid var(--ink);font-size:inherit;color:var(--ink);
+  min-height:2.2em;padding:.25em .8em;pointer-events:auto
+}
+.bridge-ticket:enabled:hover{background:#fff198}
+.bridge-ticket:disabled{background:#ede3ca;border-color:#9e8657;color:#715c40}
+.ticket-spent{display:grid;place-items:center;color:#fff9db;background:var(--jade);pointer-events:none}
+@media(max-width:600px),(max-height:500px){
+  .battle[data-phase=choose] .enemy-rule{max-width:98%;padding:.2em .55em .2em .25em}
+  .bridge-ticket,.ticket-spent{font-size:12px;padding:.2em .65em;min-height:28px}
+}
+@media(max-height:500px) and (min-width:460px){
+  .roll-planning:has(.bridge-ticket,.ticket-spent){max-width:68vw}
+  .battle[data-phase=choose] .enemy-rule{font-size:11px}
+}
+@media(max-width:670px) and (max-height:500px){
+  .tries:has(.bridge-ticket,.ticket-spent) .pick-note{display:none}
+}

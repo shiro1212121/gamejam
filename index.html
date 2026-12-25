@@ -5,10 +5,203 @@
     <meta name="viewport" content="width=device-width,initial-scale=1.0" />
     <meta name="theme-color" content="#fff7df" />
     <link rel="icon" href="./art/icons/taoyuan/props/ring.png" />
-    <title>搜神榜 · 桃源斗法</title>
+    <title>搜神榜·桃源记</title>
+    <meta property="og:title" content="搜神榜·桃源记" />
+    <!-- 加载页只用内联样式和矢量图，主包和游戏样式尚未到达时也能画出第一帧。 -->
+    <style>
+      body{margin:0}
+      #loading{
+        position:fixed;inset:0;z-index:10000;display:grid;place-items:center;overflow:hidden;isolation:isolate;
+        background:linear-gradient(#a2ebe8 0%,#dcf7e7 38%,#fff5d9 75%);
+        color:#20253e;font:700 16px/1.45 'Microsoft YaHei UI','PingFang SC',sans-serif;
+        text-align:center;touch-action:manipulation;transition:opacity .3s ease
+      }
+      #loading *{box-sizing:border-box}
+      #loading svg{display:block;overflow:visible;pointer-events:none}
+      #loading .land{position:absolute;bottom:0;width:100%;height:42%;z-index:-1}
+      #loading .branch{position:absolute;width:min(39vw,64vh);left:0;top:0;z-index:-1}
+      #loading .corner{top:auto;left:auto;right:0;bottom:0;transform:rotate(180deg);width:min(33vw,50vh)}
+      #loading .passage{width:min(74vw,398px,78vh);position:relative;transform:translateY(-4vh)}
+      #loading .lucky{width:100%;margin-bottom:1.6vh}
+      #loading .die{transform-origin:180px 115px;animation:load-float 2.3s ease-in-out infinite}
+      #loading .gleam{animation:load-glow 1.5s ease-in-out infinite alternate}
+      #loading .fall{position:absolute;inset:0;z-index:-1;pointer-events:none}
+      #loading .fall i{position:absolute;left:var(--x);top:-8%;background:linear-gradient(150deg,#ffacb7 48%,#ff829a 51%);
+        width:clamp(10px,2.5vmin,24px);aspect-ratio:1.65;border-radius:100% 8%;animation:load-petal 9s linear var(--t) infinite}
+      #loading .fall i:nth-child(even){animation-duration:12s;width:clamp(8px,1.75vmin,18px)}
+      #loading .caption{display:flex;align-items:center;justify-content:center;gap:.54em;margin-bottom:.7em;
+        font:900 clamp(22px,min(4.2vh,6.9vw),34px)/1.22 'STKaiti','KaiTi','Microsoft YaHei',serif;letter-spacing:.08em}
+      #loading .caption::before,#loading .caption::after{content:"";width:1.48em;height:.28em;background:#d79434;
+        clip-path:polygon(0 45%,78% 31%,89% 0,100% 50%,89% 100%,78% 69%,0 55%)}
+      #loading .caption::after{transform:scaleX(-1)}
+      /* 进度只改变朱红纸带的宽度，镂花与两端的菱形始终固定。 */
+      #load-track{position:relative;aspect-ratio:400/36;isolation:isolate}
+      #load-track>svg{position:absolute;inset:0;width:100%;height:100%}
+      #load-track .paper-strip{position:absolute;inset:25% 3.5%;background:#e7c78f}
+      #load-bar{position:relative;width:0;height:100%;background:#ce3233;transition:width .12s ease-out}
+      #load-bar .paper-flower{position:absolute;right:0;top:50%;height:225%;width:auto;transform:translate(50%,-50%);z-index:1;transition:transform .12s ease-out}
+      #load-track:not([aria-valuenow]) .paper-flower{animation:load-bloom 1.2s ease-in-out infinite alternate}
+      #load-track:not([aria-valuenow]) .paper-flower,
+      #load-track[aria-valuenow="0"] .paper-flower{transform:translate(20%,-50%)}
+      #load-track[aria-valuenow="100"] .paper-flower{transform:translate(80%,-50%)}
+      #load-value{display:block;margin-top:.32em;font:800 clamp(16px,min(2.9vh,4.6vw),21px)/1.4 'STKaiti','KaiTi','Microsoft YaHei',serif;
+        min-height:1.4em;color:#442839;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+      #load-retry{display:none;margin-top:.95em;padding:.55em 1.65em;border:2px solid #24253e;border-radius:2em;
+        background:#156753;color:#fff8de;text-decoration:none;box-shadow:inset 0 0 0 2px #ffd486,0 3px #744c3d}
+      #load-retry:focus-visible{outline:3px solid #b63945;outline-offset:4px}
+      #loading[data-error] #load-retry{display:inline-block}
+      #loading[data-error] #load-track{display:none}
+      #loading[data-error] #load-value{color:#8d2f32}
+      #loading[data-ready]{opacity:0;pointer-events:none}
+      #loading:not([data-started]) #load-retry{display:inline-block;position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;
+        visibility:hidden;animation:load-delay 0s 15s forwards}
+      @keyframes load-delay{to{visibility:visible}}
+      @keyframes load-float{0%,100%{transform:translateY(3px) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+      @keyframes load-glow{from{opacity:.3}to{opacity:1}}
+      @keyframes load-bloom{from{transform:translate(20%,-50%) rotate(-12deg)}to{transform:translate(20%,-50%) rotate(12deg)}}
+      @keyframes load-petal{
+        0%{transform:translate(0,-4vh) rotate(0)}
+        35%{transform:translate(-8vw,41vh) rotate(150deg)}
+        68%{transform:translate(3vw,78vh) rotate(255deg)}
+        100%{transform:translate(-6vw,120vh) rotate(430deg)}
+      }
+      @media(max-aspect-ratio:3/4){
+        #loading .land{width:160%;height:32%}
+        #loading .branch{width:68vw}
+        #loading .corner{width:56vw}
+        #loading .passage{transform:translateY(-1.5vh)}
+      }
+      @media(max-height:460px){
+        #loading .passage{transform:translateY(-2vh);width:min(56vw,300px)}
+        #loading .lucky{width:auto;height:40vh;margin:0 auto 1vh}
+        #loading .caption{margin-bottom:.45em}
+      }
+      @media(prefers-reduced-motion:reduce){
+        #loading,#loading *{transition:none}
+        #loading .die,#loading .gleam,#loading .fall i,#loading .paper-flower{animation:none!important}
+        #load-bar .paper-flower{transition:none}
+      }
+    </style>
   </head>
   <body>
-    <div id="app">
+    <section id="loading" aria-label="游戏加载">
+      <svg class="land" viewBox="0 0 1440 380" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="#c4e7d4" d="M0 93Q68 133 151 63T305 87Q371 95 452 194Q488 158 533 193T675 230Q744 189 840 209Q928 212 981 142Q1012 98 1052 123Q1084 134 1131 85Q1197 24 1260 72Q1292 86 1368 48L1440 8V380H0Z"/>
+        <path fill="#99d9c6" d="M0 12Q54 0 126 117Q148 151 186 132Q267 93 360 210Q391 198 446 229Q484 263 668 251Q826 264 936 218Q974 183 1049 208Q1080 214 1160 138Q1206 103 1235 141Q1280 165 1336 76Q1372 14 1440 52V380H0Z"/>
+        <path fill="#ffffe5" opacity=".85" d="M0 175Q197 219 340 227T793 243Q492 246 348 254T0 225ZM1440 143Q1325 201 1052 223Q1210 224 1440 184Z"/>
+        <path fill="#5fb9a6" d="M0 73Q65 53 124 183Q172 170 229 210Q281 242 343 248Q480 242 577 312H851Q935 281 1014 284Q1080 221 1153 242Q1227 217 1252 194Q1281 166 1307 183Q1398 78 1440 103V380H0Z"/>
+        <path fill="#a0d99b" d="M0 238Q115 203 251 261T658 299Q851 278 980 286T1247 246Q1349 232 1440 247V380H0Z"/>
+        <path fill="#fff2c9" d="M519 380Q554 346 752 329Q873 310 722 295Q955 305 813 333Q693 361 689 380Z"/>
+        <path fill="#53ac82" d="M0 230Q86 182 138 257Q227 226 300 321Q396 295 506 380H0ZM844 380Q959 321 1065 337Q1138 269 1227 293Q1335 194 1440 207V380Z"/>
+        <path fill="#f9a0a4" d="M0 258Q43 175 109 207Q174 182 210 243Q277 212 309 275Q371 257 396 314Q326 317 294 298Q200 305 155 269Q92 297 0 270ZM998 345Q1012 306 1046 316Q1072 277 1116 298Q1164 273 1184 310Q1214 312 1219 345Q1157 341 1111 355Q1060 340 998 345Z"/>
+        <path fill="#ffd1c1" d="M0 233Q42 163 105 200Q176 181 207 237Q247 211 290 247Q241 231 209 270Q180 230 138 246Q98 217 60 239Q28 221 0 233ZM1026 323Q1054 277 1112 293Q1164 261 1188 312Q1147 302 1116 321Q1066 299 1026 323Z"/>
+        <path fill="#338f73" d="M0 275Q77 243 133 301Q216 268 240 330Q352 299 398 380H0ZM1064 380Q1195 334 1261 304Q1345 263 1440 306V380Z"/>
+      </svg>
+      <svg class="branch" viewBox="0 0 430 218" aria-hidden="true">
+        <defs>
+          <g id="load-flower" stroke-linejoin="round">
+            <path fill="#ff97a4" stroke="#b84058" stroke-width="2.6" d="M-10-16Q-12-38 0-31Q14-38 11-16Q31-26 31-13Q42 1 18 5Q36 23 19 23Q11 39 0 15Q-12 37-21 24Q-38 21-18 5Q-41 1-31-12Q-32-26-10-16Z"/>
+            <path fill="#ffdbcd" d="M-6-7Q-6-27 0-21Q8-27 6-7Q23-17 22-9Q29-1 10 1Q22 16 13 15Q10 24 0 8Q-9 24-13 15Q-22 14-10 1Q-29-1-22-9Q-23-17-6-7Z"/>
+            <circle r="7" fill="#ffba4a" stroke="#e9654a" stroke-width="2"/>
+            <circle cx="-2" cy="-2" r="3" fill="#fff3bd"/>
+          </g>
+          <g id="load-twig" stroke-linejoin="round">
+            <path fill="#673847" stroke="#24253e" stroke-width="4" d="M-17 125Q24 87 93 75Q157 48 171-17H192Q185 11 165 37Q221 31 288 21Q337 14 364-10H387Q370 21 288 32Q219 46 183 46Q239 82 274 72Q324 34 335 44Q298 58 279 84Q203 89 154 55Q118 86 83 96Q48 116 32 166L2 208L16 161Q38 124 35 110L-17 154Z"/>
+            <path fill="#349565" stroke="#1d6049" stroke-width="3" d="M230 68Q264 44 284 62Q256 81 230 68ZM307 23Q335-8 367 13Q335 32 307 23ZM116 70Q119 121 83 136Q79 100 116 70Z"/>
+            <path fill="#ff96a5" stroke="#322944" stroke-width="4" d="M-25 103Q-5 87 18 90Q1 50 59 61Q51 37 99 39Q114 15 137 19Q150-5 191 8Q231 32 256-16H-25ZM-21 152Q-4 123 24 144Q26 187-21 189Z"/>
+            <use href="#load-flower" transform="translate(45 21) rotate(12) scale(1.36)"/>
+            <use href="#load-flower" transform="translate(4 74) rotate(-13)"/>
+            <use href="#load-flower" transform="translate(83 62) rotate(6) scale(.83)"/>
+            <use href="#load-flower" transform="translate(147 19) rotate(-19) scale(.84)"/>
+            <use href="#load-flower" transform="translate(26 135) scale(.83)"/>
+            <use href="#load-flower" transform="translate(208 43) scale(.75)"/>
+            <use href="#load-flower" transform="translate(286 12) rotate(8) scale(.97)"/>
+            <use href="#load-flower" transform="translate(293 69) rotate(-10) scale(.52)"/>
+            <use href="#load-flower" transform="translate(370 -2) rotate(-7) scale(.62)"/>
+          </g>
+        </defs>
+        <use href="#load-twig"/>
+      </svg>
+      <svg class="branch corner" viewBox="0 0 430 218" aria-hidden="true"><use href="#load-twig"/></svg>
+      <div class="fall" aria-hidden="true">
+        <i style="--x:9%;--t:-4s"></i><i style="--x:21%;--t:-1s"></i><i style="--x:33%;--t:-7s"></i>
+        <i style="--x:51%;--t:-2s"></i><i style="--x:75%;--t:-1s"></i><i style="--x:81%;--t:-8s"></i>
+        <i style="--x:88%;--t:-6s"></i><i style="--x:96%;--t:-3s"></i>
+      </div>
+      <div class="passage">
+        <svg class="lucky" viewBox="0 0 360 210" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+          <circle fill="#ffe7a0" cx="180" cy="108" r="89"/>
+          <circle stroke="#efb348" fill="none" stroke-width="2" stroke-dasharray="164 9 61 6 53 9" cx="180" cy="108" r="95"/>
+          <path fill="#fffdf0" d="M6 77Q28 74 39 61C42 46 69 42 73 59C83 51 98 56 96 67Q118 75 136 74L75 78Q44 75 6 77M213 92Q237 94 259 78C261 64 285 59 288 75C301 63 313 71 314 82Q342 92 362 92Q314 97 292 93T213 92"/>
+          <path fill="none" stroke="#ffd78a" stroke-width="3" d="M33 71Q49 70 52 61Q59 52 65 60Q69 69 59 68M246 90Q267 90 271 80Q277 71 282 78Q286 85 277 85"/>
+          <g class="gleam" fill="#fff9cd" stroke="#f5aa30" stroke-width="2.5">
+            <path d="M94 87Q95 105 109 105Q96 108 94 123Q92 108 78 105Q92 103 94 87ZM253 17Q255 32 266 34Q255 36 253 50Q251 36 240 34Q251 32 253 17Z"/>
+            <path d="M119 9V25M111 17H127M285 102V120M276 111H294M53 103V113M48 108H58"/>
+          </g>
+          <g class="die" stroke="#29223d" stroke-width="5">
+            <g transform="rotate(-10 180 105)">
+              <path fill="#ba2638" d="M114 85Q114 75 123 70L190 40Q198 36 206 42L244 67Q250 72 249 82L241 139Q241 149 232 155L196 180L126 159Q116 156 116 147Z"/>
+              <path fill="#ff9d45" d="M116 78Q115 73 126 68L189 39Q199 35 206 41L244 66Q250 71 244 78L202 108Z"/>
+              <path fill="#f74b3b" d="M115 87Q114 75 126 76L193 91Q205 93 204 105L201 166Q202 181 188 177L127 161Q116 158 116 146Z"/>
+              <path stroke="#ffd47f" stroke-width="4" fill="none" d="M123 125V92Q122 83 130 85L185 97M146 66L191 46Q198 43 204 48M211 99L239 80"/>
+              <path stroke="#cb2634" stroke-width="6" fill="none" d="M125 145Q125 152 133 154L188 168Q193 170 193 163L196 108"/>
+              <g stroke="none" fill="#fff5c8">
+                <ellipse cx="189" cy="65" rx="14" ry="8" stroke="#df692e" stroke-width="2"/>
+                <ellipse cx="219" cy="144" rx="6" ry="10" transform="rotate(15 219 144)"/>
+                <ellipse cx="225" cy="121" rx="6" ry="10" transform="rotate(15 225 121)"/>
+                <ellipse cx="232" cy="97" rx="6" ry="10" transform="rotate(15 232 97)"/>
+                <g transform="matrix(1 .24 0 1 137 102)" stroke="#cd3130" stroke-width="2">
+                  <circle r="9"/><circle cx="44" r="9"/><circle cx="22" cy="20" r="9"/>
+                  <circle cy="40" r="9"/><circle cx="44" cy="40" r="9"/>
+                </g>
+              </g>
+            </g>
+          </g>
+          <path fill="#fff9dd" stroke="#29223d" stroke-width="4" d="M11 156Q58 161 82 145Q87 123 112 134C121 112 151 116 158 145Q193 148 192 167C235 150 241 127 267 130C287 110 315 125 311 145Q334 141 344 158Q324 157 302 168Q253 210 159 195C112 195 84 176 50 179Q67 166 97 168Q51 171 11 156Z"/>
+          <path fill="#f3c76d" d="M94 170Q151 183 195 180T295 153Q265 191 193 193Q154 194 94 170Z"/>
+          <path fill="none" stroke="#e9a73b" stroke-width="4.5" d="M66 158Q91 154 94 149C99 138 118 141 117 151Q116 160 106 155M161 174C193 170 176 147 155 158Q143 165 154 170M214 169Q246 160 253 148C268 130 286 145 272 154Q265 157 263 151"/>
+          <use href="#load-flower" transform="translate(125 148) rotate(15) scale(.88)"/>
+        </svg>
+        <div id="load-label" class="caption" role="status">正在前往桃源</div>
+        <div id="load-track" role="progressbar" aria-label="游戏资源加载进度" aria-valuemin="0" aria-valuemax="100">
+          <svg viewBox="0 0 400 36" aria-hidden="true">
+            <defs>
+              <path id="paper-edge" d="M1 18 14 5H386L399 18 386 31H14Z"/>
+              <pattern id="paper-lace" patternUnits="userSpaceOnUse" width="46.5" height="18" fill="#fff2ca">
+                <path d="M0 5 4 9 0 13ZM46.5 5 42.5 9 46.5 13Z
+                 M6 4 12 4 15 9 10 8ZM6 14 10 10 15 9 12 14ZM40.5 4 34.5 4 31.5 9 36.5 8ZM40.5 14 36.5 10 31.5 9 34.5 14Z"/>
+                <path transform="translate(23.25 9) scale(.435)" fill-rule="evenodd" d="M-4-6-7-14-4-18 0-16 4-18 7-14 5-5 11-11 16-9 15-5 18-2 16 2 7 3 14 7 14 12 9 13 7 17 3 15 0 7-3 15-7 17-9 13-14 12-14 7-7 3-16 2-18-2-15-5-16-9-11-11ZM0-6 6 0 0 6-6 0Z"/>
+              </pattern>
+            </defs>
+            <use href="#paper-edge" y="2" fill="#9b5b45"/>
+            <use href="#paper-edge" fill="#fff2c8" stroke="#45293a" stroke-width="2"/>
+          </svg>
+          <div class="paper-strip">
+            <div id="load-bar">
+              <svg class="paper-flower" aria-hidden="true" viewBox="-20 -20 40 40" stroke-linejoin="round">
+                <path fill="#266148" stroke="#253644" stroke-width="1.6" d="M-8-3-24-8-32-4-22 1-30 7-19 9-8 4Z"/>
+                <path fill="#95cf78" d="M-26-5-10 0-19-1ZM-24 6-11 2-16 5Z"/>
+                <path fill="#ff92a1" stroke="#5e2233" stroke-width="2" d="M-4-6-7-14-4-18 0-16 4-18 7-14 5-5 11-11 16-9 15-5 18-2 16 2 7 3 14 7 14 12 9 13 7 17 3 15 0 7-3 15-7 17-9 13-14 12-14 7-7 3-16 2-18-2-15-5-16-9-11-11Z"/>
+                <path fill="#fff1cc" d="M0-3-3-12 0-10 3-12 1-3 10-7 9-4 12-1 3 0 11 7 7 8 5 12 0 4-6 12-7 8-11 7-3 0-13-2-10-4-11-7Z"/>
+                <path fill="#ffb735" stroke="#aa2d36" stroke-width="2" d="M0-6 6-1 4 5-4 5-6-1Z"/>
+              </svg>
+            </div>
+          </div>
+          <svg viewBox="0 0 400 36" aria-hidden="true">
+            <path transform="translate(14 9)" fill="url(#paper-lace)" d="M0 0H372V18H0Z"/>
+            <g id="paper-end" transform="translate(-2 0)">
+              <path fill="#af3033" stroke="#452638" stroke-width="1.8" d="M-11 18 4 3 19 18 4 33Z"/>
+              <path fill="#ffe0a2" fill-rule="evenodd" d="M-7 18 4 7 15 18 4 29Z M-3 18 4 11 11 18 4 25Z"/>
+              <path fill="#fff0be" d="M0 18 4 14 8 18 4 22Z"/>
+            </g>
+            <use href="#paper-end" transform="translate(400 0) scale(-1 1)"/>
+          </svg>
+        </div>
+        <span id="load-value">加载中…</span>
+        <a id="load-retry" href="">重新加载</a>
+      </div>
+    </section>
+    <div id="app" inert>
       <main id="main">
         <section id="stage" aria-label="桃源地图">
           <canvas id="world" aria-label="棋盘，拖动画面移动镜头"></canvas>
@@ -61,6 +254,6 @@
       <div id="quest-news" role="status"></div>
       <div id="stage-toast" role="status"></div>
     </div>
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/src/entry.ts"></script>
   </body>
 </html>

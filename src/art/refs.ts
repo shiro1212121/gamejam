@@ -18,8 +18,17 @@ export const roomArt = {
   meals:'art/scenes/taoyuan/hearth.svg',
   build:'art/scenes/taoyuan/scroll-stand.svg',
 };
+export const titleArt = {
+  wide:'art/title/porch.webp',
+  square:'art/title/porch-square.webp',
+  portrait:'art/title/porch-mobile.webp',
+  logo:'art/title/logo.webp',
+  subtitle:'art/title/taoyuan.webp',
+  horizon:'art/title/horizon.webp',
+  knock:'art/title/gate.wav',
+};
 export const builtIn = new Set([...catalogKeys.flatMap(k => [sheet.files[k].path,catalog[k].path]), ...Object.keys(castSheets),
-  ...Object.values(roomArt),
+  ...Object.values(roomArt), ...Object.values(titleArt),
   ...weapons.flatMap(kind=>[weaponPath(kind),weaponPath(kind,true)])]);
 export const tileKeys: ArtKey[] = ['tiles/01-blossom','tiles/02-dew','tiles/03-grass','tiles/04-cloud'];
 const oldTiles = /^(?:art\/tiles\/(?:cangjing|guanghan|guanxing|huangquan|kunlun|leijie|longgong|taoyuan|xianshi|xiaoleiyin)\.png)$/;

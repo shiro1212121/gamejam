@@ -1,5 +1,6 @@
-import { FACE_LABEL } from '../config';
+import { DUEL, FACE_LABEL } from '../config';
 import { previewCombatRoll } from '../combat';
+import { canTradeTicket, hasBridgeTicket } from '../enemyRules';
 import { play } from '../presentation/audio';
 import { enemyPips } from '../schools';
 import { visibleFrame, type Beat } from '../render/battle';
@@ -29,14 +30,14 @@ export function startRibbon(){
 function faceLabel(d:FaceResult,i:number){
   const face=d.face;
   const mark=FACE_LABEL[face.icon||'blank']+(face.extra?'、'+FACE_LABEL[face.extra]:'')+(face.value>1?' ×'+face.value:'');
-  return esc(`第 ${i+1} 颗，${d.diceName}，${mark}${d.upgraded?'（转为暴击）':d.guaranteed?'（空面保底）':''}`);
+  return esc(`第 ${i+1} 颗，${d.diceName}，${mark}${d.upgraded?'（转为暴击）':d.guaranteed?'（空面保底）':''}${d.called?'，点卯'+(face.icon||face.extra?'已到':'缺席'):''}`);
 }
 
 export function combatSelection(){
   return Array.from(document.querySelectorAll<HTMLElement>('#battle .pick-die[aria-pressed="true"]'),b=>Number(b.dataset.val));
 }
 
-export function toggleCombatDie(button:HTMLElement){
+export function toggleCombatDie(button:HTMLElement,quiet=false){
   const retry=document.querySelector<HTMLButtonElement>('#battle [data-act="combat-reroll"]');
   if(!retry||button.hasAttribute('disabled'))return;
   const index=button.dataset.linked??button.dataset.val;
@@ -50,7 +51,7 @@ export function toggleCombatDie(button:HTMLElement){
   retry.disabled=count===0;
   const prompt=document.querySelector<HTMLElement>('#battle .pick-note');
   if(prompt)prompt.textContent=count?'已选 '+count+' 颗':'点骰重投';
-  play('select');
+  if(!quiet)play('select');
 }
 
 type Side='hero'|'foe';
@@ -69,12 +70,14 @@ function rankDice(set:FaceResult[],side:Side,phase:RollPhase|'exchange',s?:Comba
   set.forEach((die,i)=>{
     const pips=enemyPips(die,!enemy);
     const lane:Lane=pips.damage?'attack':pips.guard?'guard':'other';
-    if(phase==='exchange'&&lane==='other'&&!die.fire&&!die.sealed&&die.face.icon!=='poison'&&die.face.icon!=='star'&&die.face.icon!=='seal')return;
+    if(phase==='exchange'&&lane==='other'&&!die.called&&!die.fire&&!die.sealed&&die.face.icon!=='poison'&&die.face.icon!=='star'&&die.face.icon!=='seal')return;
     const changed=!passive&&s?.pending?.changed.includes(i);
     const spin=phase==='throw'||phase==='reroll'&&changed||phase==='follow'&&die.bonus;
     const moving=spin?`<span class="flight" data-order="${order}">${cube(die.die.faces,die.index,order++,enemy,die.die.color)}</span>`:'';
     const badge=die.upgraded?'暴':die.guaranteed?'保':'';
-    const content=`${moving}<span class="landed">${markedFace(die,enemy)}${badge?'<i class="roll-badge">'+badge+'</i>':''}</span>`;
+    const present=die.face.icon||die.face.extra;
+    const call=die.called?`<i class="roll-call ${present?'present':'absent'}" aria-hidden="true">${present?'到':'缺'}</i>`:'';
+    const content=`${moving}<span class="landed">${markedFace(die,enemy)}${badge?'<i class="roll-badge">'+badge+'</i>':''}${call}</span>`;
     const attr=`data-side="${side}" data-die="${i}" data-damage="${die.sealed?0:pips.damage}" data-guard="${die.sealed?0:pips.guard}"`;
     const label=faceLabel(die,i);
     if(!die.sealed&&pips.damage&&pips.guard){
@@ -122,7 +125,15 @@ export function combatRollPanel(s:CombatState,phase:RollPhase) {
 
 export function combatPrompt(s:CombatState,bonus:number){
   const note=s.rerollsLeft?'点骰重投':'重投';
-  return `<div class="tries" role="status"><span class="pick-note">${note}</span>余 <strong>${s.rerollsLeft}</strong> 次${bonus?`<span class="reroll-gain">盾 +${bonus}</span>`:''}</div>`;
+  let ticket='';
+  if(hasBridgeTicket(s)){
+    const can=canTradeTicket(s),{reduction,rerolls}=DUEL.enemyRules.crane;
+    const blocked=s.rerollsLeft===DUEL.rerollCap?'重投已满':'重投会超限';
+    const hint=can?`换票 · 重投 +${rerolls}，本轮不再抵消 ${reduction} 攻`:`${blocked}，过桥票仍可抵消 ${reduction} 攻`;
+    ticket=`<button type="button" class="bridge-ticket" data-act="combat-ticket" aria-label="${hint}" title="${hint}" ${can?'':'disabled'}>
+      ${can?'换票 · 重投 +'+rerolls:blocked}</button>`;
+  }else if(s.pending?.ticketTraded)ticket='<b class="ticket-spent">已换票</b>';
+  return `<div class="tries"><span role="status"><span class="pick-note">${note}</span>余 <strong>${s.rerollsLeft}</strong> 次${bonus?`<span class="reroll-gain">盾 +${bonus}</span>`:''}</span>${ticket}</div>`;
 }
 
 export function combatExchange(r:TurnReport){

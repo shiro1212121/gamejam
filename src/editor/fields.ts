@@ -47,6 +47,7 @@ export function convert(el: HTMLInputElement | HTMLSelectElement, kind: string):
     return el.value === '' || Number.isNaN(n) ? undefined : n;
   }
   if (kind === 'idlist') return el.value.split(/[,，\s]+/).map(s => s.trim()).filter(Boolean);
+  if (kind === 'patrol') return el.value.trim()?el.value.trim().split(/[；;]/).map(row=>row.trim().split(/[,，\s]+/).filter(Boolean)):undefined;
   if (kind === 'recaps') return el.value.trim()?el.value.trim().split(/\r?\n/):undefined;
   if (kind === 'favor') return el.value.trim()==='fixed'?'fixed':el.value.trim()?Number(el.value):undefined;
   if (kind === 'optional') return el.value === '' ? undefined : el.value;

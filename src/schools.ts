@@ -68,6 +68,10 @@ export function opening(s:CombatState,foeCount:number){
     s.divine=true;
     s.opening.divine=deity(s);
     s.opening.rerolls=grantRerolls(s,value(s,'trinket','avatar','rerolls'));
+    s.divineRefundTurns=value(s,'trinket','avatar','sustain');
+  }else if(s.divine&&s.divineRefundTurns>0){
+    s.opening.rerolls=grantRerolls(s,1);
+    s.divineRefundTurns--;
   }
   s.fires??=[];
   while(s.fires.length<foeCount)s.fires.push(0);
@@ -139,7 +143,7 @@ export function crownReward(s:CombatState,hero:FaceResult[],sealed:number,burn:n
   if(!d?.styleId)return 0;
   let progress=0;
   switch(d.styleId){
-    case 'fortune':return grantRerolls(s,countDice(hero,'star')*trait(d,'rerolls'));
+    case 'fortune':return grantRerolls(s,Math.min(trait(d,'refundCap'),countDice(hero,'star')*trait(d,'rerolls')));
     case 'combo':progress=hero.filter(v=>v.bonus==='combo').length;break;
     case 'counter':progress=hero.filter(v=>v.die.special==='riposte').length;break;
     case 'crit':progress=countIcons(hero,'crit');break;

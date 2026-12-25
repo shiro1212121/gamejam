@@ -1,7 +1,7 @@
 *{box-sizing:border-box}
 :root{--ink:#27253e;--jade:#115f54;--red:#a6372b;--paper:#fffaf0;--line:#d6b784;--display:"STKaiti","KaiTi","Kaiti SC",serif}
 body{margin:0;background-color:#f8ecd1;background-image:radial-gradient(#dfbe854d .8px,transparent 1px);background-size:8px 8px;color:var(--ink);font:15px/1.45 "Microsoft YaHei",system-ui,sans-serif}
-header,.brand,nav,.flags,.flags label,#head{display:flex;align-items:center}
+header,.brand,nav,.flags,.check,#head{display:flex;align-items:center}
 header,#head,.flags{justify-content:space-between}
 header{background:#134943;color:#fff6d3;border-bottom:4px solid #eba74b;padding:10px 2.1vw;min-height:76px}
 .brand{gap:15px}h1{font:900 35px/1 var(--display);letter-spacing:.055em;margin:0}
@@ -23,16 +23,19 @@ button:disabled,select:disabled{opacity:.46;cursor:default}
 select{width:100%;padding:7px 6px;max-width:100%;background:#fff9eb;min-height:38px}
 .group,.pair{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .group.five{grid-template-columns:repeat(5,minmax(0,1fr))}
-.pair{grid-template-columns:1fr 1fr;gap:10px}
+.pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pair select{font-size:13px;padding-inline:4px}
 #equipment.fixed{grid-template-columns:1fr}
-.flags #full-wrap[hidden]{display:none}
+#training[hidden]{display:none}
+#training .check{align-self:end;min-height:38px}
+#loadout{margin-top:9px;font-size:12px;color:#775339}
 .group button{min-height:38px;padding:4px 0;white-space:nowrap}
 button[aria-pressed=true]{border-color:var(--jade);color:white;background:var(--jade);box-shadow:inset 0 0 0 2px #ffffff24}
 #quality [aria-pressed=true]{color:#fff;background:var(--tone);border-color:var(--ink)}
 #quality [data-key=gold][aria-pressed=true],#quality [data-key=white][aria-pressed=true]{color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 button:not(:disabled):hover{filter:brightness(.95);border-color:var(--ink)}
 .flags{margin:14px 0 12px;gap:5px;flex-wrap:wrap}
-.flags label{cursor:pointer;margin:0;font:700 13px/1.4 system-ui,sans-serif;color:var(--jade);gap:5px}
+.check{cursor:pointer;margin:0;font:700 13px/1.4 system-ui,sans-serif;color:var(--jade);gap:5px}
 input{margin:0;accent-color:var(--jade);width:16px;height:16px}
 #go{width:100%;border:2px solid var(--ink);font:800 21px var(--display);padding:9px;background:#ffd16a;border-radius:40px;box-shadow:0 3px #80352c,inset 0 2px #fff4c8}
 button[aria-pressed=true]:disabled{opacity:.86}

@@ -82,7 +82,7 @@ export interface ItemDef {
   desc: string;
   slot?: EquipSlot;
   grade?: number;
-  /** 非宝箱奖励的默认光色。开箱品质只读本次最终命中的骰面数。 */
+  /** 非宝箱奖励的默认光色。宝箱装备按自身阶数和最终命中数逐件判定。 */
   lootLevel?: number;
   /** 开箱得到的同款品质版本，仍使用原款的地区品阶。 */
   baseId?: string;
@@ -109,7 +109,7 @@ export interface ItemDef {
   /** 背包网格中占用的宽 / 高（格数）。不填则由 itemSize() 按 kind / slot 推断 */
   w?: number;
   h?: number;
-  /** 仅背包道具（slot = backpack）：装备后把角色背包替换为该列数 × 行数 */
+  /** 仅背包装备。这里是基础尺寸，生效行数还要加上行囊修行等级。 */
   bagCols?: number;
   bagRows?: number;
 }
@@ -285,6 +285,8 @@ export interface BoardDoor {
 
 /** 棋盘上的一个格子（大地块） */
 export interface BoardTile {
+  /** 随机巡逻队的原型，独立于本趟实际位置 defId。 */
+  patrolSource?: string;
   label?: string;
   waymark?: string;
   sign?: string;
@@ -403,7 +405,7 @@ export interface RollDieView {
   /** 本次投中的是第几面（0..5）：3D 骰子定格时把这一面转到正面 */
   faceIndex: number;
 }
-export interface RollView { type: 'move' | 'search'; dice: RollDieView[]; total: number; note: string; found?: string[]; quality?:number; rerolls?:number; }
+export interface RollView { type: 'move' | 'search'; dice: RollDieView[]; total: number; note: string; found?: string[]; chestSummary?:string; rerolls?:number; }
 
 export type DeathCause = 'combat' | 'starve' | 'event';
 
@@ -462,6 +464,8 @@ export interface RunState {
 
 /** 投骰时记录真实索引。演出只读本回合报告，不依赖战报文字或下一回合状态。 */
 export interface FaceResult {
+  /** 点卯锁定原骰位，重投仍在此位。 */
+  called?: boolean;
   bonus?: 'combo'|'crit';
   fire?: number;
   ignited?: number;
@@ -560,6 +564,8 @@ export interface GuardRecord {
 export interface CombatRoll {
   hero: FaceResult[];
   foe: FaceResult[];
+  /** 偶数轮已把过桥票兑换成重投，本轮不再减攻。 */
+  ticketTraded?: boolean;
   foeRerolled?: boolean;
   rerolls: number;
   changed: number[];
@@ -568,8 +574,12 @@ export interface CombatState {
   gear?: Partial<Record<EquipSlot,ItemDef>>;
   /** 以下记录只用于本场，回合预览复制可变数据，不消耗随机数。 */
   dummy?:boolean;
+  /** 只在本次验票仙鹤的收翅与双翅两轮之间有效。 */
+  bridgeTicket?:boolean;
   opening?:{divine?:string; fire?:number; seals?:number; rerolls?:number; flipped?:boolean};
   divine?:boolean;
+  /** 降神冠在本次变身后仍能补回重投的轮数。 */
+  divineRefundTurns?:number;
   fires?:number[];
   targets?:number[];
   sparks?:number[];
@@ -606,7 +616,7 @@ export interface CombatState {
   enemyIcon: string;
   enemyHp: number;
   enemyMaxHp: number;
-  /** 仅在玩家主动撤退时使用。战斗攻击、格挡只认实际骰面。 */
+  /** 仅在玩家主动撤退时使用。 */
   retreatDamage: number;
   /** 敌人的骰子池：每回合也掷骰决定打多少 / 挡多少 */
   enemyDice: DiceDef[];

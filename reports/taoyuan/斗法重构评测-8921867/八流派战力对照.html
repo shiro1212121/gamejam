@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>搜神榜 · 八流派斗法战力报告</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f4ed;color:#203138;font:15px/1.6 "Microsoft YaHei","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}h1,h2,h3,p{margin:0}h1,h2,h3{font-family:"STKaiti","KaiTi","Noto Serif SC",serif}button,select{font:inherit;color:inherit;cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #efb456}main,article{max-width:1170px;margin:auto;padding-inline:30px}
+header{background:radial-gradient(ellipse at 78% 0,#2b5355,transparent 60%),#102b34;color:#fffaf0;border-top:6px solid #c69759}
+article{padding-top:34px;padding-bottom:38px;position:relative}header h1{font-size:clamp(28px,4.5vw,46px);line-height:1.3;letter-spacing:.05em;margin:9px 0}header p{color:#cbdbdb;font-size:16px;max-width:870px}
+.meta{font-size:12px;color:#a7c7c8;display:flex;align-items:center;gap:11px;letter-spacing:.08em}.seal{border:1px solid #e3bd77;color:#eed2a2;padding:3px 9px;border-radius:3px}
+.dice{position:absolute;right:38px;top:36px;color:#dedeac;width:92px;transform:rotate(14deg);opacity:.8}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #ccd7bc42;margin-top:26px;padding-top:22px;gap:17px}.summary>div:not(:first-child){border-left:1px solid #ccd7bc42;padding-left:32px}
+.summary label{font-size:14px;color:#c9dedc}.values{display:flex;align-items:baseline;gap:13px;font-family:Georgia,serif;font-size:clamp(17px,3.3vw,34px);line-height:1.35;margin:6px 0}.values i{font-size:.65em;font-style:normal;color:#83afa7}.values b{font-weight:500;color:#f5cf86}.summary small{color:#9fc3bf}
+section{margin:34px 0 39px}.head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px;flex-wrap:wrap}h2{font-size:28px;letter-spacing:.03em;line-height:1.35}h2 span{color:#ad7542;font:normal 21px Georgia,serif;margin-right:12px}
+nav,.tools{display:flex;flex-wrap:wrap;gap:6px}.tools{align-items:center}button,select{border:1px solid #c7d3ce;background:transparent;padding:6px 12px;border-radius:5px;font-size:14px}
+button:hover{background:#eeede3}button[aria-pressed=true]{background:#195e59;color:white;border-color:#195e59}
+.panel{background:#fffef9;border:1px solid #d9ddd4;border-radius:10px;margin:14px 0 0;overflow:hidden}
+.banner{display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:16px 20px;background:#e8efea;color:#234945}.banner b{font-size:16px}.banner strong{color:#9b501d}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:right;min-width:870px;white-space:nowrap}
+th,td{padding:11px 18px;border-bottom:1px solid #eaeae1}th{color:#5e6f74;background:#f8f8f1;font-size:13px;font-weight:500}td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:#fffef9;z-index:2}td:first-child{font-weight:600}
+td:last-child,th:last-child{padding-right:22px}
+tbody tr:hover td{background:#f3f5ed}.barWrap{display:flex;align-items:center;gap:11px;justify-content:flex-end}.bar{height:7px;width:clamp(64px,8vw,115px);position:relative;background:#e4ebe5;border-radius:4px}.bar i{display:block;border-radius:4px;background:#29887d;height:100%}
+.barWrap span{min-width:67px}.try .bar i{background:#d18c43}.try{color:#9a5019}.bar:after{position:absolute;content:"";height:13px;width:1px;background:#192e4575;left:50%;top:-3px}
+.positive{color:#006b5f}.neg{color:#b4533c}.note{padding:11px 18px;color:#5a6b72;font-size:13px}.sub{color:#5a6b72;font-size:14px;margin-bottom:10px}
+.read{display:flex;align-items:start;gap:14px;margin-top:15px}.read b{white-space:nowrap;color:#8f501f;border-left:3px solid #ba7844;padding-left:10px}
+.paths,.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.paths{margin-top:14px}
+.path,.rules>div{background:#ebece5;padding:16px 18px;border-top:2px solid #76a49a}.path strong{font-size:21px;margin-left:8px;color:#1a615d}
+.rules>div{background:#fffef9;border-top-color:#c8934c}.rules h3{font-size:22px;margin-bottom:6px}
+footer{padding:18px 0 38px;border-top:1px solid #cdd2c8;font-size:13px;color:#58676e}
+a{color:#17665f;text-underline-offset:4px}footer a{margin-right:20px}footer p{margin-top:12px}
+@media(max-width:900px){main,article{padding-inline:17px}.dice{display:none}.summary>div:not(:first-child){padding-left:14px}.summary{gap:12px}.summary small{font-size:11px}.values{gap:6px}.paths,.rules{gap:8px}.path{font-size:13px;padding:12px}.path strong{font-size:17px}}
+@media(max-width:680px){.summary,.paths,.rules{grid-template-columns:1fr}.summary>div,.summary>div:not(:first-child){display:grid;grid-template-columns:1fr auto;align-items:center;border:0;padding:0}.summary small{grid-column:1/-1}.values{font-size:21px;margin:0}.summary{gap:15px}article{padding-block:23px}.head{gap:9px}h2{font-size:23px}button,select{font-size:13px;padding:6px 8px}header p{font-size:14px}section{margin-block:27px}.read{display:block}.read b{display:block;margin-bottom:6px}.path{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.banner{padding:11px}.note{font-size:12px;padding:11px}th,td{padding:10px 12px}.meta{flex-wrap:wrap}.bar{width:48px}table{min-width:730px}}
+@media print{nav,.tools,.dice{display:none}header,header p,.meta,.summary label,.summary small,.values b{background:white;color:#172e36}table{min-width:0;font-size:12px}th,td{padding:7px}article,main{padding-inline:0}.bar{display:none}.panel,section{break-inside:avoid}section{margin:18px 0}}
+</style></head>
+<body><header><article>
+<svg class="dice" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 25L51 4L96 25L95 72L51 96L4 73ZM4 25L51 49L96 25M51 49V96M10 32L45 50L45 86L10 69Z"/><g fill="currentColor" stroke="none"><ellipse cx="50" cy="26" rx="9" ry="4.5"/><circle cx="20" cy="48" r="3.8"/><circle cx="35" cy="70" r="3.8"/><circle cx="64" cy="57" r="4"/><circle cx="83" cy="47" r="4"/><circle cx="64" cy="77" r="4"/><circle cx="83" cy="67" r="4"/></g></svg>
+<div class="meta"><span class="seal">搜神榜</span><span>桃源 · 斗法评测</span> <span>b235a64 → 8921867</span></div>
+<h1>八流派战力与关卡难度</h1>
+<p>重构后，四阶白装已经足以稳定击败白虎。真正拉开流派差距的是击杀速度、剩余气血和对重投的依赖。</p>
+<div class="summary" id="summary"></div>
+</article></header><main>
+<section>
+<div class="head"><h2><span>01</span>选一套装备，比较八个流派</h2>
+<div class="tools"><label for="order">排序　</label><select id="order"><option value="0">流派顺序</option><option value="1">现版胜率从高到低</option><option value="2">现版回合从少到多</option><option value="3">现版胜后余血从多到少</option><option value="6">试算胜率从高到低</option></select></div></div>
+<nav id="menu" aria-label="选择装备和敌人"></nav>
+<div class="panel"><div id="info" class="banner" aria-live="polite"></div><div class="scroll">
+<table><thead><tr><th>流派</th><th>现版胜率</th><th>平均回合</th><th>胜时余血</th><th>首轮原攻</th><th id="special">强招还手率</th><th class="try">方案 B 胜率</th><th class="try">试算回合</th></tr></thead><tbody id="rank"></tbody></table></div>
+<p class="note" id="fine"></p></div>
+<div class="read"><b>读数提醒</b><p id="takeaway"></p></div>
+</section>
+<section><div class="head"><h2><span>02</span>重构前后，哪里变容易了</h2><div id="level" class="tools"><button>同阶白装</button><button>同阶蓝装</button></div></div>
+<p class="sub">桃溪、云桥、灵台各用一、二、三阶同系套装。单场入场气血为 17/23、17/23、20/26。每格 8 个流派，各 2,000 场。变化以百分点计。</p>
+<div class="panel"><div class="scroll"><table><thead><tr><th>精英与关主</th><th>旧版胜率</th><th>现版胜率</th><th>变化</th><th>现版平均回合</th><th>现版平均损血</th></tr></thead><tbody id="stage"></tbody></table></div>
+<p class="note">同口径空槽比较。流派、装备骰和部分敌方规则共同变化，不能只归因于某一技能。</p></div>
+<h3 style="margin:22px 0 4px;font-size:21px">满血起步，连续打普通怪、精英和关主</h3>
+<p class="sub">各段独立测试。每流派每段 1,000 组，只在两场之间按调息 0 / 1 / 2 回血。箭头从旧版指向现版。</p>
+<div class="paths" id="path"></div></section>
+<section><div class="head"><h2><span>03</span>上线前，先过这三道检查</h2></div>
+<div class="rules">
+<div><h3>首通装备</h3>方案 B 下，20/26 气血的三阶蓝装打白虎仅 2.56%。武器和衣服换成四阶白装后升到 49.07%。建议把两件装备放在白虎前可定向取得的位置。</div>
+<div><h3>试桩资格</h3>正式挑战要求全修满、四件四阶金装，且此前未获胜。建议放开蓝装无奖切磋，保留金装首次胜利的红装奖励检查。</div>
+<div><h3>器灵与重投</h3>方案 B 把第三枚器灵从三阶武器换成三阶衣服后，蓝装打桩均胜率升到 60.78%。暴击流主动追暴也可突破七成，需另做高手复测。</div>
+</div></section>
+<footer><a href="斗法平衡评测.md">完整报告与试算参数</a><a href="精英与关主机制.md">七个对手的设计</a><a href="同敌竞速/同敌竞速.md">八流派竞速矩阵</a>
+<p>所有胜率均从玩家视角计算。蓝装对桩为模拟直入。青色表示现版，琥珀色表示未上线的方案 B，条形中线为 50%。使用项目随包配置与固定随机种子，不读玩家存档。每轮最多整批重投一次空面，默认不主动追暴。百分数独立四舍五入。</p></footer>
+</main><script>
+const {vectors,diffs}={"vectors":[{"title":"白装 · 白虎","hint":"四阶白装　零修炼 · 20/20 气血 · 无器灵","dummy":false,"n":4000,"cur":99.65,"target":51.13,"turns":4.46,"hp":15.58,"rows":[["连击",100,3.04,13.58,13.28,2.05,41.95,3.28],["暴击",98.45,3.07,12.12,16.29,19.05,57.35,2.94],["叠甲",99.75,4.31,18.15,12.11,42.18,49.3,5.24],["反击",99.78,7.51,13.39,3.88,100,48.45,6.56],["灼烧",99.95,4.01,18.96,14.01,31.33,49.93,4.44],["封印",100,4.62,17.15,9.08,93.43,54.23,5.9],["运势",99.33,5.77,12.06,3.1,100,57.48,4.98],["降神",99.93,3.36,19.63,14.68,9.45,50.38,6.7]]},{"title":"蓝装 · 白虎","hint":"四阶蓝装　满修炼 · 30/30 气血 · 武四、衣四、武三器灵","dummy":false,"n":4000,"cur":100,"target":99.97,"turns":2.88,"hp":28.47,"rows":[["连击",100,2.07,27.35,20.59,0,100,2.92],["暴击",100,2.32,25.89,22.01,1.55,99.78,2.79],["叠甲",100,2.5,29.99,18.88,0.03,100,3.21],["反击",100,4.39,29.76,6.83,96.83,100,5.22],["灼烧",100,2.39,30,20.45,0.03,100,3.11],["封印",100,3.19,29.43,12.77,0.93,100,4.79],["运势",100,4.19,25.38,5.68,98.98,100,4.88],["降神",100,2,30,22.36,0,100,3.76]]},{"title":"蓝装 · 练功桩","hint":"四阶蓝装　满修炼 · 30/30 气血 · 武四、衣四、武三器灵 · 跳过金装准入","dummy":true,"n":4000,"cur":97.54,"target":49.02,"turns":5.37,"hp":18.57,"rows":[["连击",98.38,3.72,11.56,20.61,0,50.8,3.47],["暴击",87.38,3.75,9.29,21.99,0,48.65,3.18],["叠甲",100,4.68,26.12,18.85,0,55.28,4.45],["反击",100,7.53,23.43,6.84,0,46.68,6.33],["灼烧",100,4.43,26.83,18.59,0,43.35,3.72],["封印",99.93,5.97,17.73,12.78,0,45.15,6.07],["运势",94.65,6.91,10.85,5.67,0,51.63,5.56],["降神",99.98,5.95,24.74,22.33,0,50.6,5.64]]},{"title":"金装 · 练功桩","hint":"四阶金装　满修炼 · 30/30 气血 · 武四、衣四、武三器灵 · 正式准入","dummy":true,"n":4000,"cur":99.44,"target":63.07,"turns":5.07,"hp":20.46,"rows":[["连击",99.13,3.96,12.68,19.57,0,61.4,3.77],["暴击",97.98,3.46,13.06,25.1,0,77,3.19],["叠甲",100,4.36,26.49,19.87,0,61.85,4.3],["反击",100,7.16,24.31,7.82,0,59.95,6.44],["灼烧",100,4.53,27.18,18.95,0,29.6,3.72],["封印",99.95,5.61,21.59,13.61,0,82.73,6.24],["运势",98.5,6.73,13.7,6.44,0,65.23,5.82],["降神",99.95,4.78,25.26,24.66,0,66.78,5.02]]},{"title":"白装 · 已修炼","hint":"四阶白装　强身二、练剑二 · 26/26 气血 · 无器灵","dummy":false,"n":1200,"cur":99.99,"target":81.51,"turns":4.39,"hp":21.9,"rows":[["连击",100,3.04,19.58,13.28,2.05,80.67,3.76],["暴击",99.98,3.08,18.02,16.29,18.73,77.67,3.25],["叠甲",100,4.09,24.74,12.11,35.8,82.42,5.65],["反击",100,7.23,20.71,3.88,100,92.17,7.4],["灼烧",100,3.99,25.04,14.01,30.68,75.67,5.11],["封印",100,4.52,23.51,9.08,92.8,90.67,6.38],["运势",99.93,5.79,17.98,3.1,100,84.08,6.11],["降神",100,3.36,25.62,14.68,9.45,68.75,7.19]]},{"title":"白装 · 满修炼","hint":"四阶白装　满修炼 · 30/30 气血 · 无器灵","dummy":false,"n":1200,"cur":100,"target":95.89,"turns":3.96,"hp":26.41,"rows":[["连击",100,2.93,23.89,14.28,0.48,98.5,3.71],["暴击",100,2.9,22.79,17.29,13,93.33,3.35],["叠甲",100,3.65,29.14,13.11,16.43,97.17,5.25],["反击",100,6.06,26.14,4.88,100,99.75,6.63],["灼烧",100,3.51,29.61,15.37,8.55,94.5,4.81],["封印",100,4.17,27.86,10.08,64.8,98.92,5.84],["运势",100,5.41,22.02,4.1,100,92.92,6.09],["降神",100,3.09,29.83,15.68,2.8,92,6.63]]},{"title":"蓝装 · 空槽桩","hint":"四阶蓝装　满修炼 · 30/30 气血 · 无器灵 · 跳过金装准入","dummy":true,"n":1200,"cur":82.37,"target":12.14,"turns":6.57,"hp":10.62,"rows":[["连击",74.93,4.03,7,17.26,0,11.42,3.26],["暴击",40.53,3.9,5.8,17.45,0,13.33,3.09],["叠甲",97.43,6.44,16.28,14.95,0,3.25,4.03],["反击",96.2,9.24,12.5,4.9,0,5.92,5.18],["灼烧",97.98,5.7,20.37,15.57,0,30.5,4.5],["封印",95.8,6.78,11.77,10.74,0,3.25,5.39],["运势",64.3,7.37,6.7,4.1,0,24.33,5.3],["降神",91.83,9.06,15.22,17,0,5.08,5.66]]}],"diffs":[{"rows":[["精英·摇铃灯使",99.94,99.47,6.97,4.47,-0.47],["石狮门卫",48.21,76.83,7.52,10.48,28.62],["精英·巡哨灯官",43.83,84.19,10.44,10.23,40.36],["验票仙鹤",25.6,59.91,7.59,13.71,34.31],["精英·点卯灯君",60.02,99.54,6.8,6.83,39.52],["白虎将军",3.51,36.48,6.76,17.97,32.97]],"paths":[[38.61,50.66],[0.65,18.38],[0,30.29]]},{"rows":[["精英·摇铃灯使",100,100,5.87,3.03,0],["石狮门卫",57.76,94.63,6.82,8.4,36.87],["精英·巡哨灯官",58.04,95.46,8.75,7.05,37.42],["验票仙鹤",32.23,79.53,6.94,10.88,47.3],["精英·点卯灯君",70.32,99.99,5.24,4.01,29.67],["白虎将军",5.25,86.24,6.22,11.87,80.99]],"paths":[[49.29,80.26],[3.61,57.25],[0.21,83.84]]}]};
+const $=id=>document.getElementById(id), num=x=>x.toFixed(2), pct=x=>num(x)+'%';
+const bar=(x,alt=false)=>'<td class="'+(alt?'try':'')+'"><div class="barWrap"><div class="bar"><i style="width:'+x+'%"></i></div><span>'+pct(x)+'</span></div></td>';
+$('summary').innerHTML=vectors.slice(0,3).map((row,i)=>'<div><label>'+['四白零修　对战白虎','四蓝满修三灵　对战白虎','四蓝满修三灵　对战练功桩'][i]+'</label><div class="values"><span>'+pct(row.cur)+'</span><i>→</i><b>'+pct(row.target)+'</b></div><small>现版 → 方案 B　 /　目标'+(i===1?' 稳定碾压':' 五五开')+'</small></div>').join('');
+const notes=[
+'旧版同口径 47.69%。现版四白零修已有 99.65%，只在约一半场次让白虎活到强招还手。提高大招伤害无法覆盖其余场次。',
+'满修蓝装已达成碾压。现版降神平均 2.00 回合、每场零损血，反击平均 4.39 回合。两者通关率相同，打起来很不一样。',
+'现版灼烧和叠甲的安全余量很大。暴击最快的一批战斗很短，但只重投空面容易失手。蓝装仅模拟战力，正式入口要求四件四阶金装。',
+'正式入口实际能够穿戴的配置。方案 B 下金装灼烧仅 29.60%，低于蓝装。金装多一枚骰但使用白色骰面，必须另调金装品质曲线。',
+'白装五五开的目标对入场状态很敏感。方案 B 下同样的修炼，满血 26 点时胜率 81.51%，带伤 20 点时为 56.89%。',
+'满修空槽的四阶白装，旧版已经有 97.54% 胜率。将白装锚定为零修炼，可让养成保留明显收益。',
+'现版满修蓝装空槽已经有 82.37% 胜率。方案 B 下空槽到三枚战斗器灵的跨度变大，不能把三灵当作普通玩家的默认进度。'
+];
+let page=0;
+$('menu').innerHTML=vectors.map((x,i)=>'<button data-i="'+i+'">'+x.title+'</button>').join('');
+function show(i){
+ page=i;
+ const r=vectors[i],order=+$('order').value;
+ const rows=r.rows.slice();
+ if(order)rows.sort((a,b)=>order===2?a[order]-b[order]:b[order]-a[order]);
+ [...$('menu').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ $('info').innerHTML='<b>'+r.hint+'</b><span>现版 '+pct(r.cur)+'　→　<strong>方案 B '+pct(r.target)+'</strong></span>';
+ $('rank').innerHTML=rows.map(([name,win,turns,hp,first,sig,target,time])=>'<tr><td>'+name+'</td>'+bar(win)+'<td>'+num(turns)+'</td><td>'+num(hp)+'</td><td>'+num(first)+'</td><td>'+(r.dummy?'—':pct(sig))+'</td>'+bar(target,true)+'<td>'+num(time)+'</td></tr>').join('');
+ $('fine').textContent='现版每流派 4,000 场，方案 B 每流派 '+r.n.toLocaleString('en-US')+' 场。回合包含败局，胜时余血只计赢下的场次。'+(r.dummy?'现版练功桩没有强招。':'强招还手率统计至少一次活到强招反击结算的场次，包含伤害被挡下的情况。');
+ $('takeaway').textContent=notes[i];
+}
+[...$('menu').children].forEach((b,j)=>b.onclick=()=>show(j));
+$('order').onchange=()=>show(page);
+function change(i){
+ [...$('level').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ const d=diffs[i];
+ $('stage').innerHTML=d.rows.map(([name,old,now,turn,loss,delta])=>'<tr><td>'+name+'</td>'+bar(old)+bar(now)+'<td class="'+(delta>=0?'positive':'neg')+'">'+(delta>0?'+':'')+num(delta)+'</td><td>'+num(turn)+'</td><td>'+num(loss)+'</td></tr>').join('');
+ $('path').innerHTML=d.paths.map(([a,b],j)=>'<div class="path"><div>'+['桃溪 · 木鱼起步','云桥 · 加班灯笼起步','灵台 · 点名灯官起步'][j]+'</div><div>'+pct(a)+'　→<strong>'+pct(b)+'</strong></div></div>').join('');
+}
+[...$('level').children].forEach((b,j)=>b.onclick=()=>change(j));
+show(0);change(1);
+</script></body></html>

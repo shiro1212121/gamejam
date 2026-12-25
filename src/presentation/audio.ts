@@ -23,6 +23,23 @@ export function initSound(){
 }
 export function soundEnabled(){return enabled;}
 export function soundLabel(){return enabled?'音效 开':'音效 关';}
+/** 标题停留时由浏览器预载门环声，点击时接入已有音效总线。录音未就绪就略过，不等网络。 */
+export function prepareKnock(url:string){
+  const recording=new Audio();
+  recording.preload='auto';
+  recording.src=url;
+  return ()=>{
+    if(!enabled||document.hidden||recording.readyState<HTMLMediaElement.HAVE_CURRENT_DATA)return;
+    activateSound();
+    if(!audio||!bus)return;
+    try{
+      const source=audio.createMediaElementSource(recording);
+      source.connect(bus);
+      recording.onended=()=>source.disconnect();
+      void recording.play().catch(()=>source.disconnect());
+    }catch{/* 无可用音轨时仍可推门 */}
+  };
+}
 export function toggleSound(){
   enabled=!enabled;
   try{localStorage.setItem(pref,enabled?'on':'off');}catch{}

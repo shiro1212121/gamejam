@@ -7,7 +7,7 @@ import { collectionGains, rememberGear } from './collection';
 import { canPackMore, changeHomeGear, departurePlan, launchInventory, vaultExchange } from './equipment';
 import { play } from './presentation/audio';
 import {
-  BASE, BOARD, ITEM_MAP, RINGS, SLOT_LABEL, STYLE_MAP, fleeCostOf,
+  BASE, BOARD, ENEMY_MAP, ITEM_MAP, RINGS, SLOT_LABEL, STYLE_MAP, fleeCostOf,
 } from './config';
 import {
   G, createEmptyRun, hasKey, lockFor, receiveKey, reposition, addLog, bagCols, bagRows, manaSaveChance, compactBag, consumeDoorCost, defOf,
@@ -21,19 +21,21 @@ import {
 } from './board';
 import { bookedEvent, canBook, checkDice, costProblem, encounterAt, eventPlaceLabel, rememberChoice, nextChapter } from './encounters';
 import { ChestRoll, SearchRoll } from './chestRoll';
-import { chestTiers, qualityName } from './data/chestRules';
-import { openTileChest, takePool, victoryDrops } from './loot';
+import { chestTiers } from './data/chestRules';
+import { chestSummary, openTileChest, takePool, victoryDrops } from './loot';
 import { leads,roadHint } from './landmarks';
 import { payUpgrade, recoveryOnClaim, stockSummary } from './progression';
 import { awardChallenge, startChallenge } from './dummy';
 import { offerPlan, spiritDie } from './spirits';
-import { startCombat, prepareCombatRoll, rerollCombat, rollTurn } from './combat';
+import { startCombat, prepareCombatRoll, rerollCombat, rollTurn, tradeBridgeTicket } from './combat';
 import { guardSummary } from './defense';
 import {
   consumeClickSuppressed, focusPlayer, initRender, pickDoor, pickMoveByDir, pickMoveTarget,
   resizeAll, screenToWorld, startRenderLoop, view, walk, isTraveling, finishTravel, openChest, launchIntoMap,
 } from './render';
 import * as UI from './ui';
+import { showTitle } from './ui/title';
+import { warmArt } from './art/images';
 import type {
   BoardLootItem, BoardTile, CombatState, DeathCause, EquipSlot, EventDef, FleeCheckState, RunState,
 } from './types';
@@ -316,7 +318,7 @@ function onEnter(): void {
 // ---------------------------------------------------------------- 绕开判定
 function fleeLabel(): string {
   const t = curTile();
-  return t.kind === 'ghost' ? '那位旅人' : '这里的敌人';
+  return t.kind === 'ghost' ? '那位旅人' : ENEMY_MAP[t.refId]?.name || '这里的敌人';
 }
 
 function openFleeCheck(t: BoardTile): void {
@@ -405,18 +407,24 @@ function doSearch(): void {
   }else{
     const session=new ChestRoll(t.chest!.tier),wasRecovered=t.recovered;
     let loot:ReturnType<typeof collectReadyLoot>|undefined;
+    let summary='';
     UI.playDiceRoll({
       type:'search',views:session.views,total:session.hits,label:'命中',chest:session,
       collect:()=>{
         if(!r.active||G.run!==r)return {got:[],newLeft:[]};
-        return loot??=collectReadyLoot(t,openTileChest(t,session.quality));
+        if(!loot){
+          const items=openTileChest(t,session);
+          summary=chestSummary(items);
+          loot=collectReadyLoot(t,items);
+        }
+        return loot;
       },
       onDone:()=>{
         if(!r.active||G.run!==r||!loot)return;
         const {got,blocked}=loot;
-        const note=`${chestTiers[session.tier].name} · 命中 ${session.hits}/${session.views.length} · ${qualityName(session.quality)}`+
+        const note=`${chestTiers[session.tier].name} · 命中 ${session.hits}/${session.views.length} · ${summary}`+
           (session.used?' · 重骰 '+session.used+' 次':'');
-        r.lastRoll={type:'search',dice:session.views,total:session.hits,quality:session.quality,
+        r.lastRoll={type:'search',dice:session.views,total:session.hits,chestSummary:summary,
           rerolls:session.used,note,found:got};
         storySignal('chest');
         openChest();
@@ -584,6 +592,8 @@ const actions: UI.UIActions = {
     resizeAll();
     UI.refresh();
     UI.clearToast();
+    // 新档先把带宽留给片头，落地后再预取其他武器和战斗动作。
+    if(fromOpening)warmArt();
     if(plan.left.length)UI.toast('留在家中 · '+plan.left.slice(0,3).map(i=>ITEM_MAP[i.defId]?.name).join('、')+(plan.left.length>3?'等':''));
   },
 
@@ -820,6 +830,10 @@ const actions: UI.UIActions = {
     if (!combat || UI.battlePlaying() || !rerollCombat(combat,indices)) return;
     UI.showCombat(combat,'reroll');
   },
+  onTradeTicket() {
+    if (!combat || UI.battlePlaying() || !tradeBridgeTicket(combat)) return;
+    UI.showCombat(combat,'ticket');
+  },
 
   onCombatRoll() {
     if (!combat?.pending || combat.over || UI.battlePlaying()) return;
@@ -871,6 +885,7 @@ const actions: UI.UIActions = {
     const t = curTile();
     t.cleared = true;
     t.fled = false;
+    if(searchTarget(t)==='loot')addLog('战斗结束，原地还有宝箱可以搜集。','key');
     const drops=victoryDrops(s.rewardIds,t.rewardRolls);
     for(const id of drops)rememberGear(t.defId,id,'战胜');
     const loot = grantLoot(drops);
@@ -989,7 +1004,7 @@ const actions: UI.UIActions = {
 function bindInput(): void {
   window.addEventListener('keydown', e => {
     // 新手引导使用原生对话框。让回车、空格、Esc 仅操作当前引导。
-    if(document.getElementById('field-guide')||document.querySelector('#offer-confirm[open]'))return;
+    if(document.getElementById('field-guide')||document.querySelector('#offer-confirm[open],#modal-root[data-page="title"]'))return;
     if(e.target instanceof HTMLInputElement && e.key!=='Escape')return;
     if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
     if(e.repeat&&[' ','Enter','f','b','F','B'].includes(e.key)){e.preventDefault();return;}
@@ -1071,17 +1086,24 @@ function bindInput(): void {
 }
 
 // ---------------------------------------------------------------- 启动
-function boot(): void {
-  storySignal('ready');
+export function boot(): void {
   initRender();
   UI.initUI(actions);
   bindInput();
-  UI.setSelectedRing(0);
-  focusPlayer();
-  UI.refresh();
   startRenderLoop();
-  if (!G.save.introSeen) UI.startStory();
-  else UI.showBase();
+  function enter(loaded=false,opening?:HTMLVideoElement){
+    // 读档也从同一入口进入。先选定进度，再结算任务与展示提醒。
+    storySignal('ready');
+    UI.setSelectedRing(0);
+    focusPlayer();
+    UI.refresh();
+    if (!G.save.introSeen) UI.startStory(opening);
+    else { UI.showBase(); warmArt(); }
+    if(loaded)UI.toast('存档已载入');
+  }
+  // 内部试打和教学检查会在隔离的 srcdoc 内直接操作房间。
+  if(import.meta.env.DEV && location.href==='about:srcdoc')enter();
+  else showTitle(enter);
 }
 
 // 调试句柄（生产构建会被剔除）
@@ -1097,4 +1119,4 @@ if (import.meta.env.DEV) {
   (window as any).__MISTFALL_SKIP_BATTLE__ = () => UI.skipBattle();
 }
 
-boot();
+export { loadStartupArt } from './art/startup';

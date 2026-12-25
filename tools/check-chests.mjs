@@ -16,13 +16,14 @@ function fixed(random,action){
   try{Math.random=random;return action();}finally{Math.random=previous;}
 }
 try {
-  const {defaultConfig,parseConfig,activeMap}=await load('data/load');
+  const {defaultConfig,parseConfig,activeMap,isDraftDirty}=await load('data/load');
   const {validateConfig}=await load('data/validate');
   const {ITEM_MAP,DICE_MAP,BARE_DICE,FACE_ICON,LOOT_POOL_MAP,RINGS,STYLES}=await load('config');
-  const {G,makeItem,hasDoorCost,consumeDoorCost,exhaustedLootKeys,mapLocks,receiveKey,hasKey,markDoorOpened,
+  const {G,makeItem,hasDoorCost,consumeDoorCost,exhaustedLootKeys,mapLocks,keyGuard,receiveKey,hasKey,markDoorOpened,
     equipFromBag,unequipSlot,migrateTraining,markExplored}=await load('state');
-  const {chestCap,chestTiers,qualityId,qualityBands}=await load('data/chestRules');
-  const {makeChest,openTileChest,chestEntries,victoryDrops}=await load('loot');
+  const {chestCap,chestTiers,qualityId,gearOdds,gearQualities}=await load('data/chestRules');
+  const {spiritDie}=await load('spirits');
+  const {makeChest,openTileChest,chestEntries,victoryDrops,chestSummary}=await load('loot');
   const {instantiateBoard,searchTarget,combatDicePool,rollResource,entryCost,canRollMove}=await load('board');
   const {ChestRoll,SearchRoll,chestRetries,chestDice}=await load('chestRoll');
   const {checkDice}=await load('encounters');
@@ -30,19 +31,69 @@ try {
   const config=defaultConfig(),map=activeMap(),tiers={low:8,medium:8,high:8};
   const issues=c=>validateConfig(c).filter(x=>x.level==='error');
   assert.deepEqual(issues(config),[]);
-  assert.deepEqual(qualityBands(config.balance.chestQualityByHits,11).at(-1),{range:'3–11',level:5});
+  const rule=config.balance.chestGearQuality;
+  for(const grade of [1,2,3,4])for(let hits=0;hits<=11;hits++){
+    const p=gearOdds(rule,grade,hits);
+    assert.equal(p.white+p.blue+p.gold,100);
+    assert(p.gold<=rule.maxGoldPct&&p.blue>=0&&p.white>=0&&p.gold>=0);
+    assert.equal(p.gold>0,hits>=grade);
+    if(hits===0)assert.equal(p.white,100);
+    if(hits){
+      const prior=gearOdds(rule,grade,hits-1);
+      assert(p.white<=prior.white&&p.gold>=prior.gold);
+    }
+    if(grade>1){
+      const lower=gearOdds(rule,grade-1,hits);
+      assert(p.white>=lower.white&&p.gold<=lower.gold);
+    }
+    const counts={1:0,3:0,5:0};
+    for(let i=0;i<100;i++)counts[fixed(()=>(i+.5)/100,()=>gearQualities(rule,[grade],hits)[0])]++;
+    assert.deepEqual([counts[1],counts[3],counts[5]],[p.white,p.blue,p.gold]);
+  }
+  assert.deepEqual(gearOdds(rule,undefined,1),gearOdds(rule,1,1));
+  assert.deepEqual(fixed(()=>.9999,()=>gearQualities(rule,[1,2,3,4],1)),[5,3,1,1]);
+  assert.deepEqual(fixed(()=>.9999,()=>gearQualities(rule,[1,2,3,4],4)),[3,3,3,5]);
+  assert.deepEqual(fixed(()=>0,()=>gearQualities(rule,[4,4],4)),[1,1]);
+  // 四阶双件箱，枚举两个独立判定与随机留金。顺序不能给武器或衣服额外优势。
+  const outcomes={white:0,blue:0,gold:0},winner=[0,0];
+  for(let a=0;a<100;a++)for(let b=0;b<100;b++)for(const tie of [.25,.75]){
+    const seq=[(a+.5)/100,(b+.5)/100,tie];
+    const levels=fixed(()=>seq.shift(),()=>gearQualities(rule,[4,4],4));
+    const which=levels.indexOf(5);
+    assert.equal(levels.lastIndexOf(5),which);
+    if(which>=0)winner[which]++;
+    for(const q of levels)outcomes[q===1?'white':q===3?'blue':'gold']++;
+  }
+  assert.deepEqual(winner,[4816,4816]);
+  assert.deepEqual(outcomes,{white:10400,blue:19968,gold:9632});
+  const oldQuality=structuredClone(config);
+  delete oldQuality.balance.chestGearQuality;
+  assert.equal(isDraftDirty(parseConfig(JSON.stringify(oldQuality))),false);
+  const customQuality=structuredClone(config);
+  customQuality.balance.chestGearQuality.thresholds[3].gold=194;
+  const imported=parseConfig(JSON.stringify(customQuality));
+  assert.deepEqual(imported.balance.chestGearQuality,customQuality.balance.chestGearQuality);
+  assert.deepEqual(gearOdds(imported.balance.chestGearQuality,4,4),{white:26,blue:47,gold:27});
+  console.log('四阶概率表逐点枚举、零命中白装、混阶装备、额外蓝装和同箱限金通过');
   const legacy=structuredClone(config);
   delete legacy.duel;
+  delete legacy.balance.chestGearQuality;
+  legacy.balance.upgradeDefs.find(u=>u.key==='search').desc='每级每趟增加一次翻找。开箱可选骰，暗门和奇遇整组重投，每次限一次。';
   legacy.balance.chestQualityByHits=[1,1,2,3,4,5,6,6];
   legacy.enemies.find(e=>e.id==='ty_foe_a19').hp=45;
   const modern=parseConfig(JSON.stringify(legacy));
   assert.deepEqual(modern.duel,config.duel);
+  assert.deepEqual(modern.balance.chestGearQuality,rule);
+  assert.deepEqual(modern.balance.upgradeDefs,config.balance.upgradeDefs);
+  const edited=structuredClone(config);
+  edited.balance.chestGearQuality.thresholds[0].blue++;
+  assert.deepEqual(parseConfig(JSON.stringify(edited)).balance.chestGearQuality,edited.balance.chestGearQuality);
   assert.deepEqual(modern.balance.chestQualityByHits,config.balance.chestQualityByHits);
   assert.equal(modern.enemies.find(e=>e.id==='ty_foe_a19').hp,45);
   assert.deepEqual(issues(modern),[]);
   const invalid=structuredClone(config);
   invalid.duel.faces.combo.attack.blue[2]='攻 攻 盾攻 空 空';
-  assert.ok(issues(invalid).some(e=>e.scope==='斗法 · 连击 · 攻击骰 蓝 三阶'&&e.msg.includes('六面')));
+  assert.ok(issues(invalid).some(e=>e.scope==='斗法 · 连击 · 攻击骰 蓝 / 金 三阶'&&e.msg.includes('六面')));
   assert.deepEqual(RINGS.map((r,i)=>chestCap(r,i)),[1,2,4]);
   let run=instantiateBoard(0);
   assert.equal(chestRetries(),0);
@@ -59,6 +110,15 @@ try {
     assert.ok(!combatDicePool(set).some(d=>d===BARE_DICE.attack||d===BARE_DICE.defense));
     assert.equal(chestDice('medium',trinket.diceIds.map(id=>DICE_MAP[id])).length,n);
     for(const item of set)verifyQuality(ITEM_MAP[item.baseId],item,q);
+    if(q===5)for(const item of set){
+      const spirit=spiritDie(item.baseId);
+      assert.equal(spirit.spirit,item.baseId);
+      assert.equal(spirit.id,item.diceIds[0]);
+      assert.deepEqual(spirit.faces,DICE_MAP[spirit.id].faces);
+      // 旧档的箱 6 仍按金装处理，只有四阶武器和衣服有独立红装。
+      assert.deepEqual(ITEM_MAP['@箱6_'+item.baseId].diceIds,item.diceIds);
+      assert.equal(!!ITEM_MAP[qualityId(item.baseId,6)],g===4&&['weapon','armor'].includes(item.slot));
+    }
   }
   function verifyQuality(base,variant,level){
     if(!base.styleId)return;
@@ -70,10 +130,14 @@ try {
     assert.equal(die.quality,level);
     assert.equal(die.color,config.duel.colors[({1:'white',3:'blue',5:'gold'})[level]]);
     assert.equal(die.faces.length,6);
-    if(level===5)assert.deepEqual(die.faces,DICE_MAP[base.diceIds[0]].faces);
+    if(level===5){
+      const blue=ITEM_MAP[qualityId(base.id,3)];
+      assert.equal(ids.length,blue.diceIds.length+1);
+      assert.deepEqual(die.faces,DICE_MAP[blue.diceIds[0]].faces,variant.id);
+    }
     if(['move','search'].includes(die.type)){
       assert.ok(die.faces.every(f=>!f.icon||f.icon===die.type));
-      assert.equal(die.faces.filter(f=>f.icon).length,(grade<3?3:4)+Number(level===3));
+      assert.equal(die.faces.filter(f=>f.icon).length,(grade<3?3:4)+Number(level!==1));
     }
   }
   for(const die of [BARE_DICE.move,...Object.values(DICE_MAP).filter(d=>d.type==='move')]){
@@ -85,7 +149,7 @@ try {
       assert.ok(views[0].faces.every(k=>k===FACE_ICON.move||k===FACE_ICON.blank));
     }
   }
-  console.log('八流派四阶白蓝金、徒手替换和移动骰六面通过');
+  console.log('八流派一至四阶金装继承蓝面、器灵、旧箱品质、徒手替换和移动骰六面通过');
   assert.equal(chestDice('low').length,1);
   const sources=['ty_combo_trinket1','ty_seal_trinket1','ty_crit_trinket2'];
   G.save.upgrades.technique=3;
@@ -97,7 +161,7 @@ try {
     const roll=fixed(()=>index++<hits?0:.999,()=>new ChestRoll(tier));
     assert.equal(index,chestDice(tier).length);
     assert.equal(roll.hits,hits);
-    assert.equal(roll.quality,[1,3,3,5,5,5,5,5,5][hits]);
+    assert.equal(roll.supplyQuality,[1,3,3,5,5,5,5,5,5][hits]);
     return roll;
   };
   for(const [tier,n] of Object.entries(tiers)){
@@ -139,23 +203,40 @@ try {
     }
     for(let hits=0;hits<=tiers[chest.tier];hits++){
       const roll=makeRoll(chest.tier,hits);
-      const current={...tile,chest:structuredClone(chest)};
+      const current={...tile,kind:def.kind,chest:structuredClone(chest),cleared:false};
+      if(['enemy','gate','ghost'].includes(current.kind)){
+        assert.equal(searchTarget(current),undefined);
+        assert.deepEqual(openTileChest(current,roll),[]);
+        assert.equal(current.chest.opened,false);
+        assert.equal(searchTarget({...current,cleared:true,bypassed:true}),undefined);
+      }
+      current.cleared=true;
       assert.equal(searchTarget(current),'loot');
-      const opened=fixed(()=>.999,()=>openTileChest(current,roll.quality));
+      const opened=fixed(()=>.999,()=>openTileChest(current,roll));
       assert.equal(opened.length,chest.draws.length);
+      const gear=opened.filter(q=>ITEM_MAP[q.id].kind==='equipment');
+      const gold=gear.filter(q=>ITEM_MAP[q.id].lootLevel===5);
+      assert(gold.length<=1);
+      if(gear.length){
+        assert.equal(gold.length,Number(gear.some(q=>gearOdds(rule,ITEM_MAP[q.id].grade,hits).gold>0)));
+        assert.equal(chestSummary(opened).includes('金装'),!!gold.length);
+      }
       for(const item of opened){
         const d=ITEM_MAP[item.id];
-        assert.equal(d.lootLevel,roll.quality);
+        if(d.kind==='equipment'){
+          const p=gearOdds(rule,d.grade,hits);
+          assert.equal(d.lootLevel!==1,p.white<100);
+        }else assert.equal(d.lootLevel,roll.supplyQuality);
         assert.ok((d.grade??1)<=cap);
         const source=chest.draws.find(r=>r.key===item.rollKey);
         assert.ok(LOOT_POOL_MAP[source.poolId].entries.some(e=>e.itemId===d.baseId&&item.count===e.count));
       }
-      assert.deepEqual(openTileChest(current,roll.quality),[]);
+      assert.deepEqual(openTileChest(current,roll),[]);
       assert.notEqual(searchTarget(current),'loot');
       results++;
     }
   }
-  assert.deepEqual(counts,{low:7,medium:10,high:9});
+  assert.deepEqual(counts,{low:11,medium:14,high:19});
   console.log('桃源箱数',counts,'实际结算',results,'次，候选品质校验',variants,'项');
 
   assert.equal(chestRetries(),0);
@@ -164,10 +245,14 @@ try {
   run.searchRetries=1;
   for(const bad of [[],[-1],[8],[0,0],[1.5]])assert.equal(selected.reroll(bad),false);
   assert.equal(chestRetries(),1);
-  assert.ok(fixed(()=>0,()=>selected.reroll([3,4])));
-  assert.equal(selected.hits,5);
-  assert.equal(selected.quality,5);
-  for(const i of [0,1,2,5,6,7])assert.equal(selected.views[i],initial[i]);
+  assert.equal(selected.reroll([3,4]),false);
+  assert.equal(chestRetries(),1);
+  assert.deepEqual(selected.views,initial);
+  assert.ok(fixed(()=>.999,()=>selected.reroll()));
+  assert.equal(selected.hits,0);
+  assert.equal(selected.supplyQuality,1);
+  for(const [i,v] of selected.views.entries())assert.notEqual(v,initial[i]);
+  assert.equal(selected.reroll(),false);
   assert.equal(chestRetries(),0);
   const stale=makeRoll('low',1);
   Object.assign(G.save.upgrades,{technique:1,search:2,health:3,mana:3});
@@ -202,7 +287,7 @@ try {
   let rolls=0;
   assert.ok(fixed(()=>{rolls++;return .999;},()=>session.reroll()));
   assert.equal(rolls,2);
-  assert.equal(session.hits,0);assert.equal(session.quality,1);
+  assert.equal(session.hits,0);assert.equal(session.supplyQuality,1);
   assert.equal(session.reroll(),false);
   assert.equal(session.used,1);
   assert.equal(chestRetries(),1);
@@ -231,6 +316,25 @@ try {
   assert.equal(chestRetries(),0);
   assert.equal(new SearchRoll().reroll(),false);
 
+  // 同一个奖池一次给出多件也必须逐件定品。补给不占金装额度。
+  const group=LOOT_POOL_MAP.ty_weapon_I.entries,countsBefore=group.map(x=>x.count);
+  const triple={id:'multi',ring:0,lootMax:2,lootRolls:['ty_weapon_I','ty_get_ty_silk'].map(poolId=>({poolId,refresh:true,chance:100,max:1}))};
+  const oldCrown=run.equipped.trinket;
+  try{
+    for(const x of group)x.count=3;
+    run.equipped.trinket=makeItem(qualityId('ty_combo_trinket4',1));
+    const before=fixed(()=>0,()=>new ChestRoll('low'));
+    const current={...triple,chest:makeChest(triple,map.id)};
+    const items=fixed(()=>.999,()=>openTileChest(current,before));
+    assert.deepEqual(items.map(i=>ITEM_MAP[i.id].lootLevel),[3,3,5,5]);
+    assert.equal(items.filter(i=>ITEM_MAP[i.id].kind==='equipment'&&ITEM_MAP[i.id].lootLevel===5).length,1);
+    assert.equal(chestSummary(items),'金装×1 蓝装×2');
+    assert.equal(items[0].rollKey,items[2].rollKey);
+    assert.deepEqual(openTileChest(current,before),[]);
+  }finally{
+    group.forEach((x,i)=>x.count=countsBefore[i]);
+    run.equipped.trinket=oldCrown;
+  }
   // 一次性库在实际开箱后才耗用，试探、离开和没开箱都不能吞掉奖励。
   const one={id:'check',ring:0,lootMax:1,lootRolls:[{poolId:'ty_weapon_I',chance:100,refresh:false}]};
   const tile={...one,chest:makeChest(one,map.id)};
@@ -238,7 +342,8 @@ try {
   assert.ok(!exhaustedLootKeys(map.id).includes('check#0'));
   assert.deepEqual(openTileChest(tile,6),[]);
   assert.equal(tile.chest.opened,false);
-  const [weapon]=openTileChest(tile,5);
+  const single=fixed(()=>0,()=>new ChestRoll(tile.chest.tier));
+  const [weapon]=fixed(()=>.9999,()=>openTileChest(tile,single));
   assert.equal(ITEM_MAP[weapon.id].grade,1);
   assert.equal(ITEM_MAP[weapon.id].lootLevel,5);
   assert.equal(makeChest(one,map.id),undefined);
@@ -249,7 +354,8 @@ try {
   assert.ok(hasDoorCost(cost));consumeDoorCost(cost);assert.equal(run.bag.length,0);
   assert.equal(mapLocks.length,3);
   for(const lock of mapLocks){
-    const guard=run.board.find(t=>t.defId===lock.guard.id);
+    const guard=keyGuard(lock.id);
+    assert.equal(guard.patrolSource,lock.guard.id);
     const door=run.doors.find(d=>d.key===lock.door);
     const loot=()=>victoryDrops([],guard.rewardRolls);
     run.cur=guard.id;
@@ -266,7 +372,7 @@ try {
   assert.equal(G.save.keyring[map.id].length,mapLocks.length);
   run.active=false;
   assert.ok(!config.items.some(i=>'upgradeTo' in i));
-  console.log('基础骰、翻找共用次数、开箱自选和探查整组重骰、漏勺防刷、地区回退、钥匙通过');
+  console.log('基础骰、翻找共用次数、开箱和探查整组重骰、漏勺防刷、地区回退、钥匙通过');
 
   const priorSave={...G.save,version:15,materials:3,upgrades:{bag:1,rare:2,technique:1,vault:4}};
   const migrated=migrateTraining(priorSave);
@@ -323,6 +429,13 @@ try {
     c=>c.dice.bare.move.faces[0].icon='defense',
     c=>c.diceDefs.find(d=>d.type==='move').faces[1].extra='attack',
     c=>c.balance.qualityManaSave=-1,
+    c=>delete c.balance.chestGearQuality,
+    c=>c.balance.chestGearQuality.thresholds[0].blue=0,
+    c=>c.balance.chestGearQuality.thresholds[1].gold=c.balance.chestGearQuality.thresholds[0].gold,
+    c=>c.balance.chestGearQuality.thresholds[3].blue=200,
+    c=>c.balance.chestGearQuality.thresholds.pop(),
+    c=>c.balance.chestGearQuality.pointsPerHit=0,
+    c=>c.balance.chestGearQuality.maxGoldPct=101,
     c=>c.balance.chestQualityByHits[0]=7,
     c=>c.balance.chestQualityByHits[1]=5,
     c=>c.duel.rerollCap=0,

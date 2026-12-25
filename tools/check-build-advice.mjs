@@ -121,7 +121,14 @@ try {
     const red=awardChallenge(c,()=>pick);
     const src=pick?'ty_ward_armor4':'ty_combo_weapon4';
     assert.equal(red.id,qualityId(src,6));
-    assert.equal(red.diceIds.length,5);
+    assert.equal(red.diceIds.length,6);
+    assert.equal(red.diceIds.length,ITEM_MAP[qualityId(src,5)].diceIds.length+1);
+    const worn=home.worn.map(it=>ITEM_MAP[it.defId].slot===red.slot?{...it,defId:red.id}:it);
+    assert.equal(challengeReady({...home,worn}),false);
+    const equipped=combatDicePool(worn.map(it=>ITEM_MAP[it.defId]));
+    assert.equal(equipped.length,11);
+    assert.equal(equipped.filter(d=>d.quality===6).length,6);
+    assert.equal(equipped.filter(d=>d.quality===5).length,5);
     assert.equal(gearText(red),gearText(ITEM_MAP[src]));
     assert.equal(canOffer(red),false);
     const record=JSON.parse(saved.get(SAVE_KEY));

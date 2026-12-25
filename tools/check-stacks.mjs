@@ -52,6 +52,17 @@ try {
   for(let lv=0;lv<=3;lv++){
     G.save.upgrades.bag=lv;
     assert.deepEqual([bagCols(),bagRows()],[3,3+lv]);
+    for(const [id,cols,base] of [['储物戒（暂无功能）',4,4],['ty_bag2',5,4],['ty_bag3',5,5],['ty_story_net',5,4],['ty_story_egg',5,4],['cloth_pack',4,3],['mist_pack',4,4]]){
+      const pack=makeItem(id),capacity=cols*(base+lv);
+      const plan=departurePlan(repeat(pearl,capacity+1).map(makeItem),[pack]);
+      assert.deepEqual([plan.cols,plan.rows,plan.packed.length,plan.left.length],[cols,base+lv,capacity,1]);
+      G.run.bag=[pack];
+      assert.ok(equipFromBag(pack.uid,'backpack').ok);
+      assert.equal(bagCells(),capacity);
+      assert.ok(unequipSlot('backpack').ok);
+      assert.equal(bagCells(),9+lv*3);
+      G.run.bag=[];
+    }
   }
   reset();
   const cargo=[...repeat(pearl,8),...repeat(tea,7),...repeat(fine,5)].map(makeItem);

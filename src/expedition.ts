@@ -1,10 +1,12 @@
 import type { MapDef, MapTileDef } from './data/types';
 import type { BoardTile } from './types';
 import { openRoads, shuffleGroups } from './data/routes';
+import { reinforce } from './data/encounterSpacing';
+import { matchSites, patrolMap, placements } from './data/patrol';
 import { localFind, makeChest } from './loot';
 import { RINGS } from './config';
 
-type Contents=Pick<BoardTile,'kind'|'refId'|'rewards'|'rewardRolls'|'eventPoolId'|'chest'>;
+type Contents=Pick<BoardTile,'kind'|'refId'|'rewards'|'rewardRolls'|'eventPoolId'|'chest'|'patrolSource'>;
 const battle=(x:Contents)=>x.kind==='enemy'||x.kind==='ghost';
 const populated=(x:Contents)=>!!x.chest||x.kind!=='empty';
 
@@ -18,10 +20,13 @@ function shuffle<T>(items:T[]){
 }
 
 /** 先确定本趟会出现什么。宝箱只带库和等级，永久耗用键仍跟随配置原型。 */
-function contents(d:MapTileDef,mapId:string,local:boolean):Contents{
+function enemyId(d:MapTileDef){
   const choices=d.kind==='enemy'&&d.enemyVariants?.length?[d.refId,...d.enemyVariants]:undefined;
+  return choices?choices[Math.floor(Math.random()*choices.length)]:d.refId;
+}
+function contents(d:MapTileDef,mapId:string,local:boolean):Contents{
   return {
-    kind:d.kind,refId:choices?choices[Math.floor(Math.random()*choices.length)]:d.refId,
+    kind:d.kind,refId:enemyId(d),
     eventPoolId:d.eventPoolId,rewards:d.rewards?.slice(),rewardRolls:d.rewardRolls,
     chest:makeChest(d,mapId,local),
   };
@@ -90,11 +95,86 @@ function interruptions(tiles:MapTileDef[],deal:Deal){
   return penalty;
 }
 
+/** 只调整小怪的位置。精英巡逻点、旅人出勤和各类掉落不会因疏密评分而重抽。 */
+function layout(map:MapDef,requests:ReturnType<typeof placements>,movable:MapTileDef[],fixed:Deal){
+  const patrols=requests.filter(q=>q.source.patrolRoutes);
+  const guards=new Set(map.tiles.flatMap(t=>(t.doors||[]).map(d=>d.keyGuard).filter(Boolean)));
+  const anchors=[...fixed].filter(([,x])=>battle(x)||x.kind==='gate').map(([id])=>id);
+  let best:{patrols:ReturnType<typeof matchSites>;extra:MapTileDef[];occupied:Set<string>},low=Infinity;
+  for(let attempt=0;attempt<6;attempt++){
+    const plan=matchSites(patrols,shuffle);
+    if(!plan)throw Error('巡逻路线冲突');
+    if(!attempt)for(const [id,q] of plan){
+      if(guards.has(q.source.id))patrols.find(p=>p.source===q.source)!.sites=[id];
+    }
+    const occupied=new Set([...anchors,...plan.keys()]);
+    const extra=reinforce(map,occupied,shuffle(movable));
+    if(!extra)continue;
+    let score=extra.length;
+    for(const t of map.tiles)if(occupied.has(t.id)){
+      const adjacent=t.links.filter(id=>occupied.has(id)).length;
+      score+=adjacent+Math.max(0,adjacent-1)*8;
+    }
+    if(score<low){low=score;best={patrols:plan,extra,occupied};}
+  }
+  if(!best)throw Error('巡逻间距无法满足');
+  return best;
+}
+
+/** 同一个地块可有一次抵达交互和一次搜集。战后箱跟随巡逻队，散箱优先回原小区。 */
+function dealPatrols(map:MapDef,present:Set<string>,local:Set<string>,groups:MapTileDef[][]){
+  const result:Deal=new Map();
+  const movable=map.tiles.filter(t=>t.shuffleGroup||t.patrolRoutes);
+  const landings=new Set(map.landmarks?.map(h=>h.to));
+  for(const t of map.tiles){
+    result.set(t.id,t.shuffleGroup||t.patrolRoutes?{kind:'empty'}:contents(t,map.id,local.has(t.id)));
+  }
+  const requests=placements(map,present,groups);
+  const {patrols,extra,occupied}=layout(map,requests,movable,result);
+  for(const [id,{source}] of patrols)
+    result.set(id,{...contents(source,map.id,false),patrolSource:source.id});
+  // 补位队只守箱，不复制主路的装备保底和任何钥匙。先用当地已生成的散箱。
+  for(const t of extra){
+    const reserve=map.encounterSpacing.reserves[t.ring];
+    const source=map.tiles.find(d=>d.id===reserve.source)!;
+    result.set(t.id,{kind:'enemy',refId:enemyId(source)});
+  }
+  // 先分配原小区，满员才在同区借一个空位。剧情地标仍绑定地形。
+  const events=requests.filter(q=>!q.source.patrolRoutes);
+  const vacant=shuffle(movable.filter(t=>!occupied.has(t.id)));
+  for(const {source,sites} of events){
+    let i=vacant.findIndex(t=>sites.includes(t.id));
+    if(i<0)i=vacant.findIndex(t=>t.ring===source.ring);
+    if(i<0)throw Error('奇遇没有落点 '+source.id);
+    result.set(vacant.splice(i,1)[0].id,contents(source,map.id,false));
+  }
+  const free=shuffle(movable.filter(t=>!result.get(t.id)!.chest));
+  for(const source of shuffle(movable.filter(t=>t.kind==='empty'&&t.lootMax&&present.has(t.id)))){
+    const chest=makeChest(source,map.id,local.has(source.id));
+    if(!chest)continue;
+    // 优先保证锁仓与隔岸目标有可回收物。局部已满才借用同圈层的空位。
+    const score=(t:MapTileDef)=>Number(landings.has(t.id))*2+
+      Number(t.shuffleGroup===source.shuffleGroup)*4+Number(result.get(t.id)!.kind==='empty');
+    let best=-1;
+    free.forEach((t,i)=>{if(t.ring===source.ring&&(best<0||score(t)>score(free[best])))best=i;});
+    if(best<0)throw Error('独立搜集点不足 '+source.id);
+    result.get(free.splice(best,1)[0].id)!.chest=chest;
+  }
+  for(const t of extra){
+    const card=result.get(t.id)!;
+    if(card.chest)continue;
+    const {poolId}=map.encounterSpacing.reserves[t.ring];
+    card.chest=makeChest({...t,lootMax:1,lootRolls:[{poolId,refresh:true,chance:100,max:1}]},map.id);
+  }
+  return result;
+}
+
 /** 只在出发时抽取内容。调整疏密时仅换位置，不能重掷出现率、敌人和掉落库。 */
 export function dealContents(map:MapDef){
   const groups=shuffleGroups(map);
   const present=new Set(map.tiles.filter(t=>!t.shuffleGroup||t.spawnChance==null||Math.random()*100<t.spawnChance).map(t=>t.id));
   const local=new Set(RINGS.map((_,i)=>localFind(i,present)?.tile.id));
+  if(patrolMap(map))return dealPatrols(map,present,local,groups);
   const deck:Deal=new Map(map.tiles.map(t=>[t.id,present.has(t.id)?contents(t,map.id,local.has(t.id)):{kind:'empty'}]));
   if(!groups.length)return deck;
   varyChests(groups,deck);

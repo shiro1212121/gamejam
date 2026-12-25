@@ -1,9 +1,9 @@
 import { countTaps } from '../dummy';
 import { backdrop, practiceIcon as icon, windowArt } from '../art/practice';
 import { complete, ornaments, strawman } from '../art/strawman';
-import { activeMap, BAG, BASE } from '../config';
+import { activeMap, BASE } from '../config';
 import { combatRetries, practiceLevels, supplyName, trainingBonus, upgradeConflict, upgradeQuote, victoryRecovery } from '../progression';
-import { G, startingHp, startingMana } from '../state';
+import { G, startingHp, startingMana, bagSize } from '../state';
 import type { UpgradeKey } from '../types';
 import { readCourses, renderTree, roman, section, sheetTint, type Selection } from './practiceTree';
 import { $, esc } from './shared';
@@ -62,8 +62,11 @@ function meaning(key:UpgradeKey,n:number,q:Quote){
       ['攻击或暴击时 <em>总攻 +1</em>',`每轮只加一次，每场仍可重投 ${combatRetries(n)} 次。`]:
       ['每场重投 '+val(combatRetries(prev),combatRetries(n)+' 次'),'只增加斗法的重投次数。'];
     case 'technique':return ['器灵槽 '+val(prev?BASE.techniqueSlots+prev:0,(BASE.techniqueSlots+n)+' 个'),n===1?'开启器灵，可献祭金装。':'回家后可多装一颗器灵骰。'];
-    case 'bag':return ['基础行囊 '+val(BAG.cols+'×'+(BAG.rows+prev),BAG.cols+'×'+(BAG.rows+n)),`多一行，增加 ${BAG.cols} 格。穿背包时按背包容量。`];
-    case 'search':return ['每趟翻找 '+val(prev,n+' 次'),'开箱可选骰，暗门和事件整组重投。每次限一次。'];
+    case 'bag':{
+      const {cols,rows}=bagSize(),base=rows-G.save.upgrades.bag;
+      return ['当前行囊 '+val(cols+'×'+(base+prev),cols+'×'+(base+n)),`永久增加一行，当前多 ${cols} 格。换背包后依然生效。`];
+    }
+    case 'search':return ['每趟翻找 '+val(prev,n+' 次'),'开箱、暗门和奇遇都整组重骰，结果会替换原骰。每次限一次。'];
     case 'cooking':{
       const {reserve,surplus}=q.reserve;
       const conditions=[q.needsSoy?'交回酱油':'',activeMap().useStock?`留足修行用的 ${reserve} 桃丝，再多备 ${surplus} 份`:''].filter(Boolean);

@@ -2,7 +2,7 @@ import { G } from '../state';
 import { combatCosts } from '../combatCosts';
 import type { previewCombatRoll } from '../combat';
 import type { CombatBreakdown, CombatState } from '../types';
-import { deity } from '../schools';
+import { countDice, deity, value } from '../schools';
 import { esc } from './shared';
 
 type Preview=NonNullable<ReturnType<typeof previewCombatRoll>>;
@@ -22,7 +22,13 @@ export function handNotes(s:CombatState,p:Preview){
   if(b.critUpgraded)notes.push('转为暴击');
   if(b.comboChases)notes.push('追击骰 ×'+b.comboChases);
   if(b.critChases)notes.push('暴伤骰 ×'+b.critChases);
+  const need=value(s,'weapon','ward','need');
+  if(need){
+    const missing=need-countDice(p.hero,'defense');
+    if(missing>0)notes.push('盾牌猛击还差 '+missing+' 颗带盾骰');
+  }
   if(s.divine)notes.push('降神 · '+esc(deity(s)));
+  if(s.opening?.rerolls)notes.push('降神冠 · 重投 +'+s.opening.rerolls);
   if(s.counterDice)notes.push('反击骰 ×'+s.counterDice);
   if(s.refund)notes.push('返还重投 +1');
   if(p.gainedStars)notes.push('星 +'+p.gainedStars);

@@ -1,0 +1,165 @@
+{
+  "rows": [
+    {
+      "area": "外圈 · 桃溪",
+      "boards": 2000,
+      "cells": 23,
+      "battles": 16443,
+      "min": 8,
+      "max": 10,
+      "emptyMax": 4,
+      "boxes": 29685,
+      "ready": 2000,
+      "eliteSites": {
+        "a16": 1507,
+        "a15": 493
+      },
+      "normalSites": 15,
+      "events": 8000,
+      "minStock": 2,
+      "averageSpacing": 2.798,
+      "fightsPerBoard": 8.222,
+      "chestsPerBoard": 14.842
+    },
+    {
+      "area": "内圈 · 云桥",
+      "boards": 2000,
+      "cells": 24,
+      "battles": 17178,
+      "min": 8,
+      "max": 10,
+      "emptyMax": 4,
+      "boxes": 33312,
+      "ready": 2000,
+      "eliteSites": {
+        "b6": 854,
+        "b5": 307,
+        "b7": 839
+      },
+      "normalSites": 14,
+      "events": 6000,
+      "minStock": 2,
+      "averageSpacing": 2.794,
+      "fightsPerBoard": 8.589,
+      "chestsPerBoard": 16.656
+    },
+    {
+      "area": "核心圈 · 灵台",
+      "boards": 2000,
+      "cells": 24,
+      "battles": 16748,
+      "min": 8,
+      "max": 10,
+      "emptyMax": 4,
+      "boxes": 29263,
+      "ready": 2000,
+      "eliteSites": {
+        "c17": 617,
+        "c16": 652,
+        "c18": 731
+      },
+      "normalSites": 15,
+      "events": 8000,
+      "minStock": 2,
+      "averageSpacing": 2.866,
+      "fightsPerBoard": 8.374,
+      "chestsPerBoard": 14.632
+    }
+  ],
+  "walks": [
+    {
+      "path": "a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11",
+      "steps": 11,
+      "battles": 8742,
+      "min": 4,
+      "max": 6,
+      "emptyMax": 4,
+      "averageSpacing": 2.517,
+      "fightsPerWalk": 4.371
+    },
+    {
+      "path": "a0 a1 a2 a3 a4 a14 a15 a16 a18",
+      "steps": 8,
+      "battles": 8283,
+      "min": 4,
+      "max": 5,
+      "emptyMax": 2,
+      "averageSpacing": 1.932,
+      "fightsPerWalk": 4.141
+    },
+    {
+      "path": "a0 a1 a2 a3 a4 a5 a6 a17 a18",
+      "steps": 8,
+      "battles": 7039,
+      "min": 3,
+      "max": 5,
+      "emptyMax": 3,
+      "averageSpacing": 2.273,
+      "fightsPerWalk": 3.519
+    },
+    {
+      "path": "b0 b1 b2 b3 b4 b5 b6 b7 b8",
+      "steps": 8,
+      "battles": 8066,
+      "min": 4,
+      "max": 5,
+      "emptyMax": 3,
+      "averageSpacing": 1.984,
+      "fightsPerWalk": 4.033
+    },
+    {
+      "path": "b0 b1 b2 b3 b11 b12 b13 b14 b9 b15 b23",
+      "steps": 10,
+      "battles": 8574,
+      "min": 4,
+      "max": 6,
+      "emptyMax": 3,
+      "averageSpacing": 2.333,
+      "fightsPerWalk": 4.287
+    },
+    {
+      "path": "b0 b1 b2 b3 b11 b17 b18 b19",
+      "steps": 7,
+      "battles": 6219,
+      "min": 3,
+      "max": 4,
+      "emptyMax": 3,
+      "averageSpacing": 2.251,
+      "fightsPerWalk": 3.11
+    },
+    {
+      "path": "c0 c1 c2 c3 c4 c5 c6 c7 c8 c9",
+      "steps": 9,
+      "battles": 7421,
+      "min": 3,
+      "max": 5,
+      "emptyMax": 4,
+      "averageSpacing": 2.426,
+      "fightsPerWalk": 3.711
+    },
+    {
+      "path": "c0 c1 c2 c3 c14 c13 c16 c17 c18 c19 c20",
+      "steps": 10,
+      "battles": 9491,
+      "min": 4,
+      "max": 6,
+      "emptyMax": 3,
+      "averageSpacing": 2.107,
+      "fightsPerWalk": 4.745
+    },
+    {
+      "path": "c0 c1 c2 c3 c14 c13 c12",
+      "steps": 6,
+      "battles": 6154,
+      "min": 3,
+      "max": 4,
+      "emptyMax": 2,
+      "averageSpacing": 1.95,
+      "fightsPerWalk": 3.077
+    }
+  ],
+  "soy": {
+    "threeInARow": 65,
+    "longest": 4
+  }
+}

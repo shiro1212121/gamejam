@@ -1,4 +1,5 @@
 import { checkQuestItems, checkStory } from './story';
+import { checkPatrols } from './patrol';
 import { checkKeyLocks } from './keyLocks';
 import { openRoads, shuffleGroups } from './routes';
 import { chestCap, chestTiers, defaultQuality, regionalItem } from './chestRules';
@@ -24,7 +25,13 @@ export function checkContent(c:GameConfig,err:Issue,warn:Issue) {
   const quality=c.balance?.chestQualityByHits;
   if(!Array.isArray(quality)||quality.length!==defaultQuality.length||
     defaultQuality.some((_,i)=>![1,3,5].includes(quality[i])||i>0&&quality[i]<quality[i-1]))
-    err('宝箱','请按 0 到 8 个搜集面填白、蓝或金，命中更多时品质不能降低');
+    err('宝箱','补给按 0 到 8 个搜集面填白、蓝或金，命中更多时品质不能降低');
+  const gear=c.balance?.chestGearQuality;
+  if(!positive(gear?.pointsPerHit)||gear.pointsPerHit>100||!positive(gear?.maxGoldPct)||gear.maxGoldPct>100||
+      !Array.isArray(gear?.thresholds)||gear.thresholds.length!==4||
+      gear.thresholds.some((line,i,a)=>!positive(line?.blue)||!positive(line?.gold)||line.blue>=line.gold||
+        i>0&&(a[i-1].blue>=line.blue||a[i-1].gold>=line.gold)))
+    err('宝箱','每面加分与单件金装上限须为 1～100 的整数。四阶蓝线和金线须逐阶递增，同阶金线须高于蓝线。');
   for(const [index,ring] of (c.rings||[]).entries()){
     if(!grade(chestCap(ring,index)))err('圈层 · '+index,'宝箱最高品阶应为 1 至 4 的整数');
   }
@@ -165,13 +172,14 @@ export function checkContent(c:GameConfig,err:Issue,warn:Issue) {
     const scope='地图 · '+m.id;
     checkStory(c,m,msg=>err(scope,msg));
     checkKeyLocks(c,m,msg=>err(scope,msg));
+    checkPatrols(c,m,msg=>err(scope,msg));
     const tiles=new Map(m.tiles.map(t=>[t.id,t]));
     const roads=openRoads(m),groups=shuffleGroups(m);
     const mobile=new Set(groups.flat());
     const keys=new Set(m.tiles.flatMap(t=>(t.doors||[]).flatMap(d=>(d.cost||[]).map(i=>i.id))));
     const keyPools=new Set(c.lootPools.filter(p=>p.entries?.some(e=>keys.has(e.itemId))).map(p=>p.id));
     for(const group of groups){
-      const n=group.filter(t=>t.kind==='enemy'||t.kind==='ghost').length;
+      const n=group.filter(t=>!t.patrolRoutes&&(t.kind==='enemy'||t.kind==='ghost')).length;
       const name=group[0].shuffleGroup;
       if(n>group.filter(t=>roads.has(t.id)).length)err(scope,`随机组 ${name} 的战斗格太多，必须能沿本区无门道路抵达所有战斗`);
       if(group.length===1)warn(scope,`随机组 ${name} 只有一个落点，内容无法换位置`);
@@ -203,7 +211,7 @@ export function checkContent(c:GameConfig,err:Issue,warn:Issue) {
           if(new Set(all).size!==all.length)err(scope,t.id+' 备选敌人不能重复');
           for(const id of all){
             const e=enemies.get(id);
-            if(!e||e.boss||e.ring!=null&&e.ring!==t.ring)err(scope,t.id+' 要选同圈层普通敌人，检查 '+id);
+            if(!e||e.boss||e.elite||e.ring!=null&&e.ring!==t.ring)err(scope,t.id+' 要选同圈层普通敌人，检查 '+id);
           }
         }
       }

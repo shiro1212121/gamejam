@@ -37,7 +37,7 @@ export interface DoorDef {
   to: string;
   kind: DoorKind;
   cost: DoorCost[];
-  /** 固定持钥精英的地块 id。设置后唯一的一把钥匙由钥匙库管理。 */
+  /** 持钥精英的配置地块。运行时按本趟巡逻落点核发钥匙。 */
   keyGuard?: string;
   /**
    * 玩家「尝试通过这扇门」时弹出的提示文本（可多行）。
@@ -56,6 +56,8 @@ export interface DoorDef {
 
 /** 地图上的一个格子（配置态）。运行时 BoardTile 由它装配而来 */
 export interface MapTileDef {
+  /** 每行代表一支巡逻队，从同区可达地块中任选一处。复用普通敌人时各队独立抽取。 */
+  patrolRoutes?: string[][];
   /** 同一地图、同一圈层、同一组的内容在出发时重排。留空固定在原格。 */
   shuffleGroup?: string;
   /** 整份内容的入场概率。未入场时留一个普通空格。 */
@@ -113,6 +115,8 @@ export interface Landmark {
   returnPath?: string[];
 }
 export interface MapDef {
+  /** 以包含捷径的完整路网检查空窗。每区预留普通巡逻队补足密度。 */
+  encounterSpacing?: {average:number;maxEmpty:number;reserves:{source:string;poolId:string}[]};
   mainStory?: import('./story').StoryMap | null;
   landmarks?: Landmark[];
   /** 这一地图产出分阶用料，修行时需要按阶支付 */
@@ -140,6 +144,12 @@ export interface UpgradeDefData {
 /** 随包发布 / 编辑器导出的唯一配置事实来源 */
 /** 每组四个数依次对应一到四阶。结构从随包配置推导，数值允许编辑器覆盖。 */
 export type DuelRules = typeof import('./game.json')['duel'];
+export interface ChestGearQuality {
+  pointsPerHit:number;
+  maxGoldPct:number;
+  thresholds:{blue:number;gold:number}[];
+}
+
 export interface GameConfig {
   duel:DuelRules;
   schemaVersion: number;
@@ -159,8 +169,10 @@ export interface GameConfig {
     manaStarveDamage: number;
     fleeMoveBase: number; fleeMovePerTier: number;
     moveRollBase: number; searchRollBase: number;
-    /** 按命中数索引，品质值为 1 白、3 蓝、5 金。超过表尾使用末档。 */
+    /** 材料与补给按最终命中数索引。超过表尾使用末档。 */
     chestQualityByHits:number[];
+    /** 同箱各件装备按自己的阶数分别判定，整箱只留一件金装。 */
+    chestGearQuality:ChestGearQuality;
     /** 无战斗骰的开箱装备每提升一品增加的省灵力概率（百分点）。 */
     qualityManaSave:number;
     basePower: number;

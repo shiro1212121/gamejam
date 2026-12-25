@@ -61,6 +61,7 @@ export interface UIActions {
   onTechniqueClick(id: string): void;
   onCombatRoll(): void;
   onCombatReroll(indices:number[]): void;
+  onTradeTicket(): void;
   onCombatFlee(): void;
   onCombatClose(): void;
   onFleeRoll(): void;
@@ -236,6 +237,7 @@ function onClick(e:MouseEvent) {
     case 'technique': A.onTechniqueClick(val); break;
     case 'combat-die': toggleCombatDie(el); break;
     case 'combat-reroll': A.onCombatReroll(combatSelection()); break;
+    case 'combat-ticket': A.onTradeTicket(); break;
     case 'combat-roll': A.onCombatRoll(); break;
     case 'combat-brief': toggleBrief(el); break;
     case 'combat-info': {
@@ -399,14 +401,14 @@ export function showRecycle(uid:string,name:string,gain:number){
     <div class="row end"><button class="btn primary" data-act="close">保留装备</button>
     <button class="btn danger" data-act="recycle" data-val="${esc(uid)}">确认回收 +${gain}</button></div>`);
 }
-export function startStory(){
+export function startStory(prepared?:HTMLVideoElement){
   warmArrival();
   playOpening(()=>{
     G.save.introSeen=true;
     if(!G.save.runs){A.onStartRun(0,true);return;}
     saveGame();
     showBase();
-  });
+  },prepared);
 }
 let lastSpot='travel';
 function syncRoomSound(){
@@ -447,12 +449,20 @@ export function showBag(){
 export function showDoorMessage(d:BoardDoor){panel('door',doorContent(d));}
 export function showEvent(ev:EventDef){play('story');panel('event',eventContent(ev),'event-sheet');}
 export function showFleeCheck(s:FleeCheckState,name:string){panel('flee',fleeContent(s,name));}
-export function showCombat(s:CombatState,play:BattlePlay='deal'){
+export function showCombat(s:CombatState,play:BattlePlay|'ticket'='deal'){
   practice?.dispose();practice=undefined;
   cancelDrag();
   if(!s.report)$('stage-toast').classList.remove('show');
   $('modal-root').dataset.page='battle';
-  presentBattle(s,play);
+  if(play==='ticket'){
+    // 换票只改来袭和剩余次数。保留本轮勾选，不播放掷骰动画。
+    const selected=combatSelection();
+    presentBattle(s);
+    for(const i of selected){
+      const die=document.querySelector<HTMLElement>('#battle .pick-die[data-val="'+i+'"]');
+      if(die)toggleCombatDie(die,true);
+    }
+  }else presentBattle(s,play);
 }
 export function showResult(outcome:'success'|'dead',s:ResultReport,cause?:DeathCause){
   window.clearTimeout(toastTimer);

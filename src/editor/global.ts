@@ -1,6 +1,6 @@
 import { catalogKeys, artPath, catalog } from '../art/refs';
-import { lootLights } from '../art/lootLight';
-import { chestCap, defaultQuality } from '../data/chestRules';
+import { chestSettings } from './chestSettings';
+import { chestCap } from '../data/chestRules';
 import type { AssetCategory } from './assets';
 import { state, touch } from './store';
 import { FACE_KINDS, FACE_LABEL, colorOptions, colorLabels } from './schema';
@@ -115,12 +115,7 @@ export function renderGlobal(): string {
     <div class="ed-card" data-global-id="initialStash"><h3>初始装备</h3>
       ${inputHtml('global.balance.initialStash', c.balance.initialStash, 'idlist', 'style="width:100%"')}
       <div class="ed-hint" style="margin-top:6px">道具 id，逗号分隔。初次进入房间时发给玩家。</div></div>
-    <div class="ed-card"><h3>宝箱 · 命中搜集面数与品质</h3>
-      <div class="ed-row">${defaultQuality.map((fallback,i)=>`<label class="ed-f"><span>${i} 面</span>${selectHtml('global.balance.chestQualityByHits.'+i,
-        c.balance.chestQualityByHits?.[i]??fallback,['1','3','5'],'number',
-        Object.fromEntries(lootLights.map((v,n)=>[n+1,v.name+'品'])))}</label>`).join('')}</div>
-      <div class="ed-hint">头冠和器灵决定搜集骰数，未戴头冠时使用一颗基础骰。箱型使用当地掉落池，超过表尾按末档发奖。红装由练功桩挑战独占。</div>
-    </div>
+    <div class="ed-card"><h3>宝箱</h3>${chestSettings(c.balance)}</div>
     <div class="ed-card"><h3>圈层</h3><div class="ed-table-wrap"><table class="ed-table">
       <thead><tr><th>序</th><th>名称</th><th>倍率</th><th>宝箱最高品阶</th><th>Boss 名</th><th>底色</th><th>辉光</th></tr></thead>
       <tbody>${rings}</tbody></table></div></div>

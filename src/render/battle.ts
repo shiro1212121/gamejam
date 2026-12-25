@@ -2,6 +2,7 @@ import { apparition, bindings, blaze, dummyActor, hitName, hitTint, specialHit, 
 import { deity } from '../schools';
 import { clashAt, clashDuration } from './clash';
 import { isWarningTurn, signatureTurn } from '../signature';
+import { DUEL } from '../config';
 import type { CombatState, TurnReport, StrikeBeat } from '../types';
 import { type Ctx, cover, jade, ink, paper, red } from '../art/images';
 import { art, portrait } from '../art/resolve';
@@ -16,20 +17,24 @@ export type Phase='ready'|'invoke'|'throw'|'reroll'|'choose'|'follow'|'stars'|'b
 export interface Beat {phase:Phase; p:number; time:number; index?:number}
 export type BattlePlay='deal'|'reroll'|'resolve';
 
+function importantTurn(s:CombatState,turn:number){
+  return isWarningTurn(s,turn)||s.dummy&&turn===DUEL.enemyRules.dummy.releaseTurn;
+}
+
 /** 结算播放的是上一手，随后开骰是新一手。分开判定，避免预警轮被一起加速。 */
 export function battleSequence(s:CombatState,play:BattlePlay,brief:boolean):[Phase,number][]{
   const seq:[Phase,number][]=[];
   if(play==='deal')seq.push(['ready',1080]);
   if(play==='resolve'){
     const r=s.report!;
-    const shorten=brief&&!s.over&&r.turn>1&&!r.signature&&!isWarningTurn(s,r.turn);
+    const shorten=brief&&!s.over&&r.turn>1&&!r.signature&&!importantTurn(s,r.turn);
     for(const [phase,ms] of stages(r)){
       if(phase==='throw')continue;
       seq.push([phase,shorten&&phase==='brace'?220:shorten&&phase==='release'?160:ms]);
     }
   }
   if(s.pending){
-    const shorten=brief&&s.turn>1&&signatureTurn(s)!==s.turn&&!isWarningTurn(s);
+    const shorten=brief&&s.turn>1&&signatureTurn(s)!==s.turn&&!importantTurn(s,s.turn);
     if(play!=='reroll'&&(s.opening?.divine||s.opening?.fire||s.opening?.seals))
       seq.push(['invoke',s.opening.divine?940:580]);
     seq.push(play==='reroll'?['reroll',shorten?560:1040]:['throw',shorten?730:1430]);

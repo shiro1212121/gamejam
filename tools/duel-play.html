@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="icon" href="data:,">
-  <title>桃源斗法 · 试武场</title>
+  <title>搜神榜·桃源记｜试武场</title>
   <link rel="stylesheet" href="./duel-play.css">
 </head>
 <body>
   <header>
-    <div class="brand"><span class="seal">桃源<br>斗法</span><h1>试武场</h1><span class="safe">临时存档</span></div>
-    <nav><a id="book" href="/reports/taoyuan/斗法与器灵-首版/八流派试算册.html" target="_blank" rel="noopener">试算册 ↗</a>
+    <div class="brand"><span class="seal">搜神榜<br>桃源记</span><h1>试武场</h1><span class="safe">临时存档</span></div>
+    <nav><a id="book" href="/reports/taoyuan/斗法与器灵-首版/八流派试算册.html" target="_blank" rel="noopener">首版试算册 ↗</a>
       <a href="/editor/" target="_blank" rel="noopener">配置台 ↗</a></nav>
   </header>
   <main>
@@ -22,7 +22,14 @@
         <label for="foe">对手</label>
         <select id="foe">
           <option value="auto">按等阶匹配关主</option>
-          <option value="0">石狮门卫</option><option value="1">验票仙鹤</option><option value="2">白虎将军</option>
+          <optgroup label="关主">
+            <option value="0">石狮门卫</option><option value="1">验票仙鹤</option><option value="2">白虎将军</option>
+          </optgroup>
+          <optgroup label="精英">
+            <option value="ty_guard_bell">精英 · 摇铃灯使</option>
+            <option value="ty_guard_whistle">精英 · 巡哨灯官</option>
+            <option value="ty_guard_roll">精英 · 点卯灯君</option>
+          </optgroup>
           <option value="3">练功桩 · 满修四阶金装</option>
         </select>
         <h2>装备等阶</h2><div id="tier" class="group"></div>
@@ -35,9 +42,17 @@
           <div><label for="spirit">器灵</label><select id="spirit">
             <option value="">空槽</option><option value="weapon">武器器灵</option>
             <option value="armor">衣服器灵</option><option value="both">攻防各一</option>
+            <option value="atk">三槽 · 双攻一防</option><option value="def">三槽 · 一攻双防</option>
           </select></div>
         </div>
-        <div class="flags"><label id="full-wrap"><input id="full" type="checkbox">满血进场</label><label><input id="draft" type="checkbox">读取配置台草稿</label></div>
+        <div class="pair" id="training">
+          <div><label for="build">修炼</label><select id="build">
+            <option value="stage">原状 · 按圈层</option><option value="zero">零修 · 无器灵</option><option value="max">全满</option>
+          </select></div>
+          <label class="check"><input id="full" type="checkbox">满血进场</label>
+        </div>
+        <p id="loadout"></p>
+        <div class="flags"><label class="check"><input id="draft" type="checkbox">读取配置台草稿</label></div>
         <button id="go" type="submit" disabled>准备中</button>
         <p class="hint">新开一场会结束当前试打。装备、奖励和进度都只在这里生效。</p>
       </fieldset>

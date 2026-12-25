@@ -10,7 +10,7 @@ import { esc, inputHtml, selectHtml, bindGet, bindSet } from './fields';
 import { conditionLabel, formulaLabel } from '../technique';
 import { iconCellHtml } from './assets';
 import { STYLE_IDS } from '../types';
-import { diceSlot, diceTitle, styledGear } from '../data/gearDice';
+import { diceSlot, diceTitle, hasRedVariant, styledGear } from '../data/gearDice';
 import type { FormulaTerm, TechniqueCondition, TechniqueEffect } from '../types';
 
 const SELECT_LABELS: Record<string, Record<string, string>> = {
@@ -257,7 +257,9 @@ function cellHtml(def: any, row: any, path: string, rowIdx: number): string {
       if(styledGear(row)&&def.key==='diceIds'){
         const type=diceTitle[diceSlot[row.slot]],counts=state.config.duel.counts;
         const g=row.grade-1;
-        return `<span class="ed-hint">${esc(type)}骰 · 白 ${counts.white[g]}，蓝 ${counts.blue[g]}，金 ${counts.gold[g]}<br>由「斗法与器灵」生成</span>`;
+        if(row.exclusiveEventId)return `<span class="ed-hint">${esc(type)}骰 · 白 ${counts.white[g]}<br>事件专属装备</span>`;
+        const red=hasRedVariant(row)?'，红 '+counts.red[g]:'';
+        return `<span class="ed-hint">${esc(type)}骰 · 白 ${counts.white[g]}，蓝 ${counts.blue[g]}，金 ${counts.gold[g]}${red}<br>由「斗法与器灵」生成</span>`;
       }
       if(row.kind==='equipment'&&row.slot==='backpack')return '—';
       return diceIdsCell(v,path);

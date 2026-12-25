@@ -28,7 +28,7 @@ export function objective(id:TaskId){
       if(opened('fork','store'))return '进铃锁仓查接引簿';
       if(ownsLock('fork','store'))return '回岔口开铃锁仓';
       if(clue?.guard?.bypassed)return '下趟再找铜铃';
-      return '去茶摊取铜铃';
+      return clue?.guard?'去'+clue.guard.label+'取铜铃':'找灯使取铜铃';
     case 'lion':return '过石狮口';
     case 'bridge':return '去云桥的悬桥';
     case 'lid':
@@ -49,7 +49,7 @@ export function objective(id:TaskId){
 }
 
 export function directions(id:TaskId){
-  const r=G.run,q=r.active&&r.story;
+  const r=G.run,q=r.active&&r.story,guard=q&&keyClue()?.guard;
   if(id==='soy'){
     if(q&&q.soy)return '石堤小渡就在晒台旁。走到任一撤离点，带着酱油回家。';
     if(G.save.story.paid)return '掌柜还认得你的壶。去对岸晒台免费补一壶，记得从渡口撤离。';
@@ -61,7 +61,7 @@ export function directions(id:TaskId){
     if(opened('fork','store'))return '仓门开了。从铃锁岔口进去，找找沾了油的接引簿。';
     if(ownsLock('fork','store'))return '半只铜铃已存进钥匙库。回铃锁岔口，点锁开门。下趟再来，铜铃也在。';
     if(q&&keyClue()?.guard?.bypassed)return '挂铃的守卫已经走远了。可以再搜一搜，带着收获从渡口回家。下趟再来听铃声。';
-    return '从铃锁岔口过石磨铺，去渡头茶摊打败摇铃灯使。半只铜铃会直接放进钥匙库。';
+    return '沿渡头茶摊往山门走，在'+(guard?.label||'山道')+'打败摇铃灯使。半只铜铃会直接放进钥匙库。';
   }
   if(id==='lid'||id==='deliver'){
     const loose=q&&looseLid();
@@ -71,7 +71,7 @@ export function directions(id:TaskId){
     if(opened('kite','depot'))return '库门已经打开。回风筝铺旁的哨子库取锅盖，或从悬桥去桥下滩捞。';
     if(ownsLock('kite','depot'))return '下班哨已经收好。回风筝铺开哨子库，或从悬桥去桥下滩捞锅盖。';
     if(q&&keyClue()?.guard?.bypassed)return '这趟绕过了巡哨人。从悬桥经茶社、桥墩和修伞铺下桥，在滩边搜出绳梯，放下来捞锅盖。';
-    return '从悬桥经茶社、桥墩和修伞铺下桥，搜出绳梯放下来。也可以去云廊打败巡哨灯官，带下班哨回风筝铺开库门。两边只取一次。';
+    return '从悬桥经茶社、桥墩和修伞铺下桥，搜出绳梯放下来。也可以去'+(guard?.label||'云廊上层')+'打败巡哨灯官，带下班哨回风筝铺开库门。两边只取一次。';
   }
   if(id==='home')return (task(id)?.goal||'')+'白虎和归家的奖励会一起发放。';
   return task(id)?.goal||'';
@@ -114,7 +114,7 @@ export function fieldNote(id:TaskId){
   if(clue?.guard?.bypassed&&clue.lock.from!=='room')
     return clue.lock.from==='kite'?'从悬桥经茶社下桥':'这趟可以先搜集或撤离';
   if(id==='seat')return clue?.guard?.bypassed?'这趟已绕过，下趟再找木牌':
-    opened('room','court')?'去天字内院摆上碗筷':'去借剑台取点名木牌';
+    opened('room','court')?'去天字内院摆上碗筷':'去'+(clue?.guard?.label||'后廊')+'取点名木牌';
   if(clue?.guard?.fled)return '守卫在'+clue.guard.label+'，绕过就拿不到'+clue.item.name;
   if(here('stand'))return id==='clock'?'锅还没下工，先修钟再接它':'可先撤离，下趟再战';
   if((id==='lion'||id==='crane'||id==='tiger')&&t.kind==='extract'&&t.links.includes(tileAt(id)?.id))
@@ -129,23 +129,23 @@ export function fieldNote(id:TaskId){
     if(here('bank'))return '看对岸的红幌，沿金色路标绕行';
     if(here('fork'))return '买酱油不用钥匙，先绕路';
   }
-  if(!done('chest')&&searchTarget(t)==='loot')return '试试搜集，命中越多品质越高';
+  if(!done('chest')&&searchTarget(t)==='loot')return '试试搜集，命中越多越容易出好装备';
   if(!done('wear')&&r.bag.some(i=>ITEM_MAP[i.defId]?.slot))return '点行囊里的装备，穿上试试';
   if(id==='ledger'&&!opened('fork','store')){
     if(here('fork'))return '过石磨铺，前往渡头茶摊';
-    return '打败渡头茶摊的精英摇铃灯使';
+    return '打败'+(clue?.guard?.label||'山道')+'的摇铃灯使';
   }
   if(id==='lid'&&here('bridge')){
     const up=bridgeFlag('upper'),down=bridgeFlag('lower');
     if(opened('kite','depot'))return '可回哨子库领，也可下桥捞';
     return up&&down?'沿「'+up+'」找巡哨人，沿「'+down+'」下桥':'去云廊找巡哨人，或经茶社下桥';
   }
-  if(id==='lid'&&storyMap().paths.upper.includes(t.defId))return opened('kite','depot')?'上层的哨子库已开启':'巡哨灯官就在云廊';
+  if(id==='lid'&&storyMap().paths.upper.includes(t.defId))return opened('kite','depot')?'上层的哨子库已开启':'巡哨灯官在'+(clue?.guard?.label||'云廊上层');
   if(id==='lid'&&storyMap().paths.lower.includes(t.defId))return '过修伞铺，到滩边搜绳梯';
   if(id==='seal')return '桃溪的岔路上有把锁';
   if(id==='lion'&&here('store'))return '经两溪口、木鱼滩去石狮口';
   if(id==='clock'&&here('pool'))return '对岸钟倒挂着，近处没有路';
-  if(id==='tiger'&&here('room')&&!done('seat'))return opened('room','court')?'内院已开，可以进去加双筷子':'顺路去借剑台取点名木牌';
+  if(id==='tiger'&&here('room')&&!done('seat'))return opened('room','court')?'内院已开，可以进去加双筷子':'顺路去'+(clue?.guard?.label||'后廊')+'取点名木牌';
   if(r.ring!==storyRing(id))return '目标在'+storyMap().chapters[storyRing(id)].split(' · ')[0];
   return '';
 }
@@ -216,6 +216,8 @@ export function landmarksForStory():Map<number,LandmarkIcon> {
       if(G.save.story.lidAt!=='shoal'&&!here('bridge')&&!clue?.guard?.bypassed)mark('depot','库','kite');
     }else{mark('creek','渡');mark('pier','渡');}
   }
+  if(clue?.guard&&!clue.held&&!clue.guard.bypassed&&tileKnown(clue.guard)&&clue.guard.ring===r.ring)
+    marks.set(clue.guard.id,clue.lock.from==='fork'?'铃':clue.lock.from==='kite'?'哨':'牌');
   if(id==='clock')mark('bell','钟','pool');
   if(done('crane')&&!done('seat'))mark('court','席','room');
   if(id==='home')mark('home','渡','tiger');

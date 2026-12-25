@@ -5,6 +5,7 @@ import {
 import { combatDicePool } from './board';
 import { G, activeSpirits, playerPower } from './state';
 import { advanceSignature, foePool, prepareSignature, signatureTurn } from './signature';
+import { canTradeTicket, ENEMY_RULES, finishEnemyTurn, rollCallIndices } from './enemyRules';
 import { styleRanks, combatRetries, worn } from './progression';
 import { chance, chargeReturn, crownReward, deity, grantRerolls, icons, lockTargets, nextDice, opening, trait, value } from './schools';
 import { enemyPractice } from './discovery';
@@ -113,6 +114,7 @@ export function prepareCombatRoll(s:CombatState) {
   const pool=foePool(s);
   opening(s,pool.length);
   const hero=nextDice(s).map(throwDie);
+  for(const i of rollCallIndices(s))hero[i].called=true;
   if(s.divine)for(const d of hero)d.divine=true;
   const foe=pool.map(throwDie);
   const blanks=foe.filter(d=>!d.face.icon&&!d.face.extra);
@@ -140,6 +142,15 @@ export function rerollCombat(s:CombatState,indices:readonly number[]) {
   const shoes=s.gear?.shoes;
   s.refund=shoes?.styleId==='fortune'&&(s.shoeUses||0)<trait(shoes,'uses')&&chance(trait(shoes,'refundPct'));
   if(s.refund){s.shoeUses=(s.shoeUses||0)+1;grantRerolls(s,1);}
+  return true;
+}
+
+/** 看完实骰后可兑换一次。超过持有上限时保留整张票，不做部分兑换。 */
+export function tradeBridgeTicket(s:CombatState){
+  if(!canTradeTicket(s))return false;
+  grantRerolls(s,ENEMY_RULES.crane.rerolls);
+  s.bridgeTicket=false;
+  s.pending.ticketTraded=true;
   return true;
 }
 
@@ -171,11 +182,13 @@ export function rollTurn(s:CombatState):TurnReport|undefined {
   const exited=s.divine&&!s.stars?name:undefined;
   if(exited){
     s.divine=false;
+    s.divineRefundTurns=0;
     effects.push({name:'退神',detail:exited+'归位'});
   }
   s.lastDamage=strike.loss;
-  s.carry=exited?value(s,'armor','avatar','exitShield'):Math.min(value(s,'armor','ward','carryCap'),
-    Math.ceil(counter.remaining*value(s,'armor','ward','carryPct')/100));
+  s.carry=exited?value(s,'armor','avatar','exitShield'):Math.min(counter.remaining,value(s,'armor','ward','carryCap'));
+  if(!exited&&s.carry&&s.enemyHp>0&&r.hp>0)
+    effects.push({name:'留盾',detail:`余盾 ${counter.remaining} 点，保留 ${s.carry} 点至下轮`});
   const need=value(s,'armor','seal','need');
   s.returnGuard=need&&stats.sealedAttacks>=need?value(s,'armor','seal','shield'):0;
   s.playerShield=s.carry;
@@ -192,13 +205,14 @@ export function rollTurn(s:CombatState):TurnReport|undefined {
     heal:restored,energyGain,burst,triggered:[],strike,counter,hits,starsBefore,starsAfter:s.stars,
     gainedStars,entered:s.opening?.divine,exited,deity:name,deityGrade:name?s.gear.weapon.grade:undefined,
     startFire:!!s.opening?.fire,rerollGain:gain};
-  const faces=(dice:FaceResult[])=>dice.map(x=>(x.sealed?'[封]':x.bonus?'[追]':'')+x.diceName+'·'+faceName(x.face)).join(' / ');
+  s.over=r.hp<=0||s.enemyHp<=0;
+  s.victory=s.enemyHp<=0;
+  finishEnemyTurn(s,s.report);
+  const faces=(dice:FaceResult[])=>dice.map(x=>(x.called?'[点]':x.sealed?'[封]':x.bonus?'[追]':'')+x.diceName+'·'+faceName(x.face)).join(' / ');
   s.lines.push(`第 ${s.turn} 回合　我方：${faces(hero)}`,`敌方：${faces(foe)}`);
   for(const e of effects)s.lines.push(e.name+' · '+e.detail);
   s.lines.push(`我攻 ${strike.raw}，敌挡 ${strike.absorbed}，失血 ${strike.loss}`,
     counter.acted?`敌攻 ${counter.raw}，我挡 ${counter.absorbed}，失血 ${counter.loss}`:'敌方已倒下，未反击。');
-  s.over=r.hp<=0||s.enemyHp<=0;
-  s.victory=s.enemyHp<=0;
   advanceSignature(s);
   if(!s.over)s.turn++;
   return s.report;

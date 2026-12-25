@@ -5,7 +5,6 @@ import { canRollMove, curTile, ringName, searchTarget } from '../board';
 import { roadHint } from '../landmarks';
 import { gradeName } from '../progression';
 import { G } from '../state';
-import { qualityName } from '../data/chestRules';
 import { chestRetries } from '../chestRoll';
 import { isPlayerOffscreen, isTraveling } from '../render';
 import { $, actionPrice, artImg, bagMeter, esc, itemIcon } from './shared';
@@ -153,7 +152,7 @@ export function renderDice(){
   const tray=$('dice-tray'),r=G.run,roll=r.lastRoll;
   if(!r.active||!roll||roll.type!=='search'||isRolling()||isTraveling()){tray.innerHTML='';return;}
   if(last===roll)return;last=roll;
-  const text=roll.quality?`命中 ${roll.total}/${roll.dice.length} · ${qualityName(roll.quality)}`:`探查 +${roll.total}`;
+  const text=roll.chestSummary?`命中 ${roll.total}/${roll.dice.length} · ${esc(roll.chestSummary)}`:`探查 +${roll.total}`;
   tray.innerHTML=`<span>${text}</span>${roll.dice.map(d=>settled(resourceFace(d),false,d.color)).join('')}`;
   window.clearTimeout(timeout);timeout=window.setTimeout(()=>tray.innerHTML='',2300);
 }

@@ -1,7 +1,7 @@
 import { G } from './state';
 import { curTile, linkVisible } from './board';
 import { VIEW } from './config';
-import { imageRevision, warmArt } from './art/images';
+import { imageRevision } from './art/images';
 import { view, project, screen, unproject, projectedBounds, type Point } from './render/projection';
 import { choiceList, doorAt, drawMap, pickAt } from './render/map';
 import { drawMini, miniTransform } from './render/minimap';
@@ -37,7 +37,7 @@ export function initRender() {
   world=document.getElementById('world') as HTMLCanvasElement;
   mini=document.getElementById('minimap') as HTMLCanvasElement;
   wctx=world.getContext('2d')!;mctx=mini.getContext('2d')!;
-  warmArt();bindCamera();resizeAll();
+  bindCamera();resizeAll();
   window.addEventListener('resize',resizeAll);
   if(typeof ResizeObserver!=='undefined'){
     const ob=new ResizeObserver(()=>{if(mini.clientWidth!==miniW||mini.clientHeight!==miniH)resizeAll();});

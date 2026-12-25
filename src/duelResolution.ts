@@ -1,6 +1,7 @@
 import { DUEL } from './config';
 import { trainingBonus } from './progression';
 import { resolveTechniques } from './technique';
+import { ruleForRoll } from './enemyRules';
 import {
   addSource, countDice, countIcons, enemyPips, followDice, sum, totalOf, trait, value,
   type EffectCue, type Roll,
@@ -37,7 +38,9 @@ export function receive(incoming:number,guard:number,hp:number,acted:boolean,sta
   return hit;
 }
 
-function defend(s:CombatState,foe:FaceResult[],hero:FaceResult[],foeRerolled:boolean){
+function defend(s:CombatState,foe:FaceResult[],hero:FaceResult[],pending:CombatRoll,effects:EffectCue[]){
+  const {foeRerolled}=pending;
+  const rule=ruleForRoll(s,hero,pending,effects);
   const seals=countIcons(hero,'seal')+(s.opening?.seals||0);
   const targets=s.targets||foe.map((_,i)=>i);
   const limit=s.isBoss?DUEL.seal.bossMax:foe.length;
@@ -53,13 +56,16 @@ function defend(s:CombatState,foe:FaceResult[],hero:FaceResult[],foeRerolled:boo
   let enemyTechnique:TurnReport['enemyTechnique'];
   if(art){
     const live=foe.filter(d=>!d.sealed);
-    const fired=live.length?resolveTechniques([art],live):undefined;
+    const fired=live.length&&!(rule.denyStarShield&&art.id==='art_fortune')?resolveTechniques([art],live):undefined;
     const shield=foeRerolled?(art.rerollShield||0):0;
     incoming+=fired?.damage||0;
     enemyShield+=(fired?.shield||0)+shield;
     const detail=[foeRerolled?'空面重投':'',shield?'护盾 +'+shield:'',fired?.fired[0]?.detail].filter(Boolean).join('、');
     if(detail)enemyTechnique={name:art.name,detail};
   }
+  // 专属加攻在封骰与敌方招式之后计算。过桥票只减来袭，不产生额外护盾。
+  if(rule.attack<0)effects.push({name:'过桥票',detail:`本轮抵消 ${Math.min(-rule.attack,incoming)} 攻`});
+  incoming=Math.max(0,incoming+rule.attack);
   const w=s.gear?.weapon,base=value(s,'weapon','seal','damage');
   const per=trait(w,'escalate'),cap=trait(w,'damageCap');
   let sealDamage=0;
@@ -103,7 +109,7 @@ export function assess(s:CombatState,pending:CombatRoll,roll?:Roll){
     critUpgraded:false,techniqueStar:false};
   const hero=followDice(s,pending.hero,b,roll);
   const foe=pending.foe.map(d=>({...d}));
-  const enemy=defend(s,foe,hero,pending.foeRerolled);
+  const enemy=defend(s,foe,hero,pending,effects);
   const add=(name:string,amount:number,kind:HitKind='normal',die?:number)=>{
     if(!amount)return;
     addSource(b.attack,name,amount);
@@ -143,18 +149,21 @@ export function assess(s:CombatState,pending:CombatRoll,roll?:Roll){
   }
   const need=value(s,'weapon','ward','need');
   if(need&&countDice(hero,'defense')>=need){
-    b.converted=totalOf(b.guard);
+    // 猛击只读取此刻的护盾，后续获得的火盾不追补伤害。
+    const shield=totalOf(b.guard),pct=trait(s.gear.weapon,'damagePct');
+    b.converted=Math.floor(shield*pct/100);
     add('盾牌猛击',b.converted,'ward');
+    if(b.converted)effects.push({name:'盾牌猛击',detail:`${shield} 盾 × ${pct}%，攻 +${b.converted}`});
   }
   const fire=light(s,hero,foe,totalOf(b.attack)>enemy.enemyShield);
   const fireCost=value(s,'armor','poison','firePerShield');
-  if(fireCost)addSource(b.guard,'火',Math.floor(fire.layers/fireCost)*value(s,'armor','poison','shield'));
+  if(fireCost)addSource(b.guard,'火',Math.min(value(s,'armor','poison','fireShieldCap'),
+    Math.floor(fire.layers/fireCost)*value(s,'armor','poison','shield')));
   add('封印',enemy.sealDamage,'seal');
   add('灼烧',fire.burn,'poison');
   if(enemy.sealed)effects.push({name:'封印',detail:enemy.sealed+' 颗敌骰失效'});
   if(b.comboChases)effects.push({name:'追击',detail:'追投 '+b.comboChases+' 颗'});
   if(b.critChases)effects.push({name:'暴伤',detail:roll?'额外 +'+critExtra:'追投 '+b.critChases+' 颗'});
-  if(b.converted)effects.push({name:'盾牌猛击',detail:'攻 +'+b.converted});
   if(fire.burn)effects.push({name:'灼烧',detail:'伤害 '+fire.burn});
   const gainedStars=countIcons(hero,'star');
   if(gainedStars)effects.push({name:'得星',detail:'星 +'+gainedStars});

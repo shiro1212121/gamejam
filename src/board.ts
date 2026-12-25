@@ -87,6 +87,7 @@ export function pendingDiscoverDoor(tileId: number): BoardDoor | undefined {
 
 /** 按钮和快捷键共用。已找到的物品可以免费拾回，清空地块后才搜暗门。 */
 export function searchTarget(tile: BoardTile): 'loot' | 'door' | undefined {
+  if(!tile.cleared&&['enemy','ghost','gate','event'].includes(tile.kind))return;
   if (unopened(tile)) return 'loot';
   if (!tile.loot.length && pendingDiscoverDoor(tile.id)) return 'door';
 }

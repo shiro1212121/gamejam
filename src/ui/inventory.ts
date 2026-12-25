@@ -1,5 +1,5 @@
 import { ENEMY_MAP, EQUIP_SLOTS, ITEM_MAP, RINGS, SLOT_LABEL, STYLE_MAP, itemSize } from '../config';
-import { G, defOf, hasKey, mapLocks, openedDoorKeys } from '../state';
+import { G, defOf, hasKey, keyGuard, mapLocks, openedDoorKeys } from '../state';
 import { activeMap } from '../data/load';
 import { gradeName } from '../progression';
 import { stackCount } from '../stacks';
@@ -36,7 +36,7 @@ export function keyring(){
       return `<section data-key="${esc(l.id)}" class="${held?'collected':''}">
         <span class="key-mark">${itemIcon(d)}</span>
         <div><b>${shortName(d)}</b><strong>${esc(place)} · ${esc(l.host.label)} → ${esc(l.destination.label)}</strong>
-          <small>${held?'来自':'击败'} ${esc(l.guard.label)} · ${esc(enemy)}</small></div>
+          <small>${held?'已击败':esc(keyGuard(l.id)?.label||(l.guard.patrolRoutes?'本区巡逻':l.guard.label))} · ${esc(enemy)}</small></div>
         <em>${used?'已开启':held?'可开锁':'未取得'}</em>
       </section>`;
     }).join('')}</div>`;

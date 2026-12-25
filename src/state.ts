@@ -294,12 +294,14 @@ export function equippedTechniqueIds():string[] {
   return s.techniques.filter(id=>s.unlockedTechniques.includes(id)).slice(0,techniqueSlots());
 }
 
-/** 家中试排与局内使用同一套尺寸规则。穿戴背包后用装备的行列数。 */
+/** 背包决定底板，行囊修行始终在当前底板上增加整行。 */
+export function trainedBag(pack?:ItemDef,level=G.save.upgrades.bag){
+  const base=pack?.bagCols&&pack.bagRows ? {cols:pack.bagCols,rows:pack.bagRows} : BAG;
+  return {cols:base.cols,rows:base.rows+level};
+}
 export function bagSize(worn=equippedInstances()) {
   const item=worn.find(it=>defOf(it).slot==='backpack');
-  const pack=item&&defOf(item);
-  return pack?.bagCols&&pack.bagRows ? {cols:pack.bagCols,rows:pack.bagRows} :
-    {cols:BAG.cols,rows:BAG.rows+G.save.upgrades.bag};
+  return trainedBag(item&&defOf(item));
 }
 export function bagCols(): number {return bagSize().cols;}
 export function bagRows(): number {return bagSize().rows;}
@@ -716,6 +718,13 @@ export function restoreKeyring(save:SaveData) {
 }
 export const mapLocks=keyLocks(activeMap());
 export const lockFor=(id:string)=>mapLocks.find(l=>l.id===id);
+/** 巡逻队按原型和敌人双重匹配。无巡逻配置的地图仍按固定落点识别。 */
+export function keyGuard(id:string){
+  const source=lockFor(id)?.guard;
+  if(!source||!G.run.active)return;
+  return G.run.board.find(t=>t.kind==='enemy'&&t.refId===source.refId&&
+    (source.patrolRoutes?t.patrolSource:t.defId)===source.id);
+}
 export function hasKey(id:string) {
   const lock=lockFor(id),m=activeMap().id;
   return !!lock&&(!!G.save.keyring[m]?.includes(id)||openedDoorKeys(m).includes(lock.door));
@@ -723,7 +732,7 @@ export function hasKey(id:string) {
 /** 只在对应精英的胜利结算时调用，立即保存，完全不占用行囊。 */
 export function receiveKey(id:string){
   const {run:r,save:s}=G,lock=lockFor(id),t=r.board[r.cur];
-  if(!r.active||!lock||!t?.cleared||t.bypassed||t.defId!==lock.guard?.id||t.refId!==lock.guard?.refId||hasKey(id))return false;
+  if(!r.active||!lock||!t?.cleared||t.bypassed||keyGuard(id)!==t||hasKey(id))return false;
   (s.keyring[r.mapId]??=[]).push(id);
   saveGame();
   return true;

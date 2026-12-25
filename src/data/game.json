@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "meta": {
-    "title": "搜神榜",
+    "title": "搜神榜·桃源记",
     "activeMapId": "taoyuan"
   },
   "balance": {
@@ -35,7 +35,7 @@
       {
         "key": "bag",
         "name": "行囊",
-        "desc": "基础行囊每级增加一行",
+        "desc": "每级永久增加一行背包空间，对所有背包生效",
         "max": 3,
         "costs": [
           6,
@@ -205,7 +205,7 @@
       {
         "key": "search",
         "name": "翻找",
-        "desc": "每级每趟增加一次翻找。开箱可选骰，暗门和奇遇整组重投，每次限一次。",
+        "desc": "每级每趟增加一次翻找。开箱、探门和奇遇都整组重骰，不能保留，单次最多重骰一次。",
         "max": 2,
         "costs": [
           10,
@@ -278,7 +278,29 @@
     ],
     "qualityManaSave": 2,
     "cookingSurplus": 1,
-    "techniqueStartRing": 1
+    "techniqueStartRing": 1,
+    "chestGearQuality": {
+      "pointsPerHit": 30,
+      "maxGoldPct": 30,
+      "thresholds": [
+        {
+          "blue": 58,
+          "gold": 118
+        },
+        {
+          "blue": 107,
+          "gold": 154
+        },
+        {
+          "blue": 141,
+          "gold": 190
+        },
+        {
+          "blue": 147,
+          "gold": 193
+        }
+      ]
+    }
   },
   "layout": {
     "board": {
@@ -764,8 +786,8 @@
       "w": 1,
       "h": 1,
       "slot": "backpack",
-      "bagCols": 5,
-      "bagRows": 5
+      "bagCols": 4,
+      "bagRows": 4
     },
     {
       "id": "陈旧的法袍",
@@ -3199,8 +3221,8 @@
       "kind": "equipment",
       "slot": "backpack",
       "grade": 2,
-      "bagCols": 6,
-      "bagRows": 5,
+      "bagCols": 5,
+      "bagRows": 4,
       "rarity": "rare",
       "power": 3,
       "diceIds": []
@@ -3213,8 +3235,8 @@
       "kind": "equipment",
       "slot": "backpack",
       "grade": 3,
-      "bagCols": 6,
-      "bagRows": 6,
+      "bagCols": 5,
+      "bagRows": 5,
       "rarity": "epic",
       "power": 4,
       "diceIds": []
@@ -3381,8 +3403,8 @@
       "kind": "equipment",
       "slot": "backpack",
       "grade": 4,
-      "bagCols": 6,
-      "bagRows": 5,
+      "bagCols": 5,
+      "bagRows": 4,
       "rarity": "epic",
       "power": 5,
       "diceIds": [],
@@ -3397,8 +3419,8 @@
       "kind": "equipment",
       "slot": "backpack",
       "grade": 4,
-      "bagCols": 6,
-      "bagRows": 5,
+      "bagCols": 5,
+      "bagRows": 4,
       "rarity": "epic",
       "power": 5,
       "diceIds": [],
@@ -3669,7 +3691,7 @@
       "id": "ty_foe_a7",
       "name": "当值小灯",
       "icon": "将",
-      "hp": 3,
+      "hp": 2,
       "tier": 1,
       "ring": 0,
       "diceIds": [
@@ -3683,7 +3705,7 @@
       "id": "ty_foe_a17",
       "name": "不敲自响的木鱼",
       "icon": "将",
-      "hp": 5,
+      "hp": 4,
       "tier": 2,
       "ring": 0,
       "diceIds": [
@@ -3697,13 +3719,15 @@
       "id": "ty_foe_a19",
       "name": "石狮门卫",
       "icon": "将",
-      "hp": 6,
+      "hp": 17,
       "tier": 4,
       "ring": 0,
       "boss": true,
       "diceIds": [
-        "ty_enemy_tap",
-        "ty_enemy_claw"
+        "ty_enemy_drum",
+        "ty_enemy_drum",
+        "ty_enemy_claw",
+        "ty_enemy_bash"
       ],
       "rewards": [],
       "signature": {
@@ -3711,9 +3735,10 @@
         "at": 2,
         "period": 3,
         "diceIds": [
+          "ty_enemy_crash",
           "ty_enemy_drum",
-          "ty_enemy_bash",
-          "ty_enemy_tap"
+          "ty_enemy_claw",
+          "ty_enemy_bash"
         ]
       },
       "retreatDamage": 1
@@ -3766,7 +3791,7 @@
       "id": "ty_foe_b13",
       "name": "桥下的房东鼠",
       "icon": "将",
-      "hp": 9,
+      "hp": 8,
       "tier": 2,
       "ring": 1,
       "diceIds": [
@@ -3783,15 +3808,17 @@
       "id": "ty_foe_b21",
       "name": "验票仙鹤",
       "icon": "将",
-      "hp": 20,
+      "hp": 32,
       "tier": 5,
       "ring": 1,
       "boss": true,
       "diceIds": [
         "ty_art_storm_drum",
         "ty_art_storm_bash",
-        "ty_enemy_wall",
-        "ty_enemy_shell"
+        "ty_enemy_drum",
+        "ty_enemy_drum",
+        "ty_enemy_drum",
+        "ty_enemy_wall"
       ],
       "rewards": [],
       "signature": {
@@ -3800,9 +3827,11 @@
         "period": 2,
         "diceIds": [
           "ty_enemy_crash",
+          "ty_enemy_crash",
           "ty_enemy_drum",
           "ty_enemy_claw",
-          "ty_enemy_bash"
+          "ty_enemy_bash",
+          "ty_enemy_drum"
         ]
       },
       "retreatDamage": 1,
@@ -3888,7 +3917,7 @@
       "id": "ty_foe_c22",
       "name": "白虎将军",
       "icon": "将",
-      "hp": 32,
+      "hp": 55,
       "tier": 6,
       "ring": 2,
       "boss": true,
@@ -3958,7 +3987,7 @@
       "id": "ty_wild_bean",
       "name": "数错豆的鼠",
       "icon": "将",
-      "hp": 4,
+      "hp": 3,
       "tier": 1,
       "ring": 0,
       "diceIds": [
@@ -3972,7 +4001,7 @@
       "id": "ty_wild_drift",
       "name": "捞月灯",
       "icon": "将",
-      "hp": 4,
+      "hp": 3,
       "tier": 2,
       "ring": 0,
       "diceIds": [
@@ -4020,7 +4049,7 @@
       "id": "ty_wild_porter",
       "name": "扛桥石卫",
       "icon": "将",
-      "hp": 9,
+      "hp": 7,
       "tier": 2,
       "ring": 1,
       "diceIds": [
@@ -4156,12 +4185,13 @@
       "id": "ty_guard_bell",
       "name": "摇铃灯使",
       "icon": "将",
-      "hp": 5,
+      "hp": 12,
       "tier": 1,
       "ring": 0,
       "diceIds": [
-        "ty_enemy_bash",
-        "ty_enemy_paper"
+        "ty_enemy_drum",
+        "ty_enemy_claw",
+        "ty_enemy_bash"
       ],
       "rewards": [],
       "retreatDamage": 1,
@@ -4171,9 +4201,10 @@
         "at": 3,
         "period": 4,
         "diceIds": [
-          "ty_enemy_tap",
-          "ty_enemy_bash",
-          "ty_enemy_paper"
+          "ty_enemy_drum",
+          "ty_enemy_drum",
+          "ty_enemy_claw",
+          "ty_enemy_bash"
         ]
       }
     },
@@ -4186,20 +4217,23 @@
       "ring": 1,
       "diceIds": [
         "ty_enemy_claw",
-        "ty_enemy_claw",
+        "ty_enemy_drum",
+        "ty_enemy_drum",
         "ty_art_cloud_veil",
         "ty_art_cloud_shell"
       ],
       "rewards": [],
       "signature": {
-        "name": "催工鼓",
-        "at": 1,
+        "name": "闻声出巡",
+        "at": 4,
         "period": 4,
         "diceIds": [
           "ty_enemy_crash",
           "ty_enemy_drum",
-          "ty_enemy_veil",
-          "ty_enemy_shell"
+          "ty_enemy_drum",
+          "ty_enemy_claw",
+          "ty_enemy_bash",
+          "ty_enemy_claw"
         ]
       },
       "retreatDamage": 1,
@@ -4211,24 +4245,31 @@
       "id": "ty_guard_roll",
       "name": "点卯灯君",
       "icon": "将",
-      "hp": 17,
+      "hp": 28,
       "tier": 3,
       "ring": 2,
       "diceIds": [
         "ty_art_star_drum",
         "ty_art_star_drum",
-        "ty_enemy_wall",
-        "ty_enemy_bash"
+        "ty_enemy_drum",
+        "ty_enemy_claw",
+        "ty_enemy_drum",
+        "ty_enemy_drum",
+        "ty_enemy_bash",
+        "ty_enemy_wall"
       ],
       "rewards": [],
       "signature": {
-        "name": "点到为止",
-        "at": 1,
-        "period": 5,
+        "name": "缺席点名",
+        "at": 2,
+        "period": 3,
         "diceIds": [
-          "ty_enemy_crash",
+          "ty_art_star_drum",
+          "ty_art_star_drum",
           "ty_enemy_drum",
           "ty_enemy_claw",
+          "ty_enemy_drum",
+          "ty_enemy_drum",
           "ty_enemy_bash",
           "ty_enemy_wall"
         ]
@@ -7603,12 +7644,9 @@
           ],
           "moveCost": 1,
           "doors": [],
-          "lootRolls": [],
-          "lootMax": 0,
-          "refId": "ty_foe_a2",
-          "rewardRolls": [
+          "lootRolls": [
             {
-              "poolId": "ty_weapon_I",
+              "poolId": "ty_armor_I",
               "chance": 100,
               "max": 1,
               "refresh": true
@@ -7620,12 +7658,29 @@
               "refresh": true
             }
           ],
+          "lootMax": 2,
+          "refId": "ty_foe_a2",
+          "rewardRolls": [
+            {
+              "poolId": "ty_weapon_I",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            }
+          ],
           "shuffleGroup": "临溪",
           "enemyVariants": [
             "ty_wild_wick",
             "ty_wild_pebble"
           ],
-          "waymark": "青苔坡"
+          "waymark": "青苔坡",
+          "patrolRoutes": [
+            [
+              "a1",
+              "a2"
+            ]
+          ],
+          "chestTier": "low"
         },
         {
           "id": "a3",
@@ -7634,7 +7689,7 @@
           "col": 3,
           "row": 6,
           "ring": 0,
-          "kind": "empty",
+          "kind": "enemy",
           "links": [
             "a2",
             "a4",
@@ -7656,10 +7711,37 @@
               "keyGuard": "a14"
             }
           ],
-          "lootRolls": [],
-          "lootMax": 0,
+          "lootRolls": [
+            {
+              "poolId": "ty_shoes_I",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            }
+          ],
+          "lootMax": 1,
           "waymark": "铃锁岔口",
-          "shuffleGroup": "临溪"
+          "shuffleGroup": "临溪",
+          "refId": "ty_foe_a7",
+          "enemyVariants": [
+            "ty_wild_bean",
+            "ty_wild_wick"
+          ],
+          "patrolRoutes": [
+            [
+              "a3",
+              "a4"
+            ]
+          ],
+          "rewardRolls": [
+            {
+              "poolId": "ty_trinket_I",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            }
+          ],
+          "chestTier": "low"
         },
         {
           "id": "a4",
@@ -7926,7 +8008,6 @@
           "lootMax": 2,
           "waymark": "铃锁仓",
           "chestTier": "high",
-          "shuffleGroup": "山道",
           "note": "接引簿只认到达，不靠宝箱抽取。"
         },
         {
@@ -7973,8 +8054,21 @@
           ],
           "moveCost": 1,
           "doors": [],
-          "lootRolls": [],
-          "lootMax": 0,
+          "lootRolls": [
+            {
+              "poolId": "ty_trinket_I",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            },
+            {
+              "poolId": "ty_get_ty_silk",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            }
+          ],
+          "lootMax": 2,
           "waymark": "渡头茶摊",
           "refId": "ty_guard_bell",
           "rewardRolls": [
@@ -7985,12 +8079,25 @@
               "refresh": true
             },
             {
-              "poolId": "ty_shoes_A",
+              "poolId": "ty_armor_II",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            },
+            {
+              "poolId": "ty_shoes_II",
               "chance": 100,
               "max": 1,
               "refresh": true
             }
-          ]
+          ],
+          "patrolRoutes": [
+            [
+              "a15",
+              "a16"
+            ]
+          ],
+          "chestTier": "high"
         },
         {
           "id": "a15",
@@ -8006,16 +8113,7 @@
           ],
           "moveCost": 1,
           "doors": [],
-          "lootRolls": [],
-          "lootMax": 0,
-          "refId": "ty_foe_a15",
-          "rewardRolls": [
-            {
-              "poolId": "ty_trinket_A",
-              "chance": 100,
-              "max": 1,
-              "refresh": true
-            },
+          "lootRolls": [
             {
               "poolId": "ty_get_ty_silk",
               "chance": 100,
@@ -8023,9 +8121,28 @@
               "refresh": true
             }
           ],
+          "lootMax": 1,
+          "refId": "ty_foe_a15",
+          "rewardRolls": [
+            {
+              "poolId": "ty_trinket_II",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            }
+          ],
           "waymark": "石阶",
           "shuffleGroup": "山道",
-          "spawnChance": 72
+          "spawnChance": 72,
+          "patrolRoutes": [
+            [
+              "a7",
+              "a9",
+              "a17",
+              "a21"
+            ]
+          ],
+          "chestTier": "low"
         },
         {
           "id": "a16",
@@ -8069,18 +8186,25 @@
           ],
           "moveCost": 1,
           "doors": [],
-          "lootRolls": [],
-          "lootMax": 0,
-          "refId": "ty_foe_a17",
-          "rewardRolls": [
+          "lootRolls": [
             {
-              "poolId": "ty_shoes_A",
+              "poolId": "ty_get_ty_silk",
               "chance": 100,
               "max": 1,
               "refresh": true
             },
             {
-              "poolId": "ty_get_ty_silk",
+              "poolId": "ty_get_ty_tea",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            }
+          ],
+          "lootMax": 2,
+          "refId": "ty_foe_a17",
+          "rewardRolls": [
+            {
+              "poolId": "ty_weapon_II",
               "chance": 100,
               "max": 1,
               "refresh": true
@@ -8090,7 +8214,18 @@
           "shuffleGroup": "山道",
           "enemyVariants": [
             "ty_wild_drift"
-          ]
+          ],
+          "patrolRoutes": [
+            [
+              "a5",
+              "a6"
+            ],
+            [
+              "a14",
+              "a15"
+            ]
+          ],
+          "chestTier": "low"
         },
         {
           "id": "a18",
@@ -8125,8 +8260,21 @@
           ],
           "moveCost": 1,
           "doors": [],
-          "lootRolls": [],
-          "lootMax": 0,
+          "lootRolls": [
+            {
+              "poolId": "ty_weapon_I",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            },
+            {
+              "poolId": "ty_get_ty_silk",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            }
+          ],
+          "lootMax": 2,
           "refId": "ty_foe_a19",
           "rewardRolls": [
             {
@@ -8148,7 +8296,8 @@
               "refresh": true
             }
           ],
-          "waymark": "石狮口 · 关主"
+          "waymark": "石狮口 · 关主",
+          "chestTier": "high"
         },
         {
           "id": "a20",
@@ -8310,12 +8459,9 @@
           ],
           "moveCost": 2,
           "doors": [],
-          "lootRolls": [],
-          "lootMax": 0,
-          "refId": "ty_foe_b2",
-          "rewardRolls": [
+          "lootRolls": [
             {
-              "poolId": "ty_weapon_B",
+              "poolId": "ty_trinket_II",
               "chance": 100,
               "max": 1,
               "refresh": true
@@ -8327,12 +8473,29 @@
               "refresh": true
             }
           ],
+          "lootMax": 2,
+          "refId": "ty_foe_b2",
+          "rewardRolls": [
+            {
+              "poolId": "ty_weapon_II",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            }
+          ],
           "waymark": "红纸坡",
           "shuffleGroup": "驿口",
           "enemyVariants": [
             "ty_wild_ticket",
             "ty_wild_kite"
-          ]
+          ],
+          "patrolRoutes": [
+            [
+              "b1",
+              "b2"
+            ]
+          ],
+          "chestTier": "medium"
         },
         {
           "id": "b3",
@@ -8341,7 +8504,7 @@
           "col": 11,
           "row": 3,
           "ring": 1,
-          "kind": "empty",
+          "kind": "enemy",
           "links": [
             "b2",
             "b4",
@@ -8350,11 +8513,38 @@
           ],
           "moveCost": 2,
           "doors": [],
-          "lootRolls": [],
-          "lootMax": 0,
+          "lootRolls": [
+            {
+              "poolId": "ty_armor_II",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            }
+          ],
+          "lootMax": 1,
           "waymark": "悬桥",
           "shuffleGroup": "驿口",
-          "note": "桥上看见桥下滩。向上找哨，向茶社绕下桥。"
+          "note": "桥上看见桥下滩。向上找哨，向茶社绕下桥。",
+          "refId": "ty_wild_ticket",
+          "enemyVariants": [
+            "ty_foe_b2",
+            "ty_wild_kite"
+          ],
+          "patrolRoutes": [
+            [
+              "b2",
+              "b3"
+            ]
+          ],
+          "rewardRolls": [
+            {
+              "poolId": "ty_shoes_II",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            }
+          ],
+          "chestTier": "medium"
         },
         {
           "id": "b4",
@@ -8370,8 +8560,21 @@
           ],
           "moveCost": 3,
           "doors": [],
-          "lootRolls": [],
-          "lootMax": 0,
+          "lootRolls": [
+            {
+              "poolId": "ty_armor_II",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            },
+            {
+              "poolId": "ty_get_ty_cloud",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            }
+          ],
+          "lootMax": 2,
           "waymark": "云廊 · 上层",
           "refId": "ty_guard_whistle",
           "rewardRolls": [
@@ -8382,12 +8585,32 @@
               "refresh": true
             },
             {
-              "poolId": "ty_shoes_B",
+              "poolId": "ty_weapon_III",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            },
+            {
+              "poolId": "ty_shoes_III",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            },
+            {
+              "poolId": "ty_trinket_III",
               "chance": 100,
               "max": 1,
               "refresh": true
             }
-          ]
+          ],
+          "patrolRoutes": [
+            [
+              "b5",
+              "b6",
+              "b7"
+            ]
+          ],
+          "chestTier": "high"
         },
         {
           "id": "b5",
@@ -8577,7 +8800,6 @@
           "pocket": true,
           "waymark": "哨子库",
           "chestTier": "high",
-          "shuffleGroup": "风口",
           "note": "拿哨开库门，与桥下共用一只锅盖。"
         },
         {
@@ -8650,18 +8872,19 @@
           ],
           "moveCost": 3,
           "doors": [],
-          "lootRolls": [],
-          "lootMax": 0,
-          "refId": "ty_foe_b13",
-          "rewardRolls": [
+          "lootRolls": [
             {
-              "poolId": "ty_trinket_B",
+              "poolId": "ty_get_ty_cloud",
               "chance": 100,
               "max": 1,
               "refresh": true
-            },
+            }
+          ],
+          "lootMax": 1,
+          "refId": "ty_foe_b13",
+          "rewardRolls": [
             {
-              "poolId": "ty_get_ty_cloud",
+              "poolId": "ty_armor_III",
               "chance": 100,
               "max": 1,
               "refresh": true
@@ -8671,7 +8894,22 @@
           "shuffleGroup": "索桥",
           "enemyVariants": [
             "ty_wild_porter"
-          ]
+          ],
+          "patrolRoutes": [
+            [
+              "b4",
+              "b5"
+            ],
+            [
+              "b12",
+              "b13"
+            ],
+            [
+              "b17",
+              "b18"
+            ]
+          ],
+          "chestTier": "medium"
         },
         {
           "id": "b14",
@@ -8817,16 +9055,7 @@
           ],
           "moveCost": 3,
           "doors": [],
-          "lootRolls": [],
-          "lootMax": 0,
-          "refId": "ty_foe_b18",
-          "rewardRolls": [
-            {
-              "poolId": "ty_armor_B",
-              "chance": 100,
-              "max": 1,
-              "refresh": true
-            },
+          "lootRolls": [
             {
               "poolId": "ty_get_ty_cloud",
               "chance": 100,
@@ -8834,9 +9063,28 @@
               "refresh": true
             }
           ],
+          "lootMax": 1,
+          "refId": "ty_foe_b18",
+          "rewardRolls": [
+            {
+              "poolId": "ty_trinket_B",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            }
+          ],
           "waymark": "盘道",
           "shuffleGroup": "风口",
-          "spawnChance": 76
+          "spawnChance": 76,
+          "patrolRoutes": [
+            [
+              "b9",
+              "b14",
+              "b15",
+              "b20"
+            ]
+          ],
+          "chestTier": "medium"
         },
         {
           "id": "b19",
@@ -8906,8 +9154,21 @@
           ],
           "moveCost": 3,
           "doors": [],
-          "lootRolls": [],
-          "lootMax": 0,
+          "lootRolls": [
+            {
+              "poolId": "ty_weapon_II",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            },
+            {
+              "poolId": "ty_get_ty_cloud",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            }
+          ],
+          "lootMax": 2,
           "refId": "ty_foe_b21",
           "rewardRolls": [
             {
@@ -8935,7 +9196,8 @@
               "refresh": true
             }
           ],
-          "waymark": "验票楼 · 关主"
+          "waymark": "验票楼 · 关主",
+          "chestTier": "high"
         },
         {
           "id": "b22",
@@ -9039,18 +9301,19 @@
           ],
           "moveCost": 4,
           "doors": [],
-          "lootRolls": [],
-          "lootMax": 0,
-          "refId": "ty_foe_c2",
-          "rewardRolls": [
+          "lootRolls": [
             {
-              "poolId": "ty_shoes_C",
+              "poolId": "ty_get_ty_star",
               "chance": 100,
               "max": 1,
               "refresh": true
-            },
+            }
+          ],
+          "lootMax": 1,
+          "refId": "ty_foe_c2",
+          "rewardRolls": [
             {
-              "poolId": "ty_get_ty_star",
+              "poolId": "ty_shoes_IV",
               "chance": 100,
               "max": 1,
               "refresh": true
@@ -9061,7 +9324,14 @@
             "ty_wild_lantern",
             "ty_wild_chisel"
           ],
-          "waymark": "断碑坡"
+          "waymark": "断碑坡",
+          "patrolRoutes": [
+            [
+              "c1",
+              "c2"
+            ]
+          ],
+          "chestTier": "high"
         },
         {
           "id": "c3",
@@ -9070,7 +9340,7 @@
           "col": 19,
           "row": 5,
           "ring": 2,
-          "kind": "empty",
+          "kind": "enemy",
           "links": [
             "c2",
             "c4",
@@ -9078,10 +9348,37 @@
           ],
           "moveCost": 4,
           "doors": [],
-          "lootRolls": [],
-          "lootMax": 0,
+          "lootRolls": [
+            {
+              "poolId": "ty_get_ty_moon",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            }
+          ],
+          "lootMax": 1,
           "waymark": "拜月坪",
-          "shuffleGroup": "池畔"
+          "shuffleGroup": "池畔",
+          "refId": "ty_wild_chisel",
+          "enemyVariants": [
+            "ty_foe_c2",
+            "ty_wild_lantern"
+          ],
+          "patrolRoutes": [
+            [
+              "c2",
+              "c3"
+            ]
+          ],
+          "rewardRolls": [
+            {
+              "poolId": "ty_armor_IV",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            }
+          ],
+          "chestTier": "high"
         },
         {
           "id": "c4",
@@ -9152,18 +9449,25 @@
           ],
           "moveCost": 5,
           "doors": [],
-          "lootRolls": [],
-          "lootMax": 0,
+          "lootRolls": [
+            {
+              "poolId": "ty_get_ty_star",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            }
+          ],
+          "lootMax": 1,
           "refId": "ty_foe_c6",
           "rewardRolls": [
             {
-              "poolId": "ty_armor_C",
+              "poolId": "ty_weapon_IV",
               "chance": 100,
               "max": 1,
               "refresh": true
             },
             {
-              "poolId": "ty_get_ty_star",
+              "poolId": "ty_trinket_IV",
               "chance": 100,
               "max": 1,
               "refresh": true
@@ -9173,7 +9477,18 @@
           "shuffleGroup": "月台",
           "enemyVariants": [
             "ty_wild_scribe"
-          ]
+          ],
+          "patrolRoutes": [
+            [
+              "c4",
+              "c5"
+            ],
+            [
+              "c14",
+              "c13"
+            ]
+          ],
+          "chestTier": "high"
         },
         {
           "id": "c7",
@@ -9400,8 +9715,15 @@
           ],
           "moveCost": 5,
           "doors": [],
-          "lootRolls": [],
-          "lootMax": 0,
+          "lootRolls": [
+            {
+              "poolId": "ty_get_ty_star",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            }
+          ],
+          "lootMax": 1,
           "refId": "ty_foe_c14",
           "rewardRolls": [
             {
@@ -9419,7 +9741,16 @@
           ],
           "waymark": "青石阶",
           "shuffleGroup": "月台",
-          "spawnChance": 80
+          "spawnChance": 80,
+          "patrolRoutes": [
+            [
+              "c6",
+              "c10",
+              "c11",
+              "c19"
+            ]
+          ],
+          "chestTier": "high"
         },
         {
           "id": "c15",
@@ -9452,7 +9783,6 @@
           "pocket": true,
           "waymark": "天字内院",
           "chestTier": "high",
-          "shuffleGroup": "后殿",
           "note": "内院的第三副碗筷。"
         },
         {
@@ -9470,8 +9800,21 @@
           ],
           "moveCost": 5,
           "doors": [],
-          "lootRolls": [],
-          "lootMax": 0,
+          "lootRolls": [
+            {
+              "poolId": "ty_trinket_IV",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            },
+            {
+              "poolId": "ty_shoes_IV",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            }
+          ],
+          "lootMax": 2,
           "waymark": "借剑台",
           "refId": "ty_guard_roll",
           "rewardRolls": [
@@ -9486,14 +9829,16 @@
               "chance": 100,
               "max": 1,
               "refresh": true
-            },
-            {
-              "poolId": "ty_get_ty_star",
-              "chance": 100,
-              "max": 1,
-              "refresh": true
             }
-          ]
+          ],
+          "patrolRoutes": [
+            [
+              "c16",
+              "c17",
+              "c18"
+            ]
+          ],
+          "chestTier": "high"
         },
         {
           "id": "c17",
@@ -9650,8 +9995,21 @@
           ],
           "moveCost": 5,
           "doors": [],
-          "lootRolls": [],
-          "lootMax": 0,
+          "lootRolls": [
+            {
+              "poolId": "ty_weapon_IV",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            },
+            {
+              "poolId": "ty_armor_IV",
+              "chance": 100,
+              "max": 1,
+              "refresh": true
+            }
+          ],
+          "lootMax": 2,
           "refId": "ty_foe_c22",
           "rewardRolls": [
             {
@@ -9673,7 +10031,8 @@
               "refresh": true
             }
           ],
-          "waymark": "白虎座 · 关主"
+          "waymark": "白虎座 · 关主",
+          "chestTier": "high"
         },
         {
           "id": "c23",
@@ -9960,7 +10319,7 @@
           {
             "id": "chest",
             "title": "箱子里有酱油吗",
-            "goal": "遇上宝箱就搜一次。命中搜集面越多，品质越高。",
+            "goal": "搜一次宝箱。命中越多，装备越容易出蓝、出金。每箱最多一件金装。",
             "record": "开过一只宝箱。",
             "reward": {
               "materials": 1,
@@ -10037,7 +10396,7 @@
           {
             "id": "ledger",
             "title": "半只铜铃也能响",
-            "goal": "去渡头茶摊打败摇铃灯使，回铃锁岔口开仓查接引簿。",
+            "goal": "沿渡头茶摊往山门走，打败沿路巡逻的摇铃灯使，回铃锁岔口开仓查簿。",
             "record": "接引簿上写着「绝世□仙，送往云桥」。",
             "reward": {
               "materials": 4,
@@ -10081,7 +10440,7 @@
           {
             "id": "lid",
             "title": "捞，还是领",
-            "goal": "去桥下滩放绳梯捞锅盖，或打败云廊的巡哨灯官，回风筝铺开库。",
+            "goal": "去桥下滩放绳梯捞锅盖，或在云廊通往纸鸢渡的路上打败巡哨灯官，回风筝铺开库。",
             "record": "咣咣，咣——是婶婶叫我吃饭的暗号。",
             "reward": {
               "materials": 4,
@@ -10136,7 +10495,7 @@
           {
             "id": "seat",
             "title": "加双筷子",
-            "goal": "在借剑台打败点卯灯君，回值房开天字内院，替锅留个座。",
+            "goal": "从值房往借剑台走，在后廊打败点卯灯君，回值房开天字内院，替锅留个座。",
             "record": "桌边多摆了一只碗。",
             "reward": {
               "materials": 5,
@@ -10295,6 +10654,24 @@
             "line": "桌边多摆着第三只碗。铁锅朝碗里轻轻磕了个蛋。第三只碗边压着一张没签的假条。",
             "reply": "一家人到齐了。",
             "next": "一起吃吧"
+          }
+        ]
+      },
+      "encounterSpacing": {
+        "average": 3,
+        "maxEmpty": 4,
+        "reserves": [
+          {
+            "source": "a3",
+            "poolId": "ty_get_ty_silk"
+          },
+          {
+            "source": "b3",
+            "poolId": "ty_get_ty_cloud"
+          },
+          {
+            "source": "c3",
+            "poolId": "ty_get_ty_star"
           }
         ]
       }
@@ -16708,6 +17085,194 @@
         }
       ],
       "favor": "fixed"
+    },
+    {
+      "id": "ty_armor_I",
+      "name": "I · 衣服定向",
+      "entries": [
+        {
+          "itemId": "ty_combo_armor1",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_crit_armor1",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_ward_armor1",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_counter_armor1",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_poison_armor1",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_seal_armor1",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_fortune_armor1",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_avatar_armor1",
+          "count": 1,
+          "weight": 100
+        }
+      ],
+      "favor": "fixed"
+    },
+    {
+      "id": "ty_shoes_I",
+      "name": "I · 鞋子定向",
+      "entries": [
+        {
+          "itemId": "ty_combo_shoes1",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_crit_shoes1",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_ward_shoes1",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_counter_shoes1",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_poison_shoes1",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_seal_shoes1",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_fortune_shoes1",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_avatar_shoes1",
+          "count": 1,
+          "weight": 100
+        }
+      ],
+      "favor": "fixed"
+    },
+    {
+      "id": "ty_shoes_II",
+      "name": "II · 鞋子定向",
+      "entries": [
+        {
+          "itemId": "ty_combo_shoes2",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_crit_shoes2",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_ward_shoes2",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_counter_shoes2",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_poison_shoes2",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_seal_shoes2",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_fortune_shoes2",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_avatar_shoes2",
+          "count": 1,
+          "weight": 100
+        }
+      ],
+      "favor": "fixed"
+    },
+    {
+      "id": "ty_shoes_III",
+      "name": "III · 鞋子定向",
+      "entries": [
+        {
+          "itemId": "ty_combo_shoes3",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_crit_shoes3",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_ward_shoes3",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_counter_shoes3",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_poison_shoes3",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_seal_shoes3",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_fortune_shoes3",
+          "count": 1,
+          "weight": 100
+        },
+        {
+          "itemId": "ty_avatar_shoes3",
+          "count": 1,
+          "weight": 100
+        }
+      ],
+      "favor": "fixed"
     }
   ],
   "assets": {
@@ -17123,6 +17688,7 @@
     }
   ],
   "duel": {
+    "qualityVersion": 2,
     "rerollCap": 5,
     "critHit": 3,
     "avatarStars": 5,
@@ -17161,7 +17727,7 @@
         0,
         0,
         0,
-        5
+        6
       ]
     },
     "resourceHits": {
@@ -17190,19 +17756,19 @@
           0,
           2,
           3,
-          5
+          6
         ],
         "whenHit": [
           0,
           2,
-          2,
-          3
+          3,
+          4
         ],
         "rerollEvery": [
           0,
           3,
-          4,
-          5
+          2,
+          1
         ],
         "rerolls": [
           0,
@@ -17214,7 +17780,7 @@
           0,
           1,
           2,
-          3
+          4
         ],
         "extra": [
           0,
@@ -17240,13 +17806,13 @@
           0,
           20,
           50,
-          50
+          75
         ],
         "rerollEvery": [
           0,
           4,
-          5,
-          6
+          3,
+          2
         ],
         "rerolls": [
           0,
@@ -17258,7 +17824,7 @@
           0,
           12,
           28,
-          30
+          95
         ],
         "uses": [
           0,
@@ -17271,26 +17837,26 @@
         "need": [
           0,
           2,
-          3,
-          5
+          2,
+          2
         ],
-        "carryPct": [
+        "damagePct": [
           0,
-          6,
-          10,
-          16
+          70,
+          80,
+          90
         ],
         "carryCap": [
           0,
-          1,
           2,
-          3
+          3,
+          5
         ],
         "rerollEvery": [
           0,
           7,
-          9,
-          12
+          6,
+          5
         ],
         "rerolls": [
           0,
@@ -17314,9 +17880,9 @@
       "counter": {
         "need": [
           0,
-          2,
           3,
-          4
+          3,
+          2
         ],
         "dice": [
           0,
@@ -17327,20 +17893,20 @@
         "cap": [
           0,
           2,
-          2,
+          3,
           3
         ],
         "shieldPct": [
           0,
           18,
-          18,
-          20
+          20,
+          23
         ],
         "rerollEvery": [
           0,
           4,
-          5,
-          6
+          3,
+          2
         ],
         "rerolls": [
           0,
@@ -17371,8 +17937,8 @@
         "targets": [
           0,
           1,
-          2,
-          2
+          1,
+          1
         ],
         "firePerShield": [
           0,
@@ -17389,8 +17955,8 @@
         "rerollEvery": [
           0,
           6,
-          9,
-          12
+          5,
+          4
         ],
         "rerolls": [
           0,
@@ -17401,8 +17967,14 @@
         "startFire": [
           0,
           4,
-          6,
-          7
+          5,
+          6
+        ],
+        "fireShieldCap": [
+          0,
+          4,
+          8,
+          12
         ]
       },
       "seal": {
@@ -17410,13 +17982,13 @@
           0,
           1,
           1,
-          2
+          1
         ],
         "escalate": [
           0,
           5,
-          4,
-          4
+          5,
+          5
         ],
         "damageCap": [
           0,
@@ -17426,7 +17998,7 @@
         ],
         "need": [
           0,
-          1,
+          2,
           1,
           1
         ],
@@ -17439,8 +18011,8 @@
         "rerollEvery": [
           0,
           4,
-          5,
-          6
+          3,
+          2
         ],
         "rerolls": [
           0,
@@ -17478,7 +18050,7 @@
           1,
           2,
           4,
-          6
+          9
         ],
         "rerolls": [
           1,
@@ -17497,6 +18069,12 @@
           1,
           2,
           2
+        ],
+        "refundCap": [
+          1,
+          2,
+          3,
+          4
         ]
       },
       "avatar": {
@@ -17504,7 +18082,7 @@
           1,
           5,
           6,
-          8
+          10
         ],
         "rerolls": [
           1,
@@ -17516,7 +18094,13 @@
           4,
           8,
           16,
-          18
+          22
+        ],
+        "sustain": [
+          0,
+          1,
+          2,
+          3
         ]
       }
     },
@@ -17525,12 +18109,39 @@
       "excessDamage": 1,
       "excessCap": 2
     },
+    "enemyRules": {
+      "bell": {
+        "window": 2,
+        "damage": 2
+      },
+      "lion": {
+        "prevent": 1
+      },
+      "crane": {
+        "reduction": 2,
+        "rerolls": 1
+      },
+      "roll": {
+        "perBlank": 2
+      },
+      "tiger": {
+        "base": 7,
+        "quiet": 1,
+        "loud": 9
+      },
+      "dummy": {
+        "base": 3,
+        "threshold": 11,
+        "perMark": 14,
+        "releaseTurn": 3
+      }
+    },
     "dummy": {
       "taps": 10,
       "intervalMs": 900,
-      "hp": 65,
+      "hp": 107,
       "diceIds": [
-        "ty_enemy_drum",
+        "ty_enemy_tap",
         "ty_enemy_drum",
         "ty_enemy_claw",
         "ty_enemy_bash",
@@ -17595,15 +18206,15 @@
             "攻 攻 暴 空 空 空",
             "攻 攻 攻 暴 空 空",
             "攻 攻 攻 攻 暴 空",
-            "攻 攻 攻 攻 暴暴 空"
+            "攻 攻 攻 攻 攻暴 空"
           ],
           "blue": [
             "攻 攻 攻 暴 空 空",
             "攻 攻 攻 攻 暴 空",
-            "攻 攻 攻 攻 暴暴 空",
-            "攻 攻 攻 攻 暴暴 空"
+            "攻 攻 攻 攻暴 暴 空",
+            "攻 攻 攻 攻暴 攻暴 空"
           ],
-          "red": "攻 攻 攻 攻 暴暴 暴"
+          "red": "攻 攻 攻 攻暴 暴暴 攻暴"
         },
         "defense": {
           "white": [
@@ -17616,9 +18227,9 @@
             "盾 盾 盾 暴 空 空",
             "盾 盾 盾 盾 暴 空",
             "盾 盾 盾 盾 暴暴 空",
-            "盾 盾 盾 盾 暴暴 空"
+            "盾 盾 盾 盾盾 暴暴 空"
           ],
-          "red": "盾 盾 盾 盾 暴暴 暴"
+          "red": "盾 盾 盾 盾盾 暴暴 盾暴"
         },
         "damage": {
           "white": [
@@ -17793,7 +18404,7 @@
             "攻 攻 攻 攻 星星 空",
             "攻 攻 攻 攻星 星星 空"
           ],
-          "red": "攻 攻 攻 攻星 星星 星"
+          "red": "攻 攻攻 攻攻 攻星 星星 攻星"
         },
         "defense": {
           "white": [
@@ -17808,7 +18419,7 @@
             "盾 盾 盾 盾 星星 空",
             "盾 盾 盾 盾星 星星 空"
           ],
-          "red": "盾 盾 盾 盾星 星星 星"
+          "red": "盾 盾 盾 盾星 星星 盾星"
         }
       },
       "avatar": {
@@ -17825,7 +18436,7 @@
             "攻 攻 攻 攻 星星 空",
             "攻 攻 攻 攻星 星星 空"
           ],
-          "red": "攻 攻 攻 攻星 星星 星"
+          "red": "攻 攻 攻 攻星 星星 攻星"
         },
         "defense": {
           "white": [
@@ -17840,7 +18451,7 @@
             "盾 盾 盾 盾 星星 空",
             "盾 盾 盾 盾星 星星 空"
           ],
-          "red": "盾 盾 盾 盾星 星星 星"
+          "red": "盾 盾 盾 盾星 星星 盾星"
         },
         "divineAttack": {
           "white": [

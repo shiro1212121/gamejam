@@ -1,9 +1,10 @@
 import { migrateKeys, oldMapReference } from './migrateKeys';
 import { migrateStoryMap } from './story';
 import defaults from './game.json';
+import { migratePatrols } from './migratePatrols';
 import { migrateExpedition } from './migrateExpedition';
 import { migrateMomentum } from './migrateMomentum';
-import { migrateDuelConfig } from './migrateDuel';
+import { migrateDuelConfig, migrateEnemyRules, migrateGearQuality, migrateGearGrowth } from './migrateDuel';
 import { chestCap, defaultQuality, defaultTier } from './chestRules';
 import { validateConfig } from './validate';
 import type { GameConfig } from './types';
@@ -108,6 +109,8 @@ function migrateTaoyuanChests(c:GameConfig){
  * 这里就地补齐，让运行时代码只需要面对新结构；编辑器导出的 JSON 也是新结构。
  */
 function normalizeConfig(c: GameConfig): GameConfig {
+  // 旧版定稿及本地草稿只写了主标题。保留作者自行填写的名称。
+  if (c.meta?.title === '搜神榜') c.meta.title = defaults.meta.title;
   const any = c as any;
   if (!Array.isArray(any.diceColors)) any.diceColors = [];
   if (!Array.isArray(any.diceDefs)) any.diceDefs = [];
@@ -193,7 +196,8 @@ function normalizeConfig(c: GameConfig): GameConfig {
   }
   // 旧道具进度退役，暗门仍使用自己的 searchNeed。只补齐草稿没有的规则。
   const searchUpgrade=any.balance.upgradeDefs?.find(d=>d.key==='search');
-  if(searchUpgrade?.desc==='每级每趟增加一次搜集重骰，整组重投，每次搜集限一次')searchUpgrade.desc=defaults.balance.upgradeDefs.find(d=>d.key==='search').desc;
+  if(['每级每趟增加一次搜集重骰，整组重投，每次搜集限一次','每级每趟增加一次翻找。开箱可选骰，暗门和奇遇整组重投，每次限一次。'].includes(searchUpgrade?.desc))
+    searchUpgrade.desc=defaults.balance.upgradeDefs.find(d=>d.key==='search').desc;
   const oldSearch=any.balance.chestQualityByHits===undefined;
   if(oldSearch)any.balance.chestQualityByHits=[...defaultQuality];
   // 缺少整套新版规则时，升级旧草稿；已有新表保持原样，交给校验器报告输入错误。
@@ -233,6 +237,10 @@ function normalizeConfig(c: GameConfig): GameConfig {
       d.color=c.duel.colors.white;
       if(d.type==='search')d.faces=d.faces.map(f=>f.icon==='search'?f:{icon:null});
     }
+  }else{
+    if(any.duel.enemyRules===undefined)migrateEnemyRules(c,defaults as GameConfig);
+    migrateGearQuality(c,defaults as GameConfig);
+    migrateGearGrowth(c,defaults as GameConfig);
   }
   for(const it of any.items||[])delete it.searchNeed;
   for(const [index,ring] of (any.rings||[]).entries())ring.chestGradeMax??=chestCap(ring,index);
@@ -301,6 +309,13 @@ function normalizeConfig(c: GameConfig): GameConfig {
   migrateDuelConfig(c,defaults as GameConfig);
   migrateTrainingConfig(c);
   migrateDiscoveries(c);
+  migratePatrols(c,defaults as GameConfig);
+  // 导出按字段顺序比较。先补齐旧版修行字段，再固定装备概率表的位置，保留自定义阈值。
+  const {chestGearQuality=structuredClone(defaults.balance.chestGearQuality),...balance}=c.balance;
+  c.balance={...balance,chestGearQuality};
+  const chestTask=c.maps.find(m=>m.id==='taoyuan')?.mainStory?.tasks?.find(t=>t.id==='chest');
+  if(chestTask?.goal==='遇上宝箱就搜一次。命中搜集面越多，品质越高。')
+    chestTask.goal=defaults.maps.find(m=>m.id==='taoyuan').mainStory.tasks.find(t=>t.id==='chest').goal;
   const art=c.maps.find(m=>m.id==='taoyuan')?.mainStory?.tasks?.find(t=>t.id==='art');
   if(art?.goal==='在家园的经卷架，装上一门战斗中领悟的心法。'){
     const ref=defaults.maps.find(m=>m.id==='taoyuan').mainStory.tasks.find(t=>t.id==='art');

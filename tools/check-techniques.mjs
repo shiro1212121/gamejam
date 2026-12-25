@@ -12,7 +12,7 @@ try {
   const {G,makeItem,bagCells,placeInBag,bagUsedCells,createEmptyRun,migrateTraining,
     activeSpirits,homeUnlocked,techniqueSlots,saveGame}=await load('state');
   const {SAVE_KEY}=await load('data/keys');
-  const {BASE,ENEMIES,ENEMY_MAP,TECHNIQUES,STYLE_MAP,activeMap}=await load('config');
+  const {BASE,DUEL,ENEMIES,ENEMY_MAP,TECHNIQUES,STYLE_MAP,activeMap}=await load('config');
   const {defaultConfig,parseConfig,isDraftDirty}=await load('data/load');
   const {validateConfig}=await load('data/validate');
   const {sideTasks}=await load('storyGoal');
@@ -80,7 +80,8 @@ try {
     const plus={art_counter:[0,1],art_ward:[0,2],art_combo:[0,1],art_crit:[1,0],
       art_avatar:[1,0],art_fortune:[0,2],art_poison:[0,1],art_seal:[3,0]}[def.techniqueId];
     assert.equal(stats.enemyTechnique?.name,c.enemyTechnique.name,def.id);
-    assert.equal(stats.incoming,raw.reduce((n,x)=>n+x.damage,0)+plus[0]);
+    const pressure=def.id==='ty_foe_c22'?DUEL.enemyRules.tiger.base:0;
+    assert.equal(stats.incoming,raw.reduce((n,x)=>n+x.damage,0)+plus[0]+pressure);
     assert.equal(stats.enemyShield,raw.reduce((n,x)=>n+x.guard,0)+plus[1]);
     assert.deepEqual(previewCombatRoll(c),stats);
     const report=rollTurn(c);
@@ -194,13 +195,13 @@ try {
   const tiger=old.enemies.find(d=>d.id==='ty_foe_c22');
   tiger.hp=36;
   assert.equal(isDraftDirty(parseConfig(JSON.stringify(old))),false,'旧版默认配置升级后不应提示有未导出的改动');
-  tiger.hp=47;
+  tiger.hp=53;
   price.costs=[12,21,39];
   const custom=old.enemies.find(d=>d.id==='ty_foe_c6');
   custom.diceIds=['ty_enemy_shell'];
   const fixed=parseConfig(JSON.stringify(old));
   assert.deepEqual(fixed.balance.upgradeDefs.find(u=>u.key==='technique').costs,[0,21,39]);
-  assert.deepEqual(fixed.enemies.filter(d=>d.boss&&d.id.startsWith('ty_foe_')).map(d=>d.hp),[6,20,47]);
+  assert.deepEqual(fixed.enemies.filter(d=>d.boss&&d.id.startsWith('ty_foe_')).map(d=>d.hp),[17,32,53]);
   assert.equal(fixed.balance.cookingSurplus,BASE.cookingSurplus);
   assert.equal(fixed.enemies.filter(d=>d.techniqueId).length,13);
   assert.deepEqual(fixed.enemies.find(d=>d.id===custom.id).diceIds,custom.diceIds);

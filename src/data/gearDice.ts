@@ -1,6 +1,6 @@
 import { STYLE_IDS, type DiceDef, type DiceFace, type DiceType, type FaceKind, type ItemDef, type StyleId } from '../types';
 import type { DuelRules } from './types';
-import { activeAtOne, effectFields, specialRoles } from './duelFields';
+import { activeAtOne, effectFields, enemyFields, specialRoles } from './duelFields';
 
 export const diceSlot={weapon:'attack',armor:'defense',trinket:'search',shoes:'move'} as const;
 export const diceTitle={attack:'攻击',defense:'防御',search:'搜集',move:'移动',chase:'追击',damage:'暴伤',
@@ -28,11 +28,13 @@ export function parseFaces(line:string,damage=false){
 }
 export const gearDieId=(style:StyleId,role:DieRole,grade:number,level:number)=>`@骰_${style}_${role}_${grade}_${level}`;
 export const styledGear=(d:ItemDef)=>d?.kind==='equipment'&&STYLE_IDS.includes(d.styleId)&&Object.hasOwn(diceSlot,d.slot);
+export const hasRedVariant=(d:ItemDef)=>styledGear(d)&&!d.exclusiveEventId&&d.grade===4&&['weapon','armor'].includes(d.slot);
 export function compileDice(rules:DuelRules,dice:Record<string,DiceDef>,names:Record<string,string>) {
   const build=(style:StyleId,role:DieRole,grade:number,level:number,row?:Row)=>{
     const q=qualityKey(level),id=gearDieId(style,role,grade,level);
     const type:DiceType=role==='divineDefense'?'defense':role==='move'||role==='search'||role==='defense'?role:'attack';
-    const base=q==='blue'?'blue':'white';
+    // 金装沿用同阶蓝装的完整骰面，额外骰数由 equipDice 按品质决定。
+    const base=q==='gold'||q==='blue'?'blue':'white';
     const faces:DiceFace[]=row?parseFaces(q==='red'?row.red:row[base][grade-1],role==='damage'):
       Array.from({length:6},(_,i)=>({icon:role==='forcedCrit'?'crit':i<rules.resourceHits[base][grade-1]?type:null}));
     const name=qualityNames[q]+'·'+(names[style]||'')+diceTitle[role]+'骰';
@@ -72,7 +74,7 @@ export function checkDuel(rules:DuelRules,known:Set<string>,err:(area:string,msg
     if(!group){fail(name,'缺少装备效果');continue;}
     for(const [k,label] of Object.entries(effectFields[id])){
       const vals=group[k] as number[];
-      const max=k.endsWith('Pct')?100:['cap','dice','extra','whenHit','targets'].includes(k)?12:999;
+      const max=k.endsWith('Pct')&&k!=='damagePct'?100:['cap','dice','extra','whenHit','targets'].includes(k)?12:999;
       if(!Array.isArray(vals)||vals.length!==4||vals.some((v,i)=>i===0&&!activeAtOne(id)?v!==0:!valid(v,0,max)))
         fail(name+' · '+label,'请填四个 0 到 '+max+' 之间的整数，未开启技能的一阶填 0');
     }
@@ -94,13 +96,19 @@ export function checkDuel(rules:DuelRules,known:Set<string>,err:(area:string,msg
           if(['chase','riposte'].includes(role)&&faces.some(f=>[f.icon,f.extra].some(icon=>icon&&icon!=='attack')))
             throw Error('追击和反击只接受攻、攻攻、攻攻攻或空');
         }catch(e){
-          const q=i===8?'红':i<4?'白 / 金':'蓝';
+          const q=i===8?'红':i<4?'白':'蓝 / 金';
           const grade='一二三四'[i===8?3:i%4];
           fail(groupName+' '+q+' '+grade+'阶',e.message);
         }
       }
     }
   }
+  for(const [id,key,label,min,max] of enemyFields){
+    if(!valid(rules.enemyRules?.[id]?.[key],min,max))fail(label,`请输入 ${min} 至 ${max} 的整数`);
+  }
+  const tiger=rules.enemyRules?.tiger;
+  if(tiger&&tiger.quiet>tiger.loud)fail('伏身听声','不重投带来的加攻不能高于重投');
+  if(rules.enemyRules?.crane?.rerolls>rules.rerollCap)fail('过桥票','兑换次数不能超过重投持有上限');
   const dummy=rules.dummy;
   if(!valid(rules.seal?.bossMax)||!valid(rules.seal?.excessDamage)||!valid(rules.seal?.excessCap))fail('封印','封印上限与溢出伤害应为非负整数');
   if(!dummy||!valid(dummy.hp,1,99999)||!valid(dummy.taps,1)||!valid(dummy.intervalMs,100,10000)

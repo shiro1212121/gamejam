@@ -1,6 +1,6 @@
 import { activeMap, ITEM_MAP } from './config';
 import { curTile } from './board';
-import { G, canFitItem, hasDoorCost, lockFor, placeInBag, saveGame } from './state';
+import { G, canFitItem, hasDoorCost, keyGuard, placeInBag, saveGame } from './state';
 import { plot, type TaskId, type SceneId, type Site, type LidPlace } from './data/story';
 import type { BoardTile, ItemDef } from './types';
 
@@ -206,7 +206,7 @@ const locks:Lock[]=[
   {from:'kite',to:'depot',label:'哨子库'},
   {from:'room',to:'court',label:'天字内院'},
 ];
-/** 只有公开的固定精英跟随任务指路。与随机遭遇、行囊和脚下物品无关。 */
+/** 任务按本趟巡逻位置指路。 */
 export function keyClue(){
   const id=activeTask(),r=G.run;
   if(!storyMap()||!r.active)return;
@@ -216,13 +216,12 @@ export function keyClue(){
   const door=gate(lock.from,lock.to);
   if(!door||door.opened||!door.cost.length)return;
   const key=door.cost[0].id,item=ITEM_MAP[key];
-  const place=lockFor(key)?.guard?.id;
-  const guard=r.board.find(t=>t.defId===place);
+  const guard=keyGuard(key);
   return {lock,item,held:hasDoorCost(door.cost),guard};
 }
 export function bypassWarning(){
-  const door=G.run.doors.find(d=>!d.opened&&d.cost.some(c=>lockFor(c.id)?.guard?.id===curTile().defId));
+  const door=G.run.doors.find(d=>!d.opened&&d.cost.some(c=>keyGuard(c.id)===curTile()));
   if(!door||hasDoorCost(door.cost))return '';
   return '绕开这位精英，这趟就拿不到'+ITEM_MAP[door.cost[0].id].name+'了。'+
-    (door===gate('kite','depot')?'也可以去桥下捞锅盖。':'下趟仍在这里等你。');
+    (door===gate('kite','depot')?'也可以去桥下捞锅盖。':'下趟再找它巡逻的地方。');
 }

@@ -347,9 +347,15 @@ table.ed-table { border-collapse: collapse; width: 100%; font-size: 12px; }
 .ed-term-first { font-size: 10px; color: var(--ed-dim); width: 58px; }
 .ed-term-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .ed-formula { font: 11px/1.5 Consolas, monospace; color: var(--ed-warn); }
-@media (max-width: 1100px) {
-  #ed-search { flex-basis: 220px; }
-  #ed-search kbd { display: none; }
+@media (max-width: 1160px) {
+  #ed-topbar {
+    flex: 0 0 auto; height: auto; min-height: 56px; flex-wrap: wrap;
+    gap: 7px 10px; padding: 8px 12px;
+  }
+  .ed-brand em, #ed-search kbd { display: none; }
+  #ed-search { flex-basis: 180px; }
+  .ed-actions { flex-wrap: wrap; gap: 5px; }
+  .ed-actions .ed-btn { padding-inline: 8px; }
 }
 .ed-bare-die { padding: 6px; margin-bottom: 6px; border: 1px solid var(--ed-line); border-radius: 6px; background: var(--ed-panel2); }
 .ed-bare-die .ed-faces { margin-bottom: 3px; }

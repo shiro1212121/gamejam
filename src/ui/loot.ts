@@ -1,6 +1,6 @@
 import { lootLevel, lootLights } from '../art/lootLight';
 import { DICE_TYPE_LABEL, ITEM_MAP, STYLE_MAP, diceByIds } from '../config';
-import { lockFor } from '../state';
+import { lockFor, trainedBag } from '../state';
 import { gradeName, supplyName } from '../progression';
 import type { ItemDef } from '../types';
 import { $, esc, itemIcon } from './shared';
@@ -80,7 +80,7 @@ export function showRewards(rows:Rewards){
     const detail=left?(picked?'另有 '+left+' 件留在脚下':'行囊放不下 · 留在脚下'):
       lockFor(id)?'已入钥匙库':d.kind==='consumable'?'已装包 · '+foodRestore(d):
       d.kind==='material'?'存入后 '+materialReturn(d,picked):d.styleId?STYLE_MAP[d.styleId]?.name:
-      d.slot==='backpack'?'穿戴后扩容':d.slot?'':d.afterUnlock?'可开门':'已放入行囊';
+      d.slot==='backpack'?`穿戴后 ${d.bagCols*trainedBag(d).rows} 格`:d.slot?'':d.afterUnlock?'可开门':'已放入行囊';
     const amount=picked||left;
     const info=[!left&&summary,gradeName(d.grade),detail].filter(Boolean).join(' · ');
     return `<div class="loot-tip" data-level="${level}" style="--aura:${light.light};--edge:${light.rim}">

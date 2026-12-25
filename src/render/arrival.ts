@@ -5,7 +5,8 @@ import { disk, segment } from './primitives';
 import { view } from './projection';
 
 export const ARRIVAL_MS = 1750, LAND_MS = 765;
-const kick = 'art/opening/kick.webp', flight = 'art/opening/flight.webp';
+export const arrivalArt = ['art/opening/kick.webp', 'art/opening/flight.webp'] as const;
+const [kick, flight] = arrivalArt;
 const step = (t:number, start:number, end:number) => Math.max(0, Math.min(1, (t-start)/(end-start)));
 const arc = (u:number) => 4*u*(1-u);
 

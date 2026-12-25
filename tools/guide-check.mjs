@@ -60,7 +60,7 @@ async function game(html,store,dim){
   let problem;
   w.addEventListener('error',e=>{problem=e.message;});
   const script=d.createElement('script');
-  script.type='module';script.src='/src/main.ts';
+  script.type='module';script.src='/src/entry.ts';
   script.onerror=()=>{problem='游戏模块加载失败';};
   d.body.append(script);
   await until(()=>problem||w.__MISTFALL_ACT__,'未找到开发环境游戏入口',15000);
@@ -199,7 +199,7 @@ async function check(html,id,action){
 
 async function main(){
   const doc=new DOMParser().parseFromString(await (await fetch('/index.html')).text(),'text/html');
-  assert(doc.querySelector('script[src^="/src/main.ts"]'),'需要在项目 Vite 开发服务器运行');
+  assert(doc.querySelector('script[src^="/src/entry.ts"]'),'需要在项目 Vite 开发服务器运行');
   doc.querySelectorAll('script').forEach(s=>s.remove());
   const base=doc.createElement('base');base.href=location.origin+'/';doc.head.prepend(base);
   const html='<!doctype html>'+doc.documentElement.outerHTML;

@@ -34,9 +34,9 @@ export function checkKeyLocks(c:GameConfig,m:MapDef,fail:(msg:string)=>void){
     const error=(msg:string)=>fail(host.id+' · '+id+' '+msg);
     const enemy=c.enemies.find(e=>e.id===g?.refId);
     if(!g||!enemy?.elite||enemy.boss||enemy.ring!==host.ring||g.kind!=='enemy'||g.shuffleGroup||g.enemyVariants?.length||
-      g.spawnChance!=null||!reachable.has(g.id)||!reachable.has(host.id)||!nearby(m,host,g)||
+      g.spawnChance!=null||!reachable.has(host.id)||(!g.patrolRoutes&&(!reachable.has(g.id)||!nearby(m,host,g)))||
       m.mainStory?.errandRivals?.some(r=>r.from===g.refId&&m.mainStory.paths.errand.includes(g.id))){
-      error('精英必须固定在门外三步内的可达地块');continue;
+      error('需用同区必出的持钥精英，巡逻路线不可依赖开门');continue;
     }
     if(doors.filter(d=>d.cost?.some(x=>x.id===id)).length!==1||locks.filter(l=>l.guard===g).length!==1)
       error('一把钥匙只能对应一扇门和一名精英');

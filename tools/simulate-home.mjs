@@ -20,7 +20,7 @@ function random(seed){
 }
 const routes=[
   'a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11',
-  'a0 a1 a2 a3 a4 a14 a4 a3 a12 a3 a11',
+  'a0 a1 a2 a3 a4 a14 a15 a16 a15 a14 a4 a3 a12 a3 a11',
   'a0 a1 a2 a3 a4 a5 a6 a17 a18 a19 a20',
   'b0 b1 b2 b3 b11 b12 b13 b14 b9 b15 b23',
   'b0 b1 b2 b3 b11 b17 b18 b19 b21 b22',
@@ -34,11 +34,11 @@ try{
   const {G,markExplored,receiveKey,lockFor,makeItem}=await load('state');
   const {ITEM_MAP,ENEMY_MAP,GHOST_MAP,activeMap}=await load('config');
   const {canOffer}=await load('spirits');
-  const {DICE_MAP,BASE}=await load('config');
+  const {DICE_MAP}=await load('config');
   const power=it=>it?ITEM_MAP[it.defId].diceIds.reduce((n,k)=>n+DICE_MAP[k].faces.filter(f=>f.icon==='search').length,0):0;
   const {remainingStockNeed}=await load('progression');
   const {instantiateBoard,rollResource}=await load('board');
-  const {ChestRoll}=await load('chestRoll');
+  const {ChestRoll,chestDice}=await load('chestRoll');
   const {takePool,openTileChest,victoryDrops}=await load('loot');
   const {costProblem,encounterAt,rememberChoice,checkDice}=await load('encounters');
   const {storeCarry}=await load('haul');
@@ -60,10 +60,9 @@ try{
     if(o.check&&score<o.check.need)return [];
     return [...o.items||[],...o.poolId?takePool(o.poolId):[]];
   }
-  // --compare 仅替换内存中的 3 面一格。四组共用同一批种子与路线。
-  const options=compare?[[1,4,0],[1,4,2],[1,3,0],[1,3,2]]:[[1,0,0],[.5,0,0]];
-  for(const [rate,threshold,retries] of options){
-    if(threshold)BASE.chestQualityByHits[3]=threshold===4?3:5;
+  // --compare 使用相同开箱率与种子，对比每趟可用翻找次数。
+  const options=compare?[[1,0],[1,1],[1,2]]:[[1,0],[.5,0]];
+  for(const [rate,retries] of options){
     const rows=routes.map(()=>({stock:[],first:0,unlocked:0,golds:0,crown:0,boxes:0}));
     for(let i=0;i<samples;i++){
       Math.random=random(810311+i);
@@ -102,10 +101,10 @@ try{
           }else if(t.kind==='event')event(t).forEach(get);
           if(t.chest&&(opening()<rate||r.doors.some(d=>d.hostId===t.id&&d.kind==='secret'&&d.discoverBySearch))){
             const roll=new ChestRoll(t.chest.tier);
-            if(retries&&roll.views.length>=threshold&&roll.quality!==5)
-              roll.reroll(roll.views.flatMap((d,i)=>d.hit?[]:[i]));
+            const mean=chestDice(roll.tier).reduce((n,d)=>n+d.faces.filter(f=>f.icon==='search').length/d.faces.length,0);
+            if(roll.remaining&&roll.hits<mean-1e-9)roll.reroll();
             row.boxes++;
-            for(const {id,count} of openTileChest(t,roll.quality))for(let n=0;n<count;n++)get(id);
+            for(const {id,count} of openTileChest(t,roll))for(let n=0;n<count;n++)get(id);
           }
         }
         r.active=false;
@@ -122,7 +121,7 @@ try{
       }
     }
     if(compare){
-      console.log(threshold+' 面起金，每趟可翻找 '+retries+' 次',rows.map((r,i)=>labels[i]+' '+pct(r.unlocked)).join(' / '),'结局平均不同款 '+(rows.at(-1).golds/samples).toFixed(2));
+      console.log('每趟可翻找 '+retries+' 次',rows.map((r,i)=>labels[i]+' '+pct(r.unlocked)).join(' / '),'结局平均不同款 '+(rows.at(-1).golds/samples).toFixed(2));
       continue;
     }
     console.log('开箱率',rate);

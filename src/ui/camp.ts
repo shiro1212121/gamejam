@@ -7,7 +7,7 @@ import { deskContent } from './desk';
 import { roomContent } from './room';
 import { bookingLine, focusContent } from './journal';
 import { practiceContent } from './practice';
-import { ITEM_MAP, DICE_MAP, DICE_TYPE_LABEL, RINGS, activeMap } from '../config';
+import { ITEM_MAP, DICE_MAP, DICE_TYPE_LABEL, RINGS, STYLES, STYLE_MAP, activeMap } from '../config';
 import { G, homeUnlocked, temporaryProgress, bagUsedCells, startingHp, startingMana } from '../state';
 import { stackCount } from '../stacks';
 import { techniquePanel } from './buildAdvice';
@@ -41,6 +41,7 @@ function packSummary(plan:Departure) {
   const names=left.map(i=>ITEM_MAP[i.defId]?.name+(stackCount(i)>1?' ×'+stackCount(i):'')).join('、');
   return `<div class="pack-summary ${left.length?'short':''}"><div><b>行囊 ${used} / ${cols*rows} 格　气血 ${startingHp()}　灵力 ${startingMana()}</b>
     ${bagMeter(used,cols*rows)}
+    ${activeMap().tiles.some(t=>t.patrolRoutes)?'<small>沿路会遇到巡逻队。战后可原地搜箱，抵达渡口就能撤离。</small>':''}
     ${food?`<small>随身食物　${food}</small>`:''}
     ${packed.length||G.save.worn.length?'<small class="warn">倒下会丢失穿戴和行囊中的物品。</small>':''}
     ${left.length?`<strong>留在家中 · ${esc(names)}</strong>`:''}</div>
@@ -48,7 +49,7 @@ function packSummary(plan:Departure) {
   </div>`;
 }
 function prepare(plan:Departure){
-  const s=G.save;
+  const s=G.save,focus=STYLE_MAP[G.save.focus];
   const rings=RINGS.map((r,i)=>{
     const locked=i>s.unlockedRing;
     return `<button class="ring-tab" data-act="ring" data-val="${i}" aria-pressed="${i===chosen}" ${locked?'disabled':''}>${locked?emblem('lock'):''}${esc(r.name)}</button>`;
@@ -58,6 +59,9 @@ function prepare(plan:Departure){
     ${packSummary(plan)}
     ${chosen>0&&!s.worn.some(i=>ITEM_MAP[i.defId]?.slot==='weapon')?'<p class="caution">还没穿戴武器，深处敌人更强。</p>':''}
     <div class="prep-links">
+     ${STYLES.length&&activeMap().encounterSpacing?`<button data-act="camp-tab" data-val="styles">
+       <span>${focus?'留意 · '+esc(focus.name):'随缘搜集'}<br><small>${focus?'定向装备按本派掉落':'选流派可定向掉装'}</small></span><b>›</b>
+     </button>`:''}
      <button data-act="camp-tab" data-val="pack">${artImg('props/bag')}随身背包 <b>›</b></button>
     </div>`;
 }
@@ -67,10 +71,13 @@ const titles={
 };
 type CampPage=keyof typeof titles|'room';
 let current:CampPage='room';
-let packOrigin:CampPage='room';
-export function parentCampPage(){return current==='pack'?packOrigin:'room';}
+let packOrigin:CampPage='room',stylesOrigin:CampPage='gear';
+export function parentCampPage(){
+  return current==='pack'?packOrigin:current==='styles'?stylesOrigin:'room';
+}
 export function campPage(val:string){
   if((val==='build'||val==='meals')&&!homeUnlocked(val))return;
+  if(val==='styles'&&current!=='styles')stylesOrigin=current==='travel'?'travel':'gear';
   if(val==='pack'&&current!=='pack')packOrigin=current==='travel'?'travel':'room';
   if(val==='room'||Object.hasOwn(titles,val))current=val as CampPage;
 }
@@ -95,7 +102,7 @@ export function baseContent(){
   if(current==='gear'||current==='pack'){
     return roomContent(true)+wardrobe(plan,current==='pack',editionBar());
   }
-  const sibling=current==='build'?'practice':current==='styles'?'gear':null;
+  const sibling=current==='build'?'practice':current==='styles'?stylesOrigin:null;
   const foot=current==='travel'?`<footer>
       <button class="btn primary major" data-act="start" data-val="${chosen}">进入${esc(RINGS[chosen].name.split(' · ').pop())}<span>›</span></button>
     </footer>`:current==='meals'?`<footer>

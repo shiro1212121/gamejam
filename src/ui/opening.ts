@@ -1,14 +1,26 @@
 import { assetUrl } from '../config';
 import { activateSound, soundEnabled, toggleSound } from '../presentation/audio';
+import { titleArt } from '../art/refs';
+
+/** 推门时提前缓冲，复用同一元素，等穿过门槛再开始播放。 */
+export function prepareOpening(){
+  const video=document.createElement('video');
+  video.playsInline=true;
+  video.disablePictureInPicture=true;
+  video.setAttribute('aria-label','吾乃绝世剑仙');
+  video.preload='auto';
+  video.poster=assetUrl(titleArt.horizon);
+  video.src=assetUrl('art/opening/intro.mp4');
+  return video;
+}
 
 /** 独立模态层让重播保留房间的键盘焦点。 */
-export function playOpening(done:()=>void){
+export function playOpening(done:()=>void,prepared?:HTMLVideoElement){
   const dialog=document.createElement('dialog');
-  dialog.className='opening';
+  dialog.className=prepared?'opening through-gate':'opening';
   dialog.setAttribute('aria-label','开场动画');
   dialog.setAttribute('aria-description','点击画面或按 Tab 显示控制按钮，按 Esc 跳过。');
   dialog.innerHTML=`
-    <video playsinline disablepictureinpicture aria-label="吾乃绝世剑仙"></video>
     <button class="opening-play" hidden aria-label="播放开场">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 21 12 6 21Z" fill="currentColor"/></svg>
     </button>
@@ -24,7 +36,8 @@ export function playOpening(done:()=>void){
         </svg>
       </button>
     </div>`;
-  const video=dialog.querySelector('video')!;
+  const video=prepared??prepareOpening();
+  dialog.prepend(video);
   const actions=dialog.querySelector<HTMLElement>('.opening-actions')!;
   const play=dialog.querySelector<HTMLButtonElement>('.opening-play')!;
   const sound=dialog.querySelector<HTMLButtonElement>('.opening-sound')!;
@@ -96,7 +109,7 @@ export function playOpening(done:()=>void){
   video.onerror=finish;
   video.ontimeupdate=watchProgress;
   watchProgress();
-  video.src=assetUrl('art/opening/intro.mp4');
+  if(video.error){finish();return;}
   mute(!soundEnabled());
   function blocked(error:DOMException){
     if(!dialog.open)return;

@@ -1,6 +1,7 @@
 import { activeMap, ENEMY_MAP, ITEM_MAP, RINGS } from './config';
 import { curTile, doorForLink, linkBlocked, linkVisible, tileKnown } from './board';
 import { prepareSignature, signatureRange } from './signature';
+import { roadRuleHint } from './enemyRules';
 import { unopened } from './loot';
 import { G, hasDoorCost, lockFor } from './state';
 import type { BoardTile } from './types';
@@ -77,7 +78,14 @@ export function warnedEnemy(t:BoardTile){
   if(!t?.visited||!t.fled||t.cleared||t.ring>r.maxRing||!['enemy','gate'].includes(t.kind)||
      !curTile().links.includes(t.id)||!linkVisible(r.cur,t.id)||linkBlocked(r.cur,t.id))return;
   const foe=ENEMY_MAP[t.refId];
-  if(foe?.signature)return foe;
+  if(foe&&(foe.signature||roadRuleHint(foe.id)))return foe;
+}
+export function nearbyWarning(){
+  const t=curTile();
+  if(!t?.visited)return;
+  const near=t.links.map(i=>G.run.board[i]).filter(x=>warnedEnemy(x));
+  const next=near.find(x=>x.kind==='gate')||near[0];
+  if(next)return {next,foe:warnedEnemy(next)};
 }
 export function roadHint(){
   const t=curTile();
@@ -94,10 +102,11 @@ export function roadHint(){
     if(h.state==='见过')return h.hint;
   }
   // 在尚能换装备或撤离的位置预告。不会揭开未发现的暗门或远处敌人。
-  const near=t.links.map(i=>G.run.board[i]).filter(x=>warnedEnemy(x));
-  const next=near.find(x=>x.kind==='gate')||near[0];
-  if(next){
-    const foe=warnedEnemy(next);
+  const warning=nearbyWarning();
+  if(warning){
+    const {next,foe}=warning;
+    const rule=roadRuleHint(foe.id);
+    if(rule)return `${foe.name} · ${rule}`;
     const a=foe.signature;
     if(next.kind==='gate')return `${foe.name}第 ${a.at} 回合用「${a.name}」。可先换装${t.kind==='extract'?'或撤离':''}。`;
     const time=a.at===1?'起手':`第 ${a.at} 回合`;

@@ -362,6 +362,8 @@ export function renderProps(): string {
   const banner = selectionBanner();
   if (!t) return `${banner}<h3>格子属性</h3><div class="none">在左侧画布点一个格子。<br /><br />地图名称与落点：<div style="margin-top:10px">
     <label class="ed-f"><span>分阶修行</span>${inputHtml('map.useStock',m.useStock,'bool')}</label>
+    ${m.encounterSpacing?`<label class="ed-f"><span>平均每几格一战</span>${inputHtml('map.encounterSpacing.average',m.encounterSpacing.average,'number','min="2"')}</label>
+    <label class="ed-f"><span>连续没有敌人的格数上限</span>${inputHtml('map.encounterSpacing.maxEmpty',m.encounterSpacing.maxEmpty,'number','min="1"')}</label>`:''}
     <label class="ed-f"><span>地图名称</span>${inputHtml('map.name', m.name, 'text')}</label>
     <label class="ed-f"><span>起点</span>${selectHtml('map.startTileId', m.startTileId, m.tiles.map(x => x.id))}</label>
     ${[0, 1, 2].map(r => `<label class="ed-f"><span>圈层 ${r} 落点</span>${selectHtml(`map.spawnByRing.${r}`, m.spawnByRing?.[r] || '', m.tiles.map(x => x.id), 'optional')}</label>`).join('')}
@@ -403,7 +405,7 @@ export function renderProps(): string {
       <label class="ed-f"><span>类型</span>${selectHtml(`tile.doors.${i}.kind`, d.kind, ['normal', 'secret'], 'text', DOOR_KIND_LABEL)}</label>
       ${d.kind === 'secret' ? `<label class="ed-f" title="本格道具全部搜完后，再逐次搜集累计进度，达标才发现这扇暗门；发现跨局保留，通行仍需材料"><span>靠搜集发现</span>${inputHtml(`tile.doors.${i}.discoverBySearch`, d.discoverBySearch, 'bool')}</label>` : ''}
       ${d.kind === 'secret' && d.discoverBySearch ? `<label class="ed-f" title="发现这扇暗门所需的搜集进度（道具搜完后逐次累计；缺省 8）"><span>发现所需进度</span>${inputHtml(`tile.doors.${i}.searchNeed`, d.searchNeed ?? 8, 'number', 'style="width:64px"')}</label>` : ''}
-      ${d.kind==='normal'||d.keyGuard?`<label class="ed-f" title="同区三步内可达的固定精英。配置一把对应钥匙，在精英的胜利奖池里设为必掉。">
+      ${d.kind==='normal'||d.keyGuard?`<label class="ed-f" title="选择持钥精英的配置原型。巡逻时钥匙随精英移动，须设为胜利必掉。">
         <span>持钥精英</span>${selectHtml(`tile.doors.${i}.keyGuard`,d.keyGuard,['',...guards.map(g=>g.id)],'optional',guardLabels)}</label>`:''}
       <div class="ed-hint" style="margin:4px 0">${d.keyGuard?'钥匙库 · 一门一钥，开门后保留':'开启消耗（材料道具 × 数量）'}</div>
       ${(d.cost || []).map((c, j) => `<div class="ed-loot-row">
@@ -432,7 +434,9 @@ export function renderProps(): string {
     <label class="ed-f"><span>类型 kind</span>${selectHtml('tile.kind', t.kind, TILE_KINDS, 'text', KIND_LABEL)}</label>
     <label class="ed-f"><span>随机组</span>${inputHtml('tile.shuffleGroup',t.shuffleGroup,'text','placeholder="留空固定"')}</label>
     ${t.shuffleGroup?`<label class="ed-f"><span>内容出现率 %</span>${inputHtml('tile.spawnChance',t.spawnChance??100,'number','min="0" max="100"')}</label>
-      <div class="ed-hint">画布显示配置原型。出发时同区同组交换内容，同区同级的随机箱还会互换掉落库。道路、地名、门和消耗留在原地。角色到达才揭晓。</div>`:''}
+      <div class="ed-hint">画布显示配置原型。出发时按区域分配内容，巡逻战后箱跟随队伍。道路、地名、门和消耗留在原地。角色到达才揭晓。</div>`:''}
+    ${['enemy','ghost'].includes(t.kind)?`<label class="ed-f"><span>巡逻候选点</span>${inputHtml('tile.patrolRoutes',t.patrolRoutes?.map(a=>a.join(', ')).join('； '),'patrol','placeholder="a1, a2"')}</label>
+      <div class="ed-hint">每队从逗号分隔的候选点中选一格。分号可另加一队。持钥精英仅限一队，战后搜集和胜利掉落分开配置。</div>`:''}
     ${t.kind==='enemy'?`<label class="ed-f"><span>备选敌人</span>${inputHtml('tile.enemyVariants',t.enemyVariants,'idlist','placeholder="同区敌人 ID，逗号分隔"')}</label>
       <div class="ed-hint">备选与下方引用的敌人等概率出现，沿用本份战胜奖励。</div>`:''}
     <label class="ed-f"><span>地块样式</span>${assetSelectHtml('tile.art', t.art, 'tiles', '（按地图与格子编号选桃源格）')}</label>
@@ -450,10 +454,10 @@ export function renderProps(): string {
     <label class="ed-f"><span>宝箱等级</span>${selectHtml('tile.chestTier',t.chestTier??defaultTier(t.ring),Object.keys(chestTiers),'text',
       Object.fromEntries(Object.entries(chestTiers).map(([id,d])=>[id,d.name])))}</label>
     <label class="ed-f"><span>每箱最多抽取次数</span>${inputHtml('tile.lootMax', t.lootMax ?? 0, 'number', 'style="width:70px"')}</label>
-    <div class="ed-hint" style="margin:2px 0 6px;line-height:1.5">进图按顺序判定各库是否出现和抽取次数。「本库上限」留空会占满剩余额度。<br>投完骰子后才在地区上限内抽物品，全箱共用最终品质。低级箱就地翻找，中高级箱播放特写。</div>
+    <div class="ed-hint" style="margin:2px 0 6px;line-height:1.5">进图按顺序判定各库是否出现和抽取次数。「本库上限」留空会占满剩余额度。<br>确认后再按地区上限抽物品。装备按各自阶数逐件定品，每箱最多一件金装。低级箱就地翻找，中高级箱播放特写。</div>
     <div style="color:var(--ed-dim);font-size:11px">道具库引用（按顺序）<button class="ed-btn" style="margin-left:6px;padding:3px 8px" data-ed-act="add-loot-roll">＋ 库</button></div>
     ${rollRows || '<div class="ed-hint">此配置未提供宝箱</div>'}
-    <div class="ed-hint" style="margin:6px 0;line-height:1.5">关掉「是否刷新」后，实际开过箱才会永久耗用该库。可在全局页配置命中品质和地区上限。</div>
+    <div class="ed-hint" style="margin:6px 0;line-height:1.5">关掉「是否刷新」后，实际开过箱才会永久耗用该库。全局页可设置分阶蓝线和金线、补给品质和地区上限。</div>
     <div style="margin-top:12px;color:var(--ed-dim);font-size:11px">连线（点 chip 断开，或点画布上的连线后按 Delete）</div>
     <div class="ed-chips">${chips || '<span class="ed-hint">无 · 点格子右上角 ＋ 再点目标格来连线</span>'}</div>
     <div style="margin-top:12px;color:var(--ed-dim);font-size:11px">

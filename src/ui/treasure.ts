@@ -1,5 +1,6 @@
 import { floorArt } from '../art/resolve';
 import { curTile } from '../board';
+import { ITEM_MAP } from '../config';
 import type { ChestRoll } from '../chestRoll';
 import { chestTiers } from '../data/chestRules';
 import { cancelToss, play, tossSound } from '../presentation/audio';
@@ -33,18 +34,18 @@ export function treasureRoll(host:HTMLElement,session:ChestRoll,reduced:boolean,
   const start=performance.now();
   let phase:'rolling'|'choosing'|'revealing'|'done'='rolling';
   let raf=0,guard=0,tossAt=0,settleAt=0,resultAt=0,shown=false;
-  let rewards:ReturnType<typeof rewardRows>=[];
+  let rewards:ReturnType<typeof rewardRows>=[],light=0;
   const end=reduced?510:local?1150:1410;
 
   function toss(retry=false){
     phase='rolling';
     host.classList.remove('choosing');
     stage.hidden=true;
-    const dice=session.views.map((d,i)=>retry&&!session.changed.includes(i)?art.face(d):art.cube(d,i));
+    const dice=session.views.map(art.cube);
     const delay=(dice.length-1)*37;
     stage.style.setProperty('--count',String(dice.length));
     stage.style.setProperty('--wait',590+delay+'ms');
-    stage.innerHTML=`<div class="roll-name">${chestTiers[session.tier].name} · ${retry?'重投 '+session.changed.length+' 颗':'投 '+dice.length+' 颗'}</div>
+    stage.innerHTML=`<div class="roll-name">${chestTiers[session.tier].name} · ${retry?'全部重骰':'投 '+dice.length+' 颗'}</div>
       <div class="roll-dice">${dice.join('')}</div>
       <div class="roll-total" id="roll-total">${hitLabel(session)}</div><small>点击跳过</small>`;
     tossAt=performance.now()+(reduced||retry?0:local?355:465);
@@ -75,6 +76,8 @@ export function treasureRoll(host:HTMLElement,session:ChestRoll,reduced:boolean,
     host.classList.remove('choosing');
     resultAt=performance.now();
     rewards=rewardRows(collect());
+    // 装备优先，避免一件金色补给把白装箱的光球染成金色。
+    light=rewards.find(r=>ITEM_MAP[r.id].kind==='equipment')?.level??rewards[0]?.level??1;
     guard=window.setTimeout(finish,end+320);
   }
   function present(){
@@ -103,7 +106,7 @@ export function treasureRoll(host:HTMLElement,session:ChestRoll,reduced:boolean,
       if(now>=settleAt)land();
     }
     const after=phase==='revealing'?now-resultAt:-1;
-    const level=after>=0?session.quality:0;
+    const level=after>=0?light:0;
     if(after>=(reduced?0:476))present();
     if(after>=end){finish();return;}
     const exit=reduced?0:ease(end-150,end,after);

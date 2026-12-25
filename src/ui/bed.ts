@@ -73,7 +73,9 @@ function summary(data:SaveData) {
   return `出发 ${data.runs} 次 · 撤离 ${data.wins} 次 · 灵钱 ${data.materials}`;
 }
 
-function slotRow(n:number,confirm='') {
+export function hasManualSave(){return slots.some(n=>!!readSlot(n).data);}
+
+function slotRow(n:number,confirm='',loadOnly=false) {
   const {revision,label,data}=readSlot(n);
   const name='存档'+'一二三'[n-1];
   const button=(action:string,title:string,style='',disabled=false)=>
@@ -84,25 +86,28 @@ function slotRow(n:number,confirm='') {
       ${confirm?`<p class="warn" role="alert">${load?'载入后会替换当前进度和自动存档。':'原存档将被覆盖，无法撤销。'}</p>`:''}</div>
     <div class="bed-actions">${confirm
       ?button('cancel','取消')+button('confirm-'+confirm,load?'确认载入':'确认覆盖','danger')
-      :button('save','保存',data?'':'primary',revision==='blocked')+button('load','载入',data?'primary':'',!data)}
+      :(loadOnly?'':button('save','保存',data?'':'primary',revision==='blocked'))+button('load','载入',data?'primary':'',!data)}
     </div></section>`;
 }
 
-export function bedContent() {
+export function bedContent(loadOnly=false) {
   const note=temporaryProgress()?'临时存档仅在此标签页保留。':
-    CONFIG_SOURCE==='draft'?'手动存档仅用于当前草稿。':'自动保存不会覆盖手动存档。';
-  return `<div class="bed-content">
-    <p class="dim">${note}</p><div class="bed-slots">${slots.map(n=>slotRow(n)).join('')}</div>
+    CONFIG_SOURCE==='draft'?'手动存档仅用于当前草稿。':
+    loadOnly?'这里显示在小筑床边保存的进度。':'自动保存不会覆盖手动存档。';
+  return `<div class="bed-content" data-load-only="${loadOnly}">
+    <p class="dim">${note}</p><div class="bed-slots">${slots.map(n=>slotRow(n,'',loadOnly)).join('')}</div>
     <p class="bed-status" role="status"></p></div>`;
 }
 
-/** 仅在成功载入后通知房间刷新。切换面板时，未确认的操作随原节点销毁。 */
+/** 仅在成功载入后通知调用方。切换面板时，未确认的操作随原节点销毁。 */
 export function bedAction(el:HTMLElement):boolean {
   const row=el.closest<HTMLElement>('.bed-slot'), host=row?.closest<HTMLElement>('.bed-content');
   const n=Number(row?.dataset.slot), action=el.dataset.val;
   if(G.run.active || !host || !slots.includes(n))return false;
+  const loadOnly=host.dataset.loadOnly==='true';
+  if(loadOnly&&!['load','cancel','confirm-load'].includes(action))return false;
   function update(message='',confirm='') {
-    host.querySelector('.bed-slots').innerHTML=slots.map(i=>slotRow(i,n===i?confirm:'')).join('');
+    host.querySelector('.bed-slots').innerHTML=slots.map(i=>slotRow(i,n===i?confirm:'',loadOnly)).join('');
     host.querySelector('.bed-status').textContent=message;
     host.querySelector<HTMLElement>(`[data-slot="${n}"] button:enabled`)?.focus();
     return false;
